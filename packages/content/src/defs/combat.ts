@@ -330,6 +330,12 @@ const signatureWeapons = [
       { pattern: "aura", power: 0.5, radius: 2, cooldownSec: 2 },
     ],
   }),
+  // Astra, the astronomer (v0.9, 5.7): a bow of star charts, loosing a spread of bright shots.
+  weapon("star_chart_bow", {
+    class: "bow",
+    villager: "villager.astra",
+    attacks: [{ pattern: "volley", power: 0.7, count: 3 }],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",

@@ -429,6 +429,8 @@ const plainInstances = [
       constellation: z.string().max(48).optional(),
     }),
   }),
+  // v0.9 (5.7): a star chart, the constellation Astra copied onto it.
+  z.strictObject({ chart: z.string().startsWith("constellation.").max(48) }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -1935,9 +1937,10 @@ export const clientMessages = {
   crystal: z.strictObject({
     seq,
     ...CellSchema.shape,
-    op: z.enum(["cut", "merge"]),
+    op: z.enum(["cut", "merge", "attune"]),
     slot: z.number().int().min(0).max(63),
     other: z.number().int().min(0).max(63).optional(),
+    constellation: z.string().startsWith("constellation.").max(48).optional(),
   }),
   /** A charm into the pouch or out, on or off, or used at a cell (v0.9, 5.2). */
   charm: z.strictObject({

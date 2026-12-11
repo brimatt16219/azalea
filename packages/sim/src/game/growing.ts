@@ -1,3 +1,4 @@
+import { nightRitualAt } from "./starlight";
 import { livingEarn } from "./living";
 import { plentyMul } from "./rites";
 import { districtBonus } from "./districts";
@@ -185,7 +186,11 @@ export function startGrowth(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
       ? species.growSec / Math.max(0.01, worldStat(draft, "treeGrowth"))
       : species.growSec /
         Math.max(0.01, worldStat(draft, "cropGrowth")) /
-        regionRate(draft, zone, species);
+        regionRate(draft, zone, species) /
+        // The Bloom's night ritual for flowers (v0.9, D-357).
+        (species.kind === "flower" && nightRitualAt(draft, zone, entity, "bloom")
+          ? draft.balance.nightRituals.bloom
+          : 1);
   zone.schedule({ atTick: zone.after(sec), key: growKey(entity), kind: "grow", x, y, z });
 }
 
@@ -214,7 +219,9 @@ export function growCrop(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
     (draft.raining && sky) ||
     sprinkled(zone, entity, draft) ||
     // Deep roots never thirst (v0.8, call 26).
-    hasTrait(state.genome, "deep_roots");
+    hasTrait(state.genome, "deep_roots") ||
+    // Nor a crop beside someone wearing the Plough's mantle (v0.9, D-357).
+    ploughNear(draft, zone, entity);
   const dry = zone.blockDef(x, y, z - 1)?.becomes?.dry;
   // A hardy crop sometimes grows its stage dry all the same (call 24).
   const hardChance = !watered && !dry ? hardinessChance(draft, state.genome) : 0;
@@ -858,4 +865,24 @@ export function refreshGrowing(draft: Draft): void {
     forEachBlock(zone.grid, (x, y, z) => cells.push({ x, y, z }));
     for (const cell of cells) zone.refreshRipe(cell.x, cell.y, cell.z);
   }
+}
+
+/**
+ * Whether someone in the zone wearing a mantle with `wetRadius` stands
+ * within it of a crop (v0.9, D-357). The distance is checked first, so a
+ * farm with nobody near costs nothing.
+ */
+function ploughNear(draft: Draft, zone: ZoneDraft, at: Cell): boolean {
+  for (const player of draft.players.values()) {
+    if (player.zoneId !== zone.id) continue;
+    const dx = player.body.x - (at.x + 0.5);
+    const dy = player.body.y - (at.y + 0.5);
+    if (dx * dx + dy * dy > 16) continue;
+    for (const stack of player.accessories) {
+      const effects = stack ? draft.lookups.item(stack.item)?.accessory?.effects : undefined;
+      const radius = effects?.find((one) => one.stat === "wetRadius")?.value ?? 0;
+      if (radius > 0 && Math.hypot(dx, dy) <= radius + 0.5) return true;
+    }
+  }
+  return false;
 }

@@ -167,7 +167,7 @@ export const starlightEntities = [
     breakable: lifted("item.lightwell"),
     components: [
       // A crystal to grow, and a rock crystal as the catalyst.
-      { kind: "container", slots: 2, filter: ["crystal"] },
+      { kind: "container", slots: 2, filter: ["crystal", "stardust"] },
       { kind: "tank", capacityMb: 4000, accepts: ["fluid.liquid_starlight"] },
       { kind: "light", value: 2, color: "water" },
     ],

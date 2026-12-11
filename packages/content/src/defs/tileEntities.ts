@@ -6,6 +6,7 @@ import { artisanTileEntities } from "./artisan";
 import { beeEntities } from "./bees";
 import { heartcraftEntities } from "./heartcraft";
 import { stargazingEntities } from "./stargazing";
+import { nightSkyEntities } from "./nightRituals";
 import { starlightEntities } from "./starlight";
 import { riteEntities } from "./rites";
 import { resourceEntities, resourceItems } from "./resourceCrops";
@@ -619,6 +620,7 @@ export const tileEntities = [
   ...heartcraftEntities,
   ...stargazingEntities,
   ...starlightEntities,
+  ...nightSkyEntities,
   ...riteEntities,
   ...resourceEntities,
   ...beeEntities,

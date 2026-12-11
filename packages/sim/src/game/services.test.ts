@@ -656,3 +656,33 @@ describe("living armor (v0.9, 5.2, acceptance 377)", () => {
     expect(serve(world, "service.rowan.reset_living", { slot: 0 })).toBe("missing_items");
   });
 });
+
+describe("Astra (v0.9, 5.7, D-357)", () => {
+  const ASTRA = "villager.astra";
+
+  test("tonight's sky names what is up and the next star shower", () => {
+    const world = townWith([ASTRA], 3);
+    expect(serve(world, "service.astra.tonights_sky")).toBeUndefined();
+    const told = of(world, "service").at(-1);
+    expect(told?.items?.length ?? 0).toBeGreaterThanOrEqual(1);
+  });
+
+  test("copies a traced constellation onto a star chart, which teaches it to a friend", () => {
+    const world = townWith([ASTRA], 3);
+    expect(serve(world, "service.astra.copy_constellation", { line: "constellation.plough" })).toBe(
+      "locked",
+    );
+    world.patch("ada", { stars: { traced: ["constellation.plough"], xp: 0, perks: [] } });
+    expect(
+      serve(world, "service.astra.copy_constellation", { line: "constellation.plough" }),
+    ).toBeUndefined();
+    const slot = world.player("ada").inventory.findIndex((one) => one?.item === "item.star_chart");
+    const chart = world.player("ada").inventory[slot];
+    expect(chart?.inst).toEqual({ chart: "constellation.plough" });
+    // A friend reads it and has traced it.
+    world.join("bea", 1.5, 1.5, chart ? [chart] : []);
+    expect(world.act("bea", { type: "useItem", slot: 0 })).toBeUndefined();
+    expect(world.player("bea").stars?.traced).toEqual(["constellation.plough"]);
+    expect(world.act("bea", { type: "useItem", slot: 0 })).toBe("already_known");
+  });
+});

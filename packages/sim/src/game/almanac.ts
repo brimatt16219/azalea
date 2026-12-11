@@ -1,3 +1,4 @@
+import { readStarChart } from "./starlight";
 import { takePouch } from "./charms";
 import { readNote } from "./research";
 import { ringBell } from "./ranch";
@@ -460,6 +461,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   if (use?.kind === "pouch") return takePouch(draft, player, slot);
   // A brew is drunk or thrown (v0.7, 5.4).
   if (use?.kind === "brew") return useBrew(draft, player, slot);
+  // A star chart teaches the constellation copied onto it (v0.9, D-357).
+  if (held?.item === "item.star_chart") return readStarChart(draft, player, slot);
   const zone = draft.zone(player.zoneId);
   // The Seed Sling fires (5.12).
   if (use?.kind === "sling" && held && zone) return slingShot(draft, player, zone, held.item, use);

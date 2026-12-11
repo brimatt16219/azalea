@@ -83,6 +83,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   archivist: "lantern_of_pages",
   hollis: "seedkeepers_sling",
   rowan: "heartwood_staff",
+  astra: "star_chart_bow",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -876,6 +877,32 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("heartwood_log")], count: [4, 8] },
       { kind: "bring", refs: [tag("flower")], count: [3, 6] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // Astra the astronomer arrives with the third petal and a constellation traced (v0.9, 5.7).
+  villager("astra", {
+    jobs: ["field"],
+    look: { hair: "bun", outfit: "astra" },
+    arrival: [{ flag: "bloom.3" }, { count: "traced", atLeast: 1 }],
+    buys: { refs: [tag("crystal"), item("stardust"), item("starstone")], perDay: 20 },
+    birthday: ["winter", 6],
+    loved: [item("stardust"), item("honey"), item("cocoa")],
+    liked: [tag("crystal"), item("glass"), item("tea_leaf")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.honey_cake"],
+    friends: ["villager.quill", "villager.atlas"],
+    // Astra keeps night hours (5.7).
+    schedule: [
+      { from: 6, to: 8, at: "home" },
+      { from: 8, to: 13, at: "bed" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 25, at: "work" },
+      { from: 25, to: 28, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [tag("crystal")], count: [1, 3] },
+      { kind: "bring", refs: [item("glass")], count: [4, 8] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

@@ -1,3 +1,4 @@
+import { nightRitualAt } from "./starlight";
 import type { AnimalDef } from "@azalea/content";
 import type { CarriedAnimal, ItemStack, Stars, TileEntity } from "../world/tileEntities";
 import type { Draft, ZoneDraft } from "./draft";
@@ -391,7 +392,23 @@ export function animalsMorning(draft: Draft): void {
       // Yield gives a chance of a second one.
       const second =
         genes.yield > 1 && draft.rng.chance(((genes.yield - 1) * rules.yieldPer) / 100);
-      const product: ItemStack = { item: def.product, count: second ? 2 : 1, inst: { stars } };
+      // The Herd's night ritual: a chance of a star more (v0.9, D-357).
+      const herd =
+        stars < 3 &&
+        nightRitualAt(
+          draft,
+          zone,
+          { x: Math.floor(animal.pos.x), y: Math.floor(animal.pos.y), z: animal.barn.z },
+          "herd",
+          true,
+        ) &&
+        draft.rng.chance(draft.balance.nightRituals.herdStar);
+      const finalStars = (herd ? stars + 1 : stars) as Stars;
+      const product: ItemStack = {
+        item: def.product,
+        count: second ? 2 : 1,
+        inst: { stars: finalStars },
+      };
       animal = { ...animal, ready: product, madeDay: day };
     }
     // The Rancher's Golden morning (v0.7, 6.1): a product with three stars,

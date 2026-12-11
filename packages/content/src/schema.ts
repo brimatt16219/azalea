@@ -118,7 +118,9 @@ export type Condition =
   /** A character with this calling at this rank or more, active or not (v0.7, D-232). */
   | { calling: string; rank: number }
   /** A character who knows this research entry of the Field Journal (v0.7, 5.6). */
-  | { research: string };
+  | { research: string }
+  /** A character who has traced this constellation (v0.9, 5.3). */
+  | { traced: string };
 
 export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
   z.union([
@@ -141,6 +143,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ region: SkyRegionIdSchema }),
     z.strictObject({ calling: z.string().startsWith("calling."), rank: count }),
     z.strictObject({ research: z.string().startsWith("research.") }),
+    z.strictObject({ traced: z.string().startsWith("constellation.") }),
   ]),
 );
 
@@ -821,6 +824,14 @@ export const StatIdSchema = z.enum([
   "forgeStar",
   "firstGuard",
   "strokeCells",
+  // v0.9 mantles (5.3, D-357): crops near never thirsty, ore sight, chests on the compass,
+  // charges that stop a hit, a soothed creature's drop rolled twice a day, perks counting more.
+  "wetRadius",
+  "oreSight",
+  "compassChests",
+  "wardCharges",
+  "echoDrop",
+  "perkBoost",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -2130,6 +2141,13 @@ export const COUNTER_KINDS = [
   /** Vitality given as hearts at a Font (v0.9, 5.2). */
   "vitality_given",
   "rites",
+  /** Stargazing (v0.9, 5.3): constellations traced and attuned, perks taken, crystals worked, night rituals. */
+  "traced",
+  "perks",
+  "crystal",
+  "beams",
+  "starmetal",
+  "night_rituals",
   /** The highest tier a Font has stood at (5.2). */
   "font_tier",
   "crafted",
@@ -3522,6 +3540,10 @@ export const SERVICE_KINDS = [
   /** Rowan reads a Font: its tier and how many cells the next tier still lacks (v0.9, 5.7). */
   "read_font",
   "reset_living",
+  /** Astra names what is up tonight and when the next shower falls (v0.9, 5.7). */
+  "tonights_sky",
+  /** Astra copies a constellation the character traced onto a star chart (v0.9, 5.7). */
+  "copy_constellation",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

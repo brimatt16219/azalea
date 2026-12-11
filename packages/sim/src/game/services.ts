@@ -1,3 +1,4 @@
+import { skyTonight } from "@azalea/content";
 import { forgetTraits } from "./living";
 import { readFont } from "./heartcraft";
 import { setFirstLine } from "./workshops";
@@ -239,6 +240,24 @@ function runService(
       return keepSeed(draft, player, zone, use);
     case "read_font":
       return readFont(draft, zone, use.cell, tell);
+    case "tonights_sky": {
+      // Astra names what is up tonight, and the day of the next star shower (v0.9, 5.7).
+      const day = draft.clock.day;
+      let shower = day;
+      while (!skyTonight(shower).shower && shower < day + 120) shower++;
+      tell([String(shower), ...skyTonight(day).up]);
+      return undefined;
+    }
+    case "copy_constellation": {
+      // Astra copies a constellation the character traced onto a star chart (v0.9, 5.7).
+      const constellation = use.line ?? player.stars?.attuned ?? player.stars?.traced[0];
+      if (!constellation) return "missing";
+      if (!player.stars?.traced.includes(constellation)) return "locked";
+      draft.give(player.profileId, [
+        { item: "item.star_chart", count: 1, inst: { chart: constellation } },
+      ]);
+      return undefined;
+    }
     case "reset_living": {
       // Rowan coaxes a living piece to forget its traits (v0.9, 5.2).
       const found = heldThing(player, use);

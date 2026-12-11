@@ -47,6 +47,8 @@ export type ItemInstance = (
   | { readonly living: LivingPoints }
   /** A crystal's stats, and the dim constellation it is attuned to (v0.9, 5.3). */
   | { readonly crystal: CrystalInstance }
+  /** A star chart: the constellation Astra copied onto it (v0.9, 5.7). */
+  | { readonly chart: string }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -527,6 +529,8 @@ export interface TileEntityState {
     readonly grewDay?: number;
     readonly nights?: number;
     readonly nightDay?: number;
+    /** The tick a beam last filled it (a ritual pedestal works while fed, D-357). */
+    readonly fedAt?: number;
   };
   readonly font?: {
     readonly vt: number;

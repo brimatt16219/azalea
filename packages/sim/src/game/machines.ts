@@ -1,3 +1,4 @@
+import { nightRitualAt } from "./starlight";
 import { districtBonus } from "./districts";
 import { APIARY_TAG, beeOf, wakeApiary } from "./bees";
 import { settleFluidsAround } from "./fluids";
@@ -362,7 +363,9 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     (machine.processor.speed ?? 1) /
     cardSpeed(draft, machine.entity) /
     // A workshop district around it (v0.8, 5.8).
-    (1 + districtBonus(draft, zone, "workshop", machine.entity));
+    (1 + districtBonus(draft, zone, "workshop", machine.entity)) /
+    // The Hourglass's and the Kiln's night rituals (v0.9, D-357).
+    ritualSpeed(draft, zone, machine.entity);
   // A machine on Torque waits for its share: the network sets its finish (6.1).
   // A machine on Spark the same, from its Spark network (v0.6, 6.1).
   const spark = onSpark(zone, machine.entity);
@@ -710,6 +713,18 @@ export function generate(draft: Draft, zone: ZoneDraft, cell: Cell): void {
         : generator.table
           ? pickFrom(draft, generator.table)
           : [];
+  // The Lode's night ritual: a stone spring now and then gives an ore piece (v0.9, D-357).
+  if (
+    found.entity.def === "te.stone_spring" &&
+    caught.length > 0 &&
+    nightRitualAt(draft, zone, cell, "lode") &&
+    draft.rng.chance(draft.balance.nightRituals.lodePiece)
+  ) {
+    caught.push({
+      item: draft.rng.chance(0.5) ? "item.iron_piece" : "item.copper_piece",
+      count: 1,
+    });
+  }
   for (const stack of caught) draft.note("caught", stack.item, stack.count);
   const added = addStacks(slots, caught, draft.lookups.item);
   zone.spawnDrops(added.left, x + 0.5, y + 0.5, 2 * z);
@@ -1032,4 +1047,15 @@ export function refreshMachines(draft: Draft): void {
   solveAllSpark(draft);
   // And Nectar, found from its pieces and bindings (v0.7, 3.3).
   refreshNectar(draft);
+}
+
+const KILNS = new Set(["te.furnace", "te.kiln", "te.electric_furnace"]);
+
+/** How much faster a night ritual near it makes a machine's job (v0.9, D-357). */
+function ritualSpeed(draft: Draft, zone: ZoneDraft, at: Cell & { readonly def: string }): number {
+  const rules = draft.balance.nightRituals;
+  let speed = 1;
+  if (nightRitualAt(draft, zone, at, "hourglass")) speed *= rules.hourglass;
+  if (KILNS.has(at.def) && nightRitualAt(draft, zone, at, "kiln")) speed *= rules.kiln;
+  return speed;
 }
