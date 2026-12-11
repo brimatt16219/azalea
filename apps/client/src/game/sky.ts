@@ -37,7 +37,7 @@ const REGION_TONES: Readonly<Record<string, readonly [string, string, string, st
 const SKY_TONES = ["sky_1", "sky_2", "sky_3", "sky_4"];
 
 /** A color of the plain sky as the region's ramp has it. */
-function inRegion(color: string, ramp: string): string {
+export function inRegion(color: string, ramp: string): string {
   const tones = REGION_TONES[ramp] ?? REGION_TONES["sky"];
   const at = SKY_TONES.indexOf(color);
   return at >= 0 && tones ? (tones[at] ?? color) : color;

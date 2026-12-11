@@ -9548,6 +9548,23 @@ export const en = {
   "ui.prompt.softenHoney": "Soften with honey",
   "ui.prompt.drawHoney": "Draw some honey",
   "ui.prompt.sowCross": "Set the seed in the sticks",
+  // The night sky (v0.9, 5.3).
+  "constellation.plough.name": "The Plough",
+  "constellation.anvil.name": "The Anvil",
+  "constellation.sail.name": "The Sail",
+  "constellation.lantern.name": "The Lantern",
+  "constellation.hearth.name": "The Hearth",
+  "constellation.shield.name": "The Shield",
+  "constellation.loom.name": "The Loom",
+  "constellation.herd.name": "The Herd",
+  "constellation.kiln.name": "The Kiln",
+  "constellation.tide.name": "The Tide",
+  "constellation.lode.name": "The Lode",
+  "constellation.hourglass.name": "The Hourglass",
+  "constellation.bloom.name": "The Bloom",
+  "constellation.wisp.name": "The Wisp",
+  "constellation.echo.name": "The Echo",
+  "constellation.crown.name": "The Crown",
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -42,6 +42,14 @@ export {
   type EffectHook,
   type EffectKind,
 } from "./defs/effects";
+export {
+  CONSTELLATIONS,
+  moonPhase,
+  skyTonight,
+  type ConstellationClass,
+  type ConstellationDef,
+  type SkyTonight,
+} from "./defs/nightSky";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

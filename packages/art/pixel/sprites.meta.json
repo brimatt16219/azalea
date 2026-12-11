@@ -15391,5 +15391,23 @@
       10,
       20
     ]
+  },
+  "fx.sky.moon": {
+    "anchor": [
+      9,
+      9
+    ]
+  },
+  "fx.sky.meteor": {
+    "anchor": [
+      50,
+      4
+    ]
+  },
+  "fx.sky.aurora": {
+    "anchor": [
+      62,
+      0
+    ]
   }
 }
