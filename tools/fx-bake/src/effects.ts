@@ -46,19 +46,49 @@ export interface EffectSpec {
  * Our own effects (D-317). Each is drawn once in the metal ramp with a white
  * glow; the "element" look set in looks.json recolors it per element.
  */
+const METAL = {
+  palette: ["metal_2", "metal_3", "metal_4", "metal_5", "glow_3"],
+  sparks: ["glow_3", "metal_5", "metal_4", "metal_3"],
+};
+
+/** One of ours, baked small at 12 frames a second with a little of its halo. */
+const ours = (id: string, effect: string, extra: Partial<EffectSpec> = {}): EffectSpec => ({
+  id,
+  effect,
+  fps: 12,
+  alphaCut: 0.5,
+  lightK: 0.35,
+  dither: true,
+  colors: {},
+  ...extra,
+});
+
 const OURS: EffectSpec[] = [
-  {
-    id: "fx.hit.spark",
-    effect: "hit/spark",
-    fps: 12,
-    alphaCut: 0.5,
-    lightK: 0.35,
-    dither: true,
-    colors: {
-      palette: ["metal_2", "metal_3", "metal_4", "metal_5", "glow_3"],
-      sparks: ["glow_3", "metal_5", "metal_4", "metal_3"],
-    },
-  },
+  // Hits (row 0 and 1), in the metal ramp for the element looks.
+  ours("fx.hit.spark", "hit/spark", { colors: METAL }),
+  ours("fx.hit.slash", "hit/slash", { colors: METAL }),
+  ours("fx.hit.pierce", "hit/pierce", { colors: METAL }),
+  ours("fx.hit.thunk", "hit/thunk", { colors: METAL }),
+  ours("fx.hit.magic", "hit/magic", { colors: METAL }),
+  ours("fx.hit.crit", "hit/crit", { colors: METAL }),
+  ours("fx.hit.block", "hit/block", { colors: METAL }),
+  ours("fx.hit.heal", "hit/heal"),
+  // Casts, one per group of patterns.
+  ...["flash", "ring", "swirl", "sprout", "bubble", "arc", "smear"].map((name) =>
+    ours(`fx.cast.${name}`, `cast/${name}`, { colors: { palette: METAL.palette } }),
+  ),
+  // Statuses, each in its own colors, played as loops on whoever holds them.
+  ...[
+    "singed",
+    "poisoned",
+    "chilled",
+    "shocked",
+    "slowed",
+    "rooted",
+    "soaked",
+    "dazzled",
+    "updraft",
+  ].map((name) => ours(`fx.status.${name}`, `status/${name}`, { fps: 10, lightK: 0.25 })),
 ];
 
 export const EFFECTS: readonly EffectSpec[] = [

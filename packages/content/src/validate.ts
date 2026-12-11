@@ -2508,7 +2508,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
           : kind === "pattern"
             ? (ATTACK_PATTERNS as readonly string[]).includes(what)
             : kind === "hit" || kind === "crit"
-              ? (WEAPON_CLASSES as readonly string[]).includes(what) || what === "creature"
+              ? (WEAPON_CLASSES as readonly string[]).includes(what) ||
+                ["creature", "guard", "heal"].includes(what)
               : true;
       if (!known) report("dangling_ref", at, `"${what}" is not a ${kind} an effect can show`);
     });

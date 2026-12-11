@@ -364,6 +364,8 @@ function emitHit(
   crit = false,
   heal = false,
   from?: { x: number; y: number },
+  /** The weapon and its attack that landed it, so the client draws its look (D-337). */
+  by?: { weapon: string; attack: number },
 ): void {
   draft.out.push({
     type: "hit",
@@ -375,6 +377,7 @@ function emitHit(
     x: at.x,
     y: at.y,
     ...(from ? { from: { x: from.x, y: from.y } } : {}),
+    ...(by ? { weapon: by.weapon, attack: by.attack } : {}),
   });
 }
 
@@ -390,7 +393,11 @@ function hitCreature(
   target: Creature,
   numbers: AttackNumbers,
   attack: AttackDef,
-  options: { fromAbove?: boolean; source?: { x: number; y: number } } = {},
+  options: {
+    fromAbove?: boolean;
+    source?: { x: number; y: number };
+    weapon?: { id: string; attacks: readonly AttackDef[] };
+  } = {},
 ): void {
   const found = creatureById(zone, target.id);
   const def = found ? draft.lookups.creature(found.def) : undefined;
@@ -436,6 +443,9 @@ function hitCreature(
     crit,
     false,
     options.source,
+    options.weapon
+      ? { weapon: options.weapon.id, attack: Math.max(0, options.weapon.attacks.indexOf(attack)) }
+      : undefined,
   );
 }
 
@@ -601,7 +611,7 @@ function fire(
   const near = creaturesNear(draft, zone, fighter, numbers.range);
   const { x, y, aim } = fighter;
   const hit = (target: Creature, fromAbove = false) =>
-    hitCreature(draft, zone, fighter, target, numbers, attack, { fromAbove });
+    hitCreature(draft, zone, fighter, target, numbers, attack, { fromAbove, weapon });
   // Manual mode (D-151): an aimed attack takes the nearest creature inside a
   // cone around where the player points, and swings at the air without one.
   const aimed = manual && AIMED_PATTERNS.has(attack.pattern);
@@ -748,7 +758,7 @@ function fire(
         let at: Creature | undefined = first;
         let power = numbers.power;
         for (let hop = 0; hop < count && at; hop++) {
-          hitCreature(draft, zone, fighter, at, { ...numbers, power }, attack);
+          hitCreature(draft, zone, fighter, at, { ...numbers, power }, attack, { weapon });
           done.add(at.id);
           power *= rules.chainFalloff;
           const from: Creature = at;
@@ -991,7 +1001,10 @@ function lastingTick(draft: Draft, zone: ZoneDraft): void {
     for (const target of one.pattern === "summon" ? inside.slice(0, 1) : inside) {
       // A summon shoots from where it stands, and says so (issue #242).
       const source = one.pattern === "summon" ? { x: one.x, y: one.y } : undefined;
-      hitCreature(draft, zone, owner, target, numbers, attack, source ? { source } : {});
+      hitCreature(draft, zone, owner, target, numbers, attack, {
+        weapon: arms.weapon,
+        ...(source ? { source } : {}),
+      });
     }
   }
 }
@@ -1017,7 +1030,7 @@ function guarded(
   const guard = arms?.weapon.attacks[shield.attack];
   if (arms && guard && attack.damage > 0) {
     const numbers = attackNumbers(draft, fighter.player, arms.weapon, guard, arms.stack);
-    hitCreature(draft, zone, fighter, creature, numbers, guard);
+    hitCreature(draft, zone, fighter, creature, numbers, guard, { weapon: arms.weapon });
   }
   return true;
 }

@@ -1152,8 +1152,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 113", () => {
-  expect(PROTOCOL_VERSION).toBe(113);
+test("the protocol is at version 114", () => {
+  expect(PROTOCOL_VERSION).toBe(114);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {
@@ -1228,6 +1228,19 @@ test("companions: asked along or sent home, hit as companions, firing as themsel
     }),
   ).toBe(true);
   expect(parses("companion", { villager: null, worn: true })).toBe(true);
+});
+
+test("a hit names the weapon and attack that landed it, for its look (D-337)", () => {
+  const hit = {
+    target: { kind: "creature", id: 3 },
+    amount: 4,
+    crit: false,
+    heal: false,
+    x: 1,
+    y: 2,
+  };
+  expect(parses("hit", { ...hit, weapon: "weapon.twig_blade", attack: 0 })).toBe(true);
+  expect(parses("hit", { ...hit, weapon: "weapon.twig_blade", attack: 9 })).toBe(false);
 });
 
 test("statuses pack with the tick they end, and read back (issue #182)", () => {

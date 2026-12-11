@@ -17,6 +17,7 @@ import {
 import { createTrack, type Track } from "./interpolation";
 import { parseStrands, strandSpot } from "./reachLooks";
 import { TILE, entityDepth, worldToPixel } from "./strips";
+import { StatusLoops } from "./statusLoops";
 import { aspectSprite } from "../ui/research";
 
 /**
@@ -84,6 +85,8 @@ export class CreatureLayer {
   /** The creature whose shield is up (the Overseer while its pylons hold, D-224), and its bubble. */
   private guarded: string | null = null;
   private guard: Phaser.GameObjects.Image | null = null;
+  /** Each status's loop on the creatures that hold it (D-337). */
+  private statusLoops: StatusLoops;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -93,7 +96,9 @@ export class CreatureLayer {
     private readonly onLand: (px: number, py: number, radiusPx: number) => void = () => {},
     /** Told when a hiding boss comes out, or the last of a creature's strands is undone. */
     private readonly onMoment: (moment: CreatureMoment, x: number, y: number) => void = () => {},
-  ) {}
+  ) {
+    this.statusLoops = new StatusLoops(scene, atlas, () => !swayAllowed());
+  }
 
   /** The creatures of the latest patch: new ones appear, gone ones are taken away. */
   sync(creatures: readonly SyncedCreature[], nowMs: number): void {
@@ -166,6 +171,7 @@ export class CreatureLayer {
   }
 
   private forget(view: CreatureView): void {
+    this.statusLoops.draw(view.latest.id, [], { px: 0, py: 0, depth: 0 }, 0);
     view.image.destroy();
     view.shadow?.destroy();
     view.bar.destroy();
@@ -306,6 +312,13 @@ export class CreatureLayer {
         .setDepth(entityDepth(at.y, at.h) - 0.5);
 
       this.drawStrands(view, px, py, hidden, at.y, at.h, timeMs);
+      this.statusLoops.draw(
+        view.latest.id,
+        view.latest.statuses ?? [],
+        { px, py, depth: entityDepth(at.y, at.h) },
+        timeMs,
+        hidden,
+      );
 
       // A bar only once it has been hurt, over its head.
       view.bar.clear();
@@ -443,6 +456,7 @@ export class CreatureLayer {
   }
 
   destroy(): void {
+    this.statusLoops.destroy();
     this.guard?.destroy();
     this.guard = null;
     for (const view of this.views.values()) this.forget(view);

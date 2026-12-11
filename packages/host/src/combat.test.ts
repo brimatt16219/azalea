@@ -78,6 +78,11 @@ describe("weapons over messages", () => {
     a.send("dev", { do: "creature", creature: "creature.puffbun", x: 1.5, y: 2.5 });
     rig.runUntil(() => a.got("hit").some((hit) => hit.target.kind === "creature"));
     expect(a.got("fired")[0]).toMatchObject({ profileId: "a", weapon: "weapon.twig_blade" });
+    // The hit names the weapon and attack that landed it, for its look (D-337).
+    expect(a.got("hit").find((hit) => hit.target.kind === "creature")).toMatchObject({
+      weapon: "weapon.twig_blade",
+      attack: 0,
+    });
   });
 
   test("a dodge is a flag on the input, and rolls the player", async () => {

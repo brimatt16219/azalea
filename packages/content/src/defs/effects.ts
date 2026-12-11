@@ -73,16 +73,90 @@ export interface EffectDef {
 
 const ALL_ELEMENTS = EFFECT_ELEMENTS.filter((one) => one !== "plain");
 
+/** A one-shot in every element look, on the given hooks. */
+const elemental = (id: string, sprite: string, on: readonly string[]): EffectDef => ({
+  id,
+  sprite,
+  kind: "once",
+  layer: "front",
+  on,
+  looks: ALL_ELEMENTS,
+});
+
+/** A status's loop, played on whoever holds it (row 1). */
+const status = (name: string): EffectDef => ({
+  id: `effect.status_${name}`,
+  sprite: `fx.status.${name}`,
+  kind: "follow",
+  layer: "front",
+  on: [`status:status.${name}`],
+});
+
 export const EFFECTS: readonly EffectDef[] = [
-  {
-    id: "effect.hit_spark",
-    sprite: "fx.hit.spark",
-    kind: "once",
-    layer: "front",
-    on: ["hit:*"],
-    looks: ALL_ELEMENTS,
-  },
+  // Hits (rows 0 and 1): a look per weapon class, a spark for anything else.
+  elemental("effect.hit_spark", "fx.hit.spark", ["hit:*"]),
+  elemental("effect.hit_slash", "fx.hit.slash", ["hit:sword"]),
+  elemental("effect.hit_pierce", "fx.hit.pierce", ["hit:dagger"]),
+  elemental("effect.hit_thunk", "fx.hit.thunk", ["hit:bow"]),
+  elemental("effect.hit_magic", "fx.hit.magic", ["hit:staff"]),
+  elemental("effect.hit_crit", "fx.hit.crit", ["crit:*"]),
+  elemental("effect.hit_block", "fx.hit.block", ["hit:guard"]),
+  { id: "effect.hit_heal", sprite: "fx.hit.heal", kind: "once", layer: "front", on: ["hit:heal"] },
+  // Casts (row 1): one per group of patterns, where the attack leaves.
+  elemental("effect.cast_flash", "fx.cast.flash", [
+    "pattern:shot",
+    "pattern:volley",
+    "pattern:line",
+    "pattern:lob",
+    "pattern:boomerang",
+    "pattern:bounce",
+  ]),
+  elemental("effect.cast_ring", "fx.cast.ring", ["pattern:aura", "pattern:zone", "pattern:strike"]),
+  elemental("effect.cast_swirl", "fx.cast.swirl", ["pattern:gust", "pattern:orbit"]),
+  elemental("effect.cast_sprout", "fx.cast.sprout", ["pattern:summon", "pattern:heal"]),
+  elemental("effect.cast_bubble", "fx.cast.bubble", ["pattern:shield"]),
+  elemental("effect.cast_arc", "fx.cast.arc", ["pattern:chain"]),
+  elemental("effect.cast_smear", "fx.cast.smear", ["pattern:trail", "pattern:thrust"]),
+  // Statuses (row 1).
+  ...[
+    "singed",
+    "poisoned",
+    "chilled",
+    "shocked",
+    "slowed",
+    "rooted",
+    "soaked",
+    "dazzled",
+    "updraft",
+  ].map(status),
 ];
+
+/** The element a status gives an attack's look. */
+const STATUS_ELEMENT: Readonly<Record<string, EffectElement>> = {
+  "status.singed": "ember",
+  "status.chilled": "frost",
+  "status.soaked": "frost",
+  "status.shocked": "storm",
+  "status.poisoned": "nature",
+  "status.rooted": "nature",
+  "status.dazzled": "star",
+  "status.updraft": "storm",
+};
+
+/**
+ * The element an attack is drawn in (D-337): a heal is heart, an attack that
+ * leaves a status takes that status's element, a staff with none is arcane,
+ * and the rest are plain.
+ */
+export function attackElement(
+  attack: { readonly pattern: string; readonly effect?: string | undefined },
+  weaponClass: string,
+): EffectElement {
+  if (attack.pattern === "heal") return "heart";
+  const fromStatus = attack.effect ? STATUS_ELEMENT[attack.effect] : undefined;
+  if (fromStatus) return fromStatus;
+  return weaponClass === "staff" ? "arcane" : "plain";
+}
 
 const BY_HOOK = new Map<string, EffectDef>();
 for (const effect of EFFECTS) for (const hook of effect.on) BY_HOOK.set(hook, effect);

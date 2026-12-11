@@ -14782,5 +14782,182 @@
       7,
       7
     ]
+  },
+  "fx.hit.slash": {
+    "anchor": [
+      11,
+      7
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.pierce": {
+    "anchor": [
+      7,
+      3
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.thunk": {
+    "anchor": [
+      10,
+      3
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.magic": {
+    "anchor": [
+      10,
+      13
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.crit": {
+    "anchor": [
+      22,
+      13
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.block": {
+    "anchor": [
+      10,
+      12
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.hit.heal": {
+    "anchor": [
+      8,
+      17
+    ]
+  },
+  "fx.cast.flash": {
+    "anchor": [
+      5,
+      5
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.ring": {
+    "anchor": [
+      16,
+      10
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.swirl": {
+    "anchor": [
+      10,
+      7
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.sprout": {
+    "anchor": [
+      13,
+      10
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.bubble": {
+    "anchor": [
+      14,
+      22
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.arc": {
+    "anchor": [
+      9,
+      11
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.cast.smear": {
+    "anchor": [
+      10,
+      3
+    ],
+    "looks": [
+      "element"
+    ]
+  },
+  "fx.status.singed": {
+    "anchor": [
+      8,
+      19
+    ]
+  },
+  "fx.status.poisoned": {
+    "anchor": [
+      8,
+      15
+    ]
+  },
+  "fx.status.chilled": {
+    "anchor": [
+      10,
+      25
+    ]
+  },
+  "fx.status.shocked": {
+    "anchor": [
+      7,
+      20
+    ]
+  },
+  "fx.status.slowed": {
+    "anchor": [
+      6,
+      19
+    ]
+  },
+  "fx.status.rooted": {
+    "anchor": [
+      6,
+      7
+    ]
+  },
+  "fx.status.soaked": {
+    "anchor": [
+      6,
+      15
+    ]
+  },
+  "fx.status.dazzled": {
+    "anchor": [
+      8,
+      7
+    ]
+  },
+  "fx.status.updraft": {
+    "anchor": [
+      7,
+      29
+    ]
   }
 }
