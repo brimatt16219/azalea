@@ -288,13 +288,13 @@ Unmarked runes count toward the tier only.
 | Rite of Fair Weather | Tomorrow's weather is rolled again at 6:00 until it is clear, once a day | 20,000 | 400 a day |
 | Rite of the Open Sky | `glide` 4 and `glideDrop` 3 for everyone at home within 12 | 50,000 | 600 |
 
-A rite pauses when its starter's Wellspring is dry and resumes when refilled (call 16). The patterns grow with the rite: 4 stones up to 24.
+A rite pauses when its starter's Wellspring is dry, or its starter is away, and resumes when refilled (call 16). The patterns grow with the rite: 4 stones up to 24. The activation crystal is carried, never used up; the Deep Well and Kiln-heart fill the tanks on the stone's four sides; Gathering fills the chest standing on the stone; Fair Weather makes the day clear at 6:00; Open Sky lends its glide as a modifier that lasts while its player stays near (D-352).
 
 **Circle rituals** (D-237) use Vitality as their resource:
-- binding an orb anew;
+- binding an orb anew (one ritual per orb tier, bound to whoever begins it);
 - binding a familiar (5.5);
 - infusing sapsteel;
-- the ward stones.
+- the ward stones, which are the ritual stones of the rites (D-352).
 
 **Sapsteel** (tier 7, speed 8, durability 1,800, trait Lively: heals 1 a second out of a fight in a zone that fights) is made by infusing iron with imbued tablets.
 

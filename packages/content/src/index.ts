@@ -17,6 +17,14 @@ export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
 export { ORBS, RUNE_KINDS, TABLETS, orbItem, orbTier, type RuneKind } from "./defs/heartcraft";
 export {
+  RITES,
+  RITE_STONES,
+  riteDef,
+  type RiteDef,
+  type RiteEffect,
+  type RiteStone,
+} from "./defs/rites";
+export {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,
   EVENT_SPRITES,

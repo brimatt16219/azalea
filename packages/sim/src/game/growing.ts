@@ -1,3 +1,4 @@
+import { plentyMul } from "./rites";
 import { districtBonus } from "./districts";
 import type { LootTable, SpeciesDef } from "@azalea/content";
 import { inSeasonArea } from "./rituals";
@@ -106,7 +107,9 @@ function stageSecOf(
   const rich = at && richUnder(zone, at) ? draft.balance.richSoil.growth : 1;
   // A farm district around it (v0.8, 5.8).
   const farm = at ? 1 + districtBonus(draft, zone, "farm", at) : 1;
-  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring / rich / farm;
+  // A Rite of Plenty near it (v0.9, 5.2).
+  const plenty = at ? plentyMul(draft, zone.id, at) : 1;
+  return (sec * growthMul(draft, genome)) / pace / feed / flower / ring / rich / farm / plenty;
 }
 
 /** Whether the block under a crop is rich farmland (v0.8, 5.6). */

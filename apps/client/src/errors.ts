@@ -116,6 +116,7 @@ const END: Record<ConnectionEnd, StringKey> = {
   museum_has: "refuse.museumHas",
   no_vitality: "refuse.noVitality",
   min_hearts: "refuse.minHearts",
+  rite_incomplete: "refuse.riteIncomplete",
   left: "error.generic",
   lost: "error.offline",
 };

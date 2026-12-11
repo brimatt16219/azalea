@@ -14,7 +14,7 @@ import {
   wobble,
 } from "./infusion";
 import { drawNectar, nectarHeld } from "./nectar";
-import { addXp, conditionHolds, itemMatcher, reaches } from "./skills";
+import { addXp, conditionHolds, itemMatcher, reaches, statOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
 /**
@@ -171,7 +171,8 @@ export function tellRituals(draft: Draft, player: Player, zone: ZoneDraft, cell:
   const list = ritualsAt(draft, altar.station)
     .filter((recipe) => !recipe.requires || conditionHolds(draft, recipe.requires, player))
     .map((recipe) => {
-      const lacks = lacksOf(draft, zone, cell, recipe);
+      const short = vitalityOf(draft, player, recipe) > (player.vitality?.stored ?? 0);
+      const lacks = [...lacksOf(draft, zone, cell, recipe), ...(short ? ["vitality"] : [])];
       if (!scrying || (recipe.ritual?.instability ?? 0) <= 0) return { ritual: recipe.id, lacks };
       const wild = player.callings?.steady
         ? 0
@@ -219,6 +220,16 @@ export function beginRitual(
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
   // What it lacks was told when the altar was opened; a refusal changes nothing.
   if (lacksOf(draft, zone, cell, recipe).length > 0) return "missing";
+  // A Heartcraft ritual takes Vitality from its starter's Wellspring (v0.9, 5.2).
+  const vt = vitalityOf(draft, player, recipe);
+  if (vt > (player.vitality?.stored ?? 0)) return "no_vitality";
+  if (vt > 0) {
+    draft.setPlayer({
+      ...player,
+      vitality: { stored: (player.vitality?.stored ?? 0) - vt, orb: player.vitality?.orb ?? 0 },
+    });
+    draft.out.push({ type: "vitality", profileId: player.profileId });
+  }
   // An infusion's instability is read before anything is taken, so a pair of
   // pedestals emptied by the ritual still counts as mirrored (D-258).
   const pedestals = pedestalsOf(draft, zone, cell);
@@ -250,7 +261,8 @@ export function beginRitual(
   }
   takePhials(draft, zone, cell, recipe);
   // An infusion's instability is set as it begins; Steady hands makes it 0 (5.6).
-  const instability = wild > 0 && takeSteady(draft, player) ? 0 : wild;
+  const instability =
+    wild > 0 && takeSteady(draft, draft.player(player.profileId) ?? player) ? 0 : wild;
   const now = altarAt(zone, cell)?.entity ?? altar.entity;
   zone.putEntity({
     ...now,
@@ -268,6 +280,12 @@ export function beginRitual(
   });
   zone.schedule({ atTick: draft.tick + SEC, key: riteKey(cell), kind: "rite", ...cell });
   return undefined;
+}
+
+/** The Vitality a ritual asks of whoever begins it (the Heartwright's perk lowers it, 5.1). */
+function vitalityOf(draft: Draft, player: Player, recipe: RecipeDef): number {
+  const vt = recipe.ritual?.vitality ?? 0;
+  return vt > 0 ? vt * statOf(draft, player, ["riteCost"]).mul : 0;
 }
 
 /** Takes from the one slot of an altar or a pedestal. */
@@ -325,9 +343,11 @@ function finishRitual(
   const { ritual, ...state } = entity.state;
   void ritual;
   let slots = entity.state.container?.slots ?? [null];
-  const made = (recipe?.outputs ?? []).flatMap((output) =>
-    draft.stacksOf(output.item, output.count),
-  );
+  // An orb bound anew is bound to whoever began the ritual (v0.9, 5.2).
+  const rebind = recipe?.ritual?.effect === "rebind" && by !== null;
+  const made = (recipe?.outputs ?? [])
+    .flatMap((output) => draft.stacksOf(output.item, output.count))
+    .map((stack) => (rebind && by ? { ...stack, inst: { orb: by } } : stack));
   const spilled: ItemStack[] = [];
   for (const stack of made) {
     const added = addStack(slots, stack, draft.lookups.item);
@@ -349,11 +369,14 @@ function doEffect(
   draft: Draft,
   zone: ZoneDraft,
   cell: Cell,
-  effect: "blossoming" | "gentle_rain" | "seasons" | "mending",
+  effect: "blossoming" | "gentle_rain" | "seasons" | "mending" | "rebind",
   by: string | null,
 ): void {
   const rules = draft.balance.ritual;
   switch (effect) {
+    case "rebind":
+      // Its orb was handed back bound, with the outputs.
+      return;
     case "mending":
       // Every tool in the bag of whoever began it is whole again (5.5).
       if (by) mendTools(draft, by);

@@ -194,6 +194,7 @@ export const RejectReasonSchema = z.enum([
   // v0.9 Heartcraft
   "no_vitality",
   "min_hearts",
+  "rite_incomplete",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -517,6 +518,21 @@ export const CharmsSchema = z.strictObject({
 });
 
 export type Charms = z.infer<typeof CharmsSchema>;
+
+/** The lasting rites that stand, each round its Master Stone (v0.9, 5.2). */
+export const RitesSchema = z.strictObject({
+  list: z
+    .array(
+      z.strictObject({
+        zoneId: id,
+        ...CellSchema.shape,
+        rite: z.string().min(1).max(64),
+        by: id,
+        paused: z.boolean(),
+      }),
+    )
+    .max(64),
+});
 
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
@@ -1844,6 +1860,8 @@ export const clientMessages = {
   }),
   /** Gives a heart at the Font in this cell, with the Thorn Charm in hand (v0.9, 5.2). */
   thorn: z.strictObject({ seq, ...CellSchema.shape }),
+  /** A Master Stone begins its rite, or ends it (v0.9, 5.2). */
+  rite: z.strictObject({ seq, ...CellSchema.shape, start: z.boolean() }),
   /** A charm into the pouch or out, on or off, or used at a cell (v0.9, 5.2). */
   charm: z.strictObject({
     seq,
@@ -2013,6 +2031,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   signature: "action",
   thorn: "action",
   charm: "action",
+  rite: "action",
   jobGive: "action",
   banner: "action",
   workshopSign: "action",
@@ -2727,6 +2746,7 @@ export const serverMessages = {
   /** Our Vitality, to us alone, when it changes (v0.9, 5.2). */
   vitality: VitalitySchema,
   charms: CharmsSchema,
+  rites: RitesSchema,
   /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
   districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
@@ -2891,7 +2911,7 @@ export const serverMessages = {
           instability: z.number().min(0).max(10).optional(),
         }),
       )
-      .max(16),
+      .max(64),
   }),
   /**
    * A lectern's offers, to whoever opened or asked it (v0.7, 5.7): the

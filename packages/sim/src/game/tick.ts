@@ -1,3 +1,4 @@
+import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
@@ -693,6 +694,13 @@ function drops(draft: Draft, zone: ZoneDraft): void {
       if (!left) continue;
       drop = left;
     }
+    // The Rite of Gathering takes them into the chest on its stone (v0.9, 5.2).
+    if (!nearest && hungry && draft.rites.length > 0) {
+      const left = gatherTakes(draft, zone, drop);
+      if (left !== drop) changed = true;
+      if (!left) continue;
+      drop = left;
+    }
     if (drop !== original) changed = true;
     next.push(drop);
   }
@@ -741,6 +749,8 @@ export function runTick(draft: Draft): void {
   heartsTick(draft);
   // Charms drain while on (v0.9, 6.2).
   charmsTick(draft);
+  // Lasting rites at work (v0.9, 5.2).
+  ritesTick(draft);
   ridersTick(draft);
   cartsTick(draft);
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).

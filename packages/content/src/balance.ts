@@ -1919,6 +1919,13 @@ export const balance = {
     /** How close to an edge a step lays a plank, in tiles. */
     bridgeEdge: 0.45,
   },
+  /** Heartcraft's lasting rites (v0.9, 5.2, D-352). */
+  rites: {
+    /** Rite of Plenty: crop stages near it are divided by this. */
+    plenty: 1.2,
+    /** Rite of the Open Sky: the modifier it lends everyone near it at home. */
+    openSkyModifier: "modifier.rite_open_sky",
+  },
   vitality: {
     /** A heart given at a Font gives this much, and costs this much health. */
     heart: 200,

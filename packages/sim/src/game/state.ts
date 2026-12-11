@@ -85,6 +85,8 @@ export interface GameState {
   readonly pins: readonly MapPin[];
   /** Blueprints placed as ghosts on home (v0.6, 6.7). Missing: none. */
   readonly ghosts?: readonly Ghost[];
+  /** Lasting rites that stand (v0.9, 5.2). Missing: none. */
+  readonly rites?: readonly Rite[];
   /** Brews anyone has made, and the hints kept (v0.7, 3.1, call 36). Missing: none yet. */
   readonly brewBook?: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
@@ -899,6 +901,15 @@ export interface BreakProgress {
 }
 
 /** An item floating in the world. */
+/** A lasting rite round a Master Stone (v0.9, 5.2): its stone, its kind, its starter, paused or not. */
+export interface Rite {
+  readonly zone: string;
+  readonly at: Cell;
+  readonly kind: string;
+  readonly by: string;
+  readonly paused: boolean;
+}
+
 export interface Drop {
   readonly id: number;
   readonly stack: ItemStack;
@@ -1598,6 +1609,8 @@ export type GameAction =
     } & Cell)
   /** Gives a heart at a Font, with the Thorn Charm in hand (v0.9, 5.2). */
   | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
+  /** A Master Stone begins its rite or ends it (v0.9, 5.2). */
+  | ({ readonly type: "rite"; readonly profileId: string; readonly start: boolean } & Cell)
   /** A charm into the pouch or out, on or off, or used, at a cell for some (v0.9, 5.2). */
   | {
       readonly type: "charm";
@@ -2080,6 +2093,7 @@ export type GameReject =
   | "seat_taken"
   /** A bell that is not in a cafe: a closed room, a counter, two tables with seats, a kitchen (5.7). */
   | "cafe_incomplete"
+  | "rite_incomplete"
   /** Not the dish this guest ordered (5.7). */
   | "wrong_dish"
   /** A basket set down outside a barn: a closed room with a trough and a feeder and no bed (5.9). */
@@ -2778,6 +2792,7 @@ export type GameEvent =
   /** A character's Vitality changed: the Wellspring or a heart given (v0.9, 5.2). */
   | { readonly type: "vitality"; readonly profileId: string }
   | { readonly type: "charms"; readonly profileId: string }
+  | { readonly type: "rites" }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */
