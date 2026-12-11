@@ -6,6 +6,7 @@ import { bugRecipes } from "./bugs";
 import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { heartcraftRecipes } from "./heartcraft";
+import { charmRecipes } from "./charms";
 import { resourceRecipes } from "./resourceCrops";
 import { geneticsRecipes } from "./genetics";
 import { magicGearRecipes } from "./magicGear";
@@ -969,6 +970,15 @@ export const recipes = [
     perDay: 2,
     hearts: 2,
   }),
+  // The charm pouch and the first charms (v0.9, 5.7).
+  trade("rowan", "charm_pouch", { out: ["item.charm_pouch", 1], pels: 300, perDay: 1, hearts: 1 }),
+  trade("rowan", "charm_water", { out: ["item.charm_water", 1], pels: 250, perDay: 1, hearts: 3 }),
+  trade("rowan", "charm_magnet", {
+    out: ["item.charm_magnet", 1],
+    pels: 250,
+    perDay: 1,
+    hearts: 3,
+  }),
   // The Archivist sells museum pieces and, from 4 hearts, the void lure (5.14).
   trade("archivist", "museum_pedestal", { out: ["item.museum_pedestal", 1], pels: 120, perDay: 4 }),
   trade("archivist", "museum_frame", { out: ["item.museum_frame", 1], pels: 100, perDay: 4 }),
@@ -1018,6 +1028,7 @@ export const recipes = [
   ...resourceRecipes,
   ...beeRecipes,
   ...heartcraftRecipes,
+  ...charmRecipes,
   ...artisanRecipes,
   ...districtRecipes,
   ...workshopRecipes,

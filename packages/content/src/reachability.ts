@@ -594,6 +594,8 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       const item = itemsById.get(id);
       if (!item) continue;
       if (item.use?.kind === "fill") add(haveItems, item.use.becomes);
+      // The ember charm sparks an ember mote into a machine (v0.9, 5.2).
+      if (item.charm?.use === "ember") add(haveItems, "item.ember_mote");
       if (item.charges) add(haveItems, item.charges.emptyItem);
       if (item.holds) add(fluids, item.holds);
       for (const [fluid, filled] of Object.entries(item.fills ?? {})) {

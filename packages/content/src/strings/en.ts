@@ -9628,6 +9628,40 @@ export const en = {
   "item.orb_radiant.name": "Radiant orb",
   "item.orb_radiant.desc":
     "Bound to whoever made it. Set in a Font, it fills their Wellspring up to 5,000,000.",
+  "item.charm_pouch.name": "Charm pouch",
+  "item.charm_pouch.desc": "Use it to carry four charms. Turn them on and off from the bag.",
+  "item.ember_mote.name": "Ember mote",
+  "item.ember_mote.desc": "A spark from an ember charm. It burns one job in a furnace or kiln.",
+  "block.phantom_plank.name": "Phantom plank",
+  "item.charm_water.name": "Water charm",
+  "item.charm_water.desc":
+    "Fills a bucket in hand, waters farmland or tops up a tank. 50 Vitality a use.",
+  "item.charm_ember.name": "Ember charm",
+  "item.charm_ember.desc":
+    "Lights a furnace or kiln for one job, or fills a crucible with magma. 200 Vitality a use.",
+  "item.charm_magnet.name": "Magnet charm",
+  "item.charm_magnet.desc": "Pulls drops from 6 tiles away. 5 Vitality a second while on.",
+  "item.charm_drift.name": "Drift charm",
+  "item.charm_drift.desc": "Glide over gaps off any edge. 10 Vitality a second while gliding.",
+  "item.charm_swiftness.name": "Swiftness charm",
+  "item.charm_swiftness.desc": "Walk a fifth faster. 4 Vitality a second while on.",
+  "item.charm_bridge.name": "Bridge charm",
+  "item.charm_bridge.desc":
+    "Walk off an edge and a phantom plank catches each step. 20 Vitality a plank.",
+  "item.charm_growth.name": "Growth charm",
+  "item.charm_growth.desc":
+    "Crops and flowers near you grow a quarter faster. 6 Vitality a second while on.",
+  "item.charm_homecoming.name": "Homecoming charm",
+  "item.charm_homecoming.desc": "Takes you home to the Azalea, once a day. 500 Vitality.",
+  "item.charm_ward.name": "Ward charm",
+  "item.charm_ward.desc":
+    "A shield of 20 that takes hits and mends 10 seconds after the last one. 8 Vitality a second in a fight.",
+  "item.charm_thorns.name": "Thorns charm",
+  "item.charm_thorns.desc":
+    "A fifth of a close hit pricks back at the hitter. 6 Vitality a second in a fight.",
+  "item.charm_mending.name": "Mending charm",
+  "item.charm_mending.desc":
+    "Heals 2 a second out of a hit, in a fight. 10 Vitality a second while it heals.",
   "item.thorn_charm.name": "Thorn Charm",
   "item.thorn_charm.desc": "Hold it near a Font to give a heart. The heart grows back in a minute.",
   "item.vitality_font.name": "Vitality Font",

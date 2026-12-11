@@ -118,7 +118,7 @@ function VitalsLine() {
 /** The sprite for a food buff: the dish it came from, or a plain dish for a flavor's buff. */
 function buffSprite(
   id: string,
-  from: "meal" | "drink" | "dessert" | "feast" | "eddy" | "potion" | "elixir" | undefined,
+  from: "meal" | "drink" | "dessert" | "feast" | "eddy" | "potion" | "elixir" | "charm" | undefined,
 ): string {
   // An Eddy boon shows its own icon (5.10).
   const boon = eddies.flatMap((one) => one.boons).find((one) => one.modifier === id);
@@ -140,7 +140,10 @@ function buffSprite(
 function BuffsLine() {
   const modifiers = usePlay((state) => state.modifiers);
   const tick = usePlay((state) => state.tick);
-  const buffs = modifiers.filter((held) => held.from !== undefined && held.untilTick > tick);
+  // A charm that is on shows in the pouch, not here (v0.9, 5.2).
+  const buffs = modifiers.filter(
+    (held) => held.from !== undefined && held.from !== "charm" && held.untilTick > tick,
+  );
   if (buffs.length === 0) return null;
   return (
     <ul

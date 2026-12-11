@@ -1,3 +1,4 @@
+import { bridgeStep, charmAction } from "./charms";
 import {
   bindOrbs,
   drawFont,
@@ -1588,8 +1589,11 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         draft.setPlayer({ ...player, aim, attacking });
         return undefined;
       }
+      // The bridge charm lays a plank under a step over the void (v0.9, 5.2).
+      bridgeStep(draft, player, action.input);
+      const walker = draft.player(player.profileId) ?? player;
       // Moving gets a character out of bed.
-      const mover = moving ? standUp(draft, getUp(draft, player)) : player;
+      const mover = moving ? standUp(draft, getUp(draft, walker)) : walker;
       const speed = moveSpeedOf(draft, mover);
       // The Root band: a shorter cooldown after a roll (5.11).
       const cool = factorOf(draft, mover, "dodgeCooldown");
@@ -1724,6 +1728,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return adoptPet(draft, player, action.slot, action.pet);
     case "thorn":
       return thorn(draft, player, zone, action);
+    case "charm":
+      return charmAction(draft, player, action);
     case "signature":
       return setSignature(draft, player, action.recipe, action.name);
     case "jobGive":

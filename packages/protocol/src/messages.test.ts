@@ -111,6 +111,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   petAdopt: { seq: 19, slot: 2, pet: "pet.pup" },
   signature: { seq: 20, recipe: "cook.honey_cake", name: "Nana's cake" },
   thorn: { seq: 21, x: 3, y: 4, z: 9 },
+  charm: { seq: 22, op: "use", slot: 1, x: 3, y: 4, z: 9 },
   jobGive: { seq: 21, villager: "villager.fern", slot: 3 },
   banner: { seq: 22, x: 4, y: 5, z: 9, kind: "farm" },
   workshopSign: { seq: 23, x: 4, y: 5, z: 9, kind: "bakery" },
@@ -141,9 +142,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 92 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 93 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(92);
+    expect(types).toHaveLength(93);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -639,6 +640,7 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   mastery: { cooks: { "cook.jam_tart": 10 }, signatures: {} },
   vitality: { stored: 1200, cap: 5000, heartsGiven: 1 },
+  charms: { slots: [{ item: "item.charm_water", count: 1 }, null], on: [false, false] },
   districts: { list: [{ x: 4, y: 5, z: 9, kind: "farm", points: 49, level: 2 }] },
   researchPuzzle: {
     entry: "research.first_steps",
@@ -1156,8 +1158,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 115", () => {
-  expect(PROTOCOL_VERSION).toBe(115);
+test("the protocol is at version 116", () => {
+  expect(PROTOCOL_VERSION).toBe(116);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

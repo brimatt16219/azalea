@@ -309,6 +309,8 @@ export interface CharacterV3 {
   /** v0.9: the Wellspring and hearts still growing back (5.2). Absent is none. */
   readonly vitality?: { readonly stored: number; readonly orb: number };
   readonly heartsGiven?: number;
+  /** v0.9: the charm pouch's charms (5.2). Absent is no pouch. Charms come back off. */
+  readonly charms?: { readonly slots: readonly (ItemStack | null)[] };
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */
