@@ -1,4 +1,5 @@
 import { balance, eddies, type StringKey } from "@azalea/content";
+import { AetherBar } from "./SpellScreens";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
@@ -112,6 +113,7 @@ function VitalsLine() {
         })}
       </span>
       <WellspringBar />
+      <AetherBar />
     </div>
   );
 }

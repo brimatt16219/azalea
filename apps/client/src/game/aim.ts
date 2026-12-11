@@ -6,6 +6,7 @@ import {
   en,
   museum,
   recipes,
+  spellCost,
   type RecipeDef,
   type StringKey,
   type TileEntityDef,
@@ -791,6 +792,11 @@ function useTarget(
   if (item?.id === LINKING_WAND) {
     const aimed = beamTarget(world, lookups, actor, pick, reach);
     if (aimed) return aimed;
+  }
+  // A spellbook casts its spell at the aim, as a tool (v0.9, 5.4, D-360).
+  if (item?.id.startsWith("item.spellbook_")) {
+    const cast = spellbookTarget(actor, pick, reach);
+    if (cast) return cast;
   }
   // The Engineer's wrench turns a piece that faces, or a block that turns (v0.7, D-245).
   if (item?.use?.kind === "calling_tool" && item.use.tool === "wrench") {
@@ -1747,6 +1753,47 @@ function grappleTarget(
     py: faceTop(cell, pick.kind),
     reject: far ? "too_far" : actor.busy ? "busy" : null,
     prompt: { key: "ui.prompt.grapple" },
+  };
+}
+
+/**
+ * A spellbook in hand (v0.9, 5.4, D-360): its spell is cast at the block
+ * pointed at. Touch and a rune need it in reach, a Projectile flies 8 tiles,
+ * Self and Underfoot ignore the aim. A book with no spell says so.
+ */
+function spellbookTarget(
+  actor: Actor,
+  pick: Pick,
+  reach: (cell: Cell) => RejectReason | null,
+): Target["use"] {
+  if (pick.kind === "sky") return null;
+  const cell: Cell = { x: pick.x, y: pick.y, z: pick.z };
+  const spell = actor.held?.inst && "spell" in actor.held.inst ? actor.held.inst.spell : undefined;
+  if (!spell) {
+    return {
+      action: { kind: "interact", verb: "cast", cell },
+      ...drawnAt(cell, false),
+      reject: "missing",
+      prompt: { key: "ui.prompt.spellBlank" },
+    };
+  }
+  const form = spell.form;
+  const { body } = actor;
+  const flat = Math.hypot(cell.x + 0.5 - body.x, cell.y + 0.5 - body.y);
+  const far =
+    form === "glyph.touch" || form === "glyph.rune_trap"
+      ? reach(cell)
+      : form === "glyph.projectile" && flat > balance.spells.projectileTiles + 0.5
+        ? "too_far"
+        : null;
+  return {
+    action: { kind: "interact", verb: "cast", cell },
+    ...drawnAt(cell, false),
+    reject: far ?? (actor.busy ? "busy" : null),
+    prompt: {
+      key: "ui.prompt.spellCast",
+      vars: { name: spell.name, cost: spellCost(spell) },
+    },
   };
 }
 

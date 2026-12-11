@@ -12,6 +12,7 @@ import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 import { ToolBench } from "./ToolBench";
 import { FontPanel } from "./FontPanel";
+import { ScribePanel } from "./SpellScreens";
 
 /** Stations that mend tools: the workbench, and the anvil from the Forge on (6.3). */
 const MENDS = new Set(["station.workbench", "station.anvil"]);
@@ -44,6 +45,8 @@ export function WorkbenchScreen() {
     <Sheet title={titleOf(station)} onClose={close} wallet={sellsFor(station)}>
       {station === "station.tool_bench" && <ToolBench />}
       {station === "station.font" && panel?.kind === "workbench" && <FontPanel cell={panel.cell} />}
+      {/* The Scribe's Table composes spells (v0.9, 11.1). */}
+      {station === "station.scribes_table" && <ScribePanel />}
       {/* The starlight altar also merges crystals (v0.9, 5.3). */}
       {station === "station.starlight_altar" && panel?.kind === "workbench" && panel.cell && (
         <Button
