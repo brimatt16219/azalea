@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { anchorOf, bake, dropEmptyTail, flattenPalette, nearest, toDotquill } from "./bake";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  anchorOf,
+  bake,
+  composite,
+  dropEmptyTail,
+  flattenPalette,
+  nearest,
+  toDotquill,
+} from "./bake";
 import { EFFECTS, PIXELFX_COMMIT } from "./effects";
 
 const palette = flattenPalette({
@@ -76,8 +86,71 @@ describe("baking an effect onto the locked palette (D-049)", () => {
     expect(file.frames[0]?.duration).toBe(100);
   });
 
-  test("what is baked is pinned to one commit of pixelfx", () => {
-    expect(PIXELFX_COMMIT).toMatch(/^[0-9a-f]{40}$/);
-    expect(EFFECTS.map((effect) => effect.id)).toEqual(["fx.bloom_burst"]);
+  // Test 367 (D-317): the bake is pinned to pixelfx 5294518, and every
+  // effect is either one of pixelfx's or one of our own files, which exists.
+  test("what is baked is pinned to pixelfx 5294518, from files that exist", () => {
+    expect(PIXELFX_COMMIT).toMatch(/^5294518[0-9a-f]{33}$/);
+    const ids = EFFECTS.map((effect) => effect.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain("fx.bloom_burst");
+    for (const spec of EFFECTS) {
+      expect(Boolean(spec.source) !== Boolean(spec.effect), spec.id).toBe(true);
+      if (spec.effect) {
+        expect(
+          existsSync(join(import.meta.dirname, "../effects", `${spec.effect}.ts`)),
+          spec.id,
+        ).toBe(true);
+      }
+      expect(spec.id.startsWith("fx."), spec.id).toBe(true);
+    }
+  });
+
+  test("every baked effect is written, with an anchor", () => {
+    const pixel = join(import.meta.dirname, "../../../packages/art/pixel");
+    const meta = JSON.parse(readFileSync(join(pixel, "sprites.meta.json"), "utf8")) as Record<
+      string,
+      { anchor?: number[] }
+    >;
+    for (const spec of EFFECTS) {
+      const file = join(pixel, `${spec.id.replaceAll(".", "/")}.pixel.json`);
+      expect(existsSync(file), spec.id).toBe(true);
+      const sprite = JSON.parse(readFileSync(file, "utf8")) as { palette: { name?: string }[] };
+      expect(sprite.palette.length).toBeGreaterThan(0);
+      expect(meta[spec.id]?.anchor, spec.id).toHaveLength(2);
+    }
+  });
+});
+
+describe("a bake's options (D-317)", () => {
+  const grey = { width: 2, height: 2 };
+  test("only the allowed palette entries are picked", () => {
+    const raw = {
+      ...grey,
+      frames: [new Uint8ClampedArray([88, 160, 80, 255, 88, 160, 80, 255, 0, 0, 0, 0, 0, 0, 0, 0])],
+    };
+    const baked = bake(raw, palette, 0.5, { allowed: [2, 3] });
+    const picked = baked.frames[0]?.filter((index) => index >= 0) ?? [];
+    expect(picked.length).toBe(2);
+    for (const index of picked) expect([2, 3]).toContain(index);
+  });
+
+  test("dither keeps half the faint pixels on a checkerboard, never the faintest", () => {
+    const faint = [255, 255, 255, 100];
+    const gone = [255, 255, 255, 20];
+    const raw = {
+      ...grey,
+      frames: [new Uint8ClampedArray([...faint, ...faint, ...faint, ...gone])],
+    };
+    const plain = bake(raw, palette, 0.5);
+    expect(plain.frames[0]?.every((index) => index < 0) ?? true).toBe(true);
+    const dithered = bake(raw, palette, 0.5, { dither: true });
+    expect(dithered.frames[0]?.filter((index) => index >= 0)).toHaveLength(1);
+  });
+
+  test("light is added over nothing as color with alpha, scaled by lightK", () => {
+    const color = new Uint32Array([0]);
+    const light = new Uint32Array([0xff000080]);
+    expect([...composite(color, light, 1)]).toEqual([255, 0, 0, 128]);
+    expect([...composite(color, light, 0)]).toEqual([0, 0, 0, 0]);
   });
 });

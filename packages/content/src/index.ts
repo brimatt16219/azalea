@@ -15,6 +15,18 @@ export * from "./lectern";
 export * from "./bees";
 export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
+export {
+  EFFECTS,
+  EFFECT_ELEMENTS,
+  EFFECT_HOOKS,
+  EFFECT_KINDS,
+  effectFor,
+  effectSprite,
+  type EffectDef,
+  type EffectElement,
+  type EffectHook,
+  type EffectKind,
+} from "./defs/effects";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

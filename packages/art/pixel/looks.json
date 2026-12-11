@@ -207,5 +207,168 @@
         "skin"
       ]
     }
+  },
+  "element": {
+    "ember": {
+      "tones": [
+        "warm_1",
+        "warm_2",
+        "warm_3",
+        "warm_4",
+        "warm_5"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "frost": {
+      "tones": [
+        "water_2",
+        "water_3",
+        "water_4",
+        "sky_3",
+        "sky_4"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "storm": {
+      "tones": [
+        "sky_1",
+        "sky_2",
+        "glow_1",
+        "glow_2",
+        "glow_3"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "nature": {
+      "tones": [
+        "leaf_2",
+        "grass_3",
+        "grass_4",
+        "grass_5",
+        "glow_3"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "star": {
+      "tones": [
+        "water_2",
+        "sky_2",
+        "sky_3",
+        "sky_4",
+        "glow_3"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "heart": {
+      "tones": [
+        "petal_2",
+        "petal_3",
+        "petal_4",
+        "petal_5",
+        "glow_3"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    },
+    "arcane": {
+      "tones": [
+        "petal_1",
+        "petal_2",
+        "petal_3",
+        "petal_4",
+        "sky_4"
+      ],
+      "keep": [
+        "glow",
+        "wood",
+        "stone",
+        "ink",
+        "leaf",
+        "grass",
+        "soil",
+        "skin",
+        "sky",
+        "water",
+        "warm",
+        "petal"
+      ]
+    }
   }
 }

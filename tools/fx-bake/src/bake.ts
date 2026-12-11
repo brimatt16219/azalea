@@ -64,27 +64,55 @@ export function nearest(palette: readonly NamedColor[], r: number, g: number, b:
   return best;
 }
 
+/** How a bake treats what is not plain color. */
+export interface BakeOptions {
+  /**
+   * Only these palette indexes may be picked (the ramps an effect is drawn
+   * in), so a glow between two of its colors never lands in another ramp.
+   * All of them when left out.
+   */
+  allowed?: readonly number[];
+  /**
+   * A pixel fainter than the cut but at least half as solid is kept on a
+   * checkerboard: pixel art fades by dithering, never by half alpha (D-048).
+   */
+  dither?: boolean;
+}
+
 /**
  * Puts every pixel on the palette: one at least `alphaCut` solid becomes its
- * nearest palette color, anything fainter is dropped. Then trims the empty
- * border that all frames share.
+ * nearest palette color, anything fainter is dropped (or dithered). Then
+ * trims the empty border that all frames share.
  */
-export function bake(raw: RawFrames, palette: readonly NamedColor[], alphaCut: number): Baked {
+export function bake(
+  raw: RawFrames,
+  palette: readonly NamedColor[],
+  alphaCut: number,
+  options: BakeOptions = {},
+): Baked {
   const { width, height } = raw;
   const cut = Math.round(alphaCut * 255);
+  const half = Math.round(alphaCut * 0.5 * 255);
   const cache = new Map<number, number>();
+  const allowed = options.allowed?.length ? options.allowed : null;
+  const pickFrom = allowed ? allowed.map((index) => palette[index] as NamedColor) : palette;
   const frames = raw.frames.map((rgba) => {
     const out = new Array<number>(width * height).fill(-1);
     for (let i = 0; i < width * height; i++) {
       const alpha = rgba[i * 4 + 3] ?? 0;
-      if (alpha < cut) continue;
+      if (alpha < cut) {
+        const x = i % width;
+        const y = Math.floor(i / width);
+        if (!options.dither || alpha < half || (x + y) % 2 !== 0) continue;
+      }
       const r = rgba[i * 4] ?? 0;
       const g = rgba[i * 4 + 1] ?? 0;
       const b = rgba[i * 4 + 2] ?? 0;
       const key = (r << 16) | (g << 8) | b;
       let index = cache.get(key);
       if (index === undefined) {
-        index = nearest(palette, r, g, b);
+        const picked = nearest(pickFrom, r, g, b);
+        index = allowed ? (allowed[picked] ?? picked) : picked;
         cache.set(key, index);
       }
       out[i] = index;
@@ -123,6 +151,45 @@ export function bake(raw: RawFrames, palette: readonly NamedColor[], alphaCut: n
       return out;
     }),
   };
+}
+
+/**
+ * Color over nothing plus light, into RGBA, as pixelfx's own `composite` with
+ * no background, but with the light scaled by `lightK`: a small effect wants
+ * less of the halo pixelfx draws for a large screen.
+ */
+export function composite(
+  color: Uint32Array,
+  light: Uint32Array,
+  lightK: number,
+): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(color.length * 4);
+  for (let i = 0; i < color.length; i++) {
+    const c = color[i] ?? 0;
+    const l = (light[i] ?? 0) & 0xffffff;
+    let r = c & 255;
+    let g = (c >>> 8) & 255;
+    let b = (c >>> 16) & 255;
+    let a = c >>> 24;
+    if (l && lightK > 0) {
+      const lr = (l & 255) * lightK;
+      const lg = ((l >>> 8) & 255) * lightK;
+      const lb = ((l >>> 16) & 255) * lightK;
+      const pa = a / 255;
+      const na = Math.min(1, Math.max(pa, Math.max(lr, lg, lb) / 255));
+      if (na > 0) {
+        r = Math.min(255, (r * pa + lr) / na);
+        g = Math.min(255, (g * pa + lg) / na);
+        b = Math.min(255, (b * pa + lb) / na);
+        a = na * 255;
+      }
+    }
+    out[i * 4] = r;
+    out[i * 4 + 1] = g;
+    out[i * 4 + 2] = b;
+    out[i * 4 + 3] = a;
+  }
+  return out;
 }
 
 /** Frames at the end with nothing in them are dropped: the effect is over. */

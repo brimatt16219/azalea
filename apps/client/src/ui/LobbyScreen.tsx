@@ -3,7 +3,10 @@ import { t } from "../i18n";
 import { pathOf, useRouter } from "../router";
 import {
   hapticsOn,
+  EFFECTS_LEVELS,
+  effectsLevel,
   lightingLevel,
+  setEffectsLevel,
   minimapSize,
   setHapticsOn,
   setLightingLevel,
@@ -66,6 +69,7 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
   const openPanel = usePlay((state) => state.open);
   const [copied, setCopied] = useState(false);
   const [lighting, setLighting] = useState(lightingLevel);
+  const [effects, setEffects] = useState(effectsLevel);
   const [minimap, setMinimap] = useState(minimapSize);
   const easy = usePlay((state) => state.easy);
   const setEasy = usePlay((state) => state.setEasy);
@@ -192,6 +196,24 @@ export function LobbyScreen({ worldId, local = false }: { worldId: string; local
             }}
           >
             {t(`ui.menu.lighting.${level}`)}
+          </Button>
+        ))}
+      </div>
+
+      <h2 className="mt-5 text-lg font-bold">{t("ui.menu.effects")}</h2>
+      <div className="mt-2 flex gap-2">
+        {EFFECTS_LEVELS.map((level) => (
+          <Button
+            key={level}
+            quiet
+            active={effects === level}
+            className="flex-1"
+            onClick={() => {
+              setEffectsLevel(level);
+              setEffects(level);
+            }}
+          >
+            {t(`ui.menu.effects.${level}`)}
           </Button>
         ))}
       </div>

@@ -19,7 +19,7 @@ import {
 } from "./dotquill";
 import { MASK_FRONT, MASK_TOP, compose, edgeSets } from "./edges";
 import { countLonePixels, findOutlineGaps, findSeams, lintSprite } from "./lint";
-import { pack } from "./pack";
+import { pack, packPages } from "./pack";
 import {
   PaletteFileSchema,
   buildPalette,
@@ -679,5 +679,46 @@ describe("edge sets made at build (D-068)", () => {
 
   test("with no masks there is nothing to make, and it says so", () => {
     expect(edgeSets([], ramps, {}).errors).toHaveLength(1);
+  });
+});
+
+describe("packing onto pages (D-318)", () => {
+  const box = (n: number, size: number) =>
+    Array.from({ length: n }, (_, i) => ({ name: `s${i}`, width: size, height: size }));
+
+  test("what fits one page stays on one page, named for its group", () => {
+    const pages = packPages("fx", box(10, 16), 256);
+    expect(pages.map((page) => page.name)).toEqual(["fx"]);
+    expect(pages[0]?.placements).toHaveLength(10);
+  });
+
+  test("what does not fit goes on to the next page, and nothing is lost or overlaps", () => {
+    const pages = packPages("fx", box(40, 60), 256);
+    expect(pages.map((page) => page.name)).toEqual(["fx", "fx-2", "fx-3"]);
+    const all = pages.flatMap((page) =>
+      page.placements.map((one) => ({ ...one, page: page.name })),
+    );
+    expect(new Set(all.map((one) => one.name)).size).toBe(40);
+    for (const page of pages) {
+      expect(page.width).toBeLessThanOrEqual(256);
+      expect(page.height).toBeLessThanOrEqual(256);
+      for (const a of page.placements) {
+        expect(a.x + a.width).toBeLessThanOrEqual(page.width);
+        expect(a.y + a.height).toBeLessThanOrEqual(page.height);
+        for (const b of page.placements) {
+          if (a === b) continue;
+          const apart =
+            a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y;
+          expect(apart).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("a sprite larger than a page is refused", () => {
+    expect(() => packPages("fx", box(1, 300), 256)).toThrow();
   });
 });

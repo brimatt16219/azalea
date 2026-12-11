@@ -17,6 +17,7 @@ import { skills } from "./defs/skills";
 import { tileEntities } from "./defs/tileEntities";
 import { blooms, villagers } from "./defs/villagers";
 import { statuses, weapons } from "./defs/combat";
+import { EFFECTS } from "./defs/effects";
 import { creatures, dungeons, murals, rooms } from "./defs/dungeons";
 import { fish } from "./defs/waters";
 import { zoneTemplates } from "./defs/zones";
@@ -277,6 +278,7 @@ export const starter = starterOf(
 );
 
 export const content = {
+  effects: EFFECTS,
   blocks,
   items,
   recipes,
