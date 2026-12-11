@@ -882,7 +882,9 @@ export type EventKind =
   /** A sap tap drips or a Hearth Totem gives, each game hour (v0.9, 5.2). */
   | "vitality"
   /** A Font's orb pours into its binder's Wellspring, each second (5.2). */
-  | "font";
+  | "font"
+  /** A collector crystal sends its hour's Starlight along its beam (v0.9, 5.3). */
+  | "starlight";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1652,6 +1654,17 @@ export type GameAction =
   | ({ readonly type: "attune"; readonly profileId: string; readonly constellation: string } & Cell)
   /** A perk of the web taken (v0.9, 5.3). */
   | { readonly type: "perk"; readonly profileId: string; readonly perk: string }
+  /**
+   * A crystal from the bag cut at a grindstone, or merged with another at
+   * the starlight altar, at the cell (v0.9, 5.3).
+   */
+  | ({
+      readonly type: "crystal";
+      readonly profileId: string;
+      readonly op: "cut" | "merge";
+      readonly slot: number;
+      readonly other?: number | undefined;
+    } & Cell)
   /** A charm into the pouch or out, on or off, or used, at a cell for some (v0.9, 5.2). */
   | {
       readonly type: "charm";
@@ -2198,7 +2211,9 @@ export type GameReject =
   /** A constellation that is not up tonight, or one the glass cannot see (v0.9, 7.4). */
   | "not_up"
   /** A trace with a wrong line, or one missing (v0.9, 7.4). */
-  | "wrong_trace";
+  | "wrong_trace"
+  /** The starlight altar holds too little Starlight for the craft (v0.9, 5.3). */
+  | "no_starlight";
 
 /** What a hit landed on. */
 export type CombatTarget =

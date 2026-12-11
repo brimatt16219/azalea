@@ -546,6 +546,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "fluid.magma",
       "fluid.brine",
       "fluid.sap",
+      // Liquid starlight is a lightwell's (v0.9, 5.3).
+      "fluid.liquid_starlight",
     ]);
     expect(balance.fluids.bucketMb).toBe(4 * balance.fluids.chargeMb);
     expect(recipe("recipe.clay")?.fluidIn).toEqual({ fluid: "fluid.water", mb: 250 });
@@ -737,6 +739,11 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id === "item.iron_mesh" ||
         // Thaumium is an iron ingot infused after the Foundry (v0.7, D-261).
         id.startsWith("item.thaumium_") ||
+        // Starmetal is iron ore under a beam, after the Foundry (v0.9, D-356).
+        id.startsWith("item.starmetal_") ||
+        id === "recipe.starmetal_ingot" ||
+        // The linking wand is bound in copper (v0.9, D-356).
+        id === "item.linking_wand" ||
         // A cauldron brews over a fire (v0.7, 5.4).
         r?.station === "station.cauldron" ||
         // A Font's crafts above its first tier need its rings, after the third Blooming (v0.9, 5.2).

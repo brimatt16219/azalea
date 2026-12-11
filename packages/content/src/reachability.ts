@@ -600,6 +600,14 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (id === "item.brass_telescope" && haveItems.has("item.starstone")) {
         add(haveItems, "item.shifting_star");
       }
+      // Iron ore under a beam of Starlight at night turns to starmetal ore (v0.9, 5.3).
+      if (
+        id === "item.collector_crystal" &&
+        haveItems.has("item.linking_wand") &&
+        haveItems.has("item.iron_chunk")
+      ) {
+        add(haveItems, "item.starmetal_ore");
+      }
       if (item.charges) add(haveItems, item.charges.emptyItem);
       if (item.holds) add(fluids, item.holds);
       for (const [fluid, filled] of Object.entries(item.fills ?? {})) {

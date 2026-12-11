@@ -45,6 +45,8 @@ export type ItemInstance = (
   | { readonly orb: string }
   /** Living armor: the points a sapsteel piece has learned (v0.9, 5.2, D-353). */
   | { readonly living: LivingPoints }
+  /** A crystal's stats, and the dim constellation it is attuned to (v0.9, 5.3). */
+  | { readonly crystal: CrystalInstance }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;
@@ -151,6 +153,14 @@ export interface FoundryState {
  * down in (it lapses when that season ends), and `parched` is set once it has
  * gone thirsty, which costs the stars of a tile watered every day.
  */
+/** A crystal's size, purity and collectivity, 1 to 10 (12 for a celestial one) (v0.9, 5.3). */
+export interface CrystalInstance {
+  readonly size: number;
+  readonly purity: number;
+  readonly collectivity: number;
+  readonly constellation?: string;
+}
+
 export interface GrowableState {
   readonly stage: number;
   readonly thirsty: boolean;
@@ -506,6 +516,18 @@ export interface TileEntityState {
    * as last read from its rings, and the tick of its last craft, from which
    * charging runes bank.
    */
+  /**
+   * Starlight (v0.9, 5.3): what a store holds, the tick a beam from this
+   * piece first fell on iron ore by night, and for a lightwell the day its
+   * crystal last grew and the nights its catalyst has given.
+   */
+  readonly starlight?: {
+    readonly stored: number;
+    readonly oreAt?: number;
+    readonly grewDay?: number;
+    readonly nights?: number;
+    readonly nightDay?: number;
+  };
   readonly font?: {
     readonly vt: number;
     readonly tier: number;

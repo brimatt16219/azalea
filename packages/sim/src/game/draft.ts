@@ -789,6 +789,19 @@ export class ZoneDraft {
       }
       if (!hit) continue;
       const count = roll.min === roll.max ? roll.min : rng.int(roll.min, roll.max);
+      // A crystal found rolls its stats, 1 to `crystals.found` each (v0.9, 5.3).
+      if (this.draft.lookups.item(roll.item)?.tags.includes("crystal")) {
+        const most = this.draft.balance.crystals.found;
+        for (let i = 0; i < count; i++) {
+          const crystal = {
+            size: rng.int(1, most),
+            purity: rng.int(1, most),
+            collectivity: rng.int(1, most),
+          };
+          stacks.push({ item: roll.item, count: 1, inst: { crystal } });
+        }
+        continue;
+      }
       stacks.push(...this.draft.stacksOf(roll.item, count));
     }
     return stacks;

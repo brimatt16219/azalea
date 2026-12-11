@@ -1,3 +1,4 @@
+import { refreshStarlight, starlightPlaced } from "./starlight";
 import { RUNE_KINDS, orbTier, type RuneKind } from "@azalea/content";
 import type { TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -280,6 +281,8 @@ export function heartcraftPlaced(draft: Draft, zone: ZoneDraft, cell: Cell): voi
   const def = entity ? zone.entityDef(entity) : undefined;
   if (!entity || !def) return;
   if (componentOf(def, "font")) refreshFont(draft, zone, entity);
+  // A collector crystal starts its hourly event (v0.9, 5.3).
+  starlightPlaced(draft, zone, cell);
   if (componentOf(def, "sapTap") || componentOf(def, "totem")) {
     zone.schedule({
       atTick: draft.tick + draft.balance.time.ticksPerHour,
@@ -459,6 +462,7 @@ export function refreshHeartcraft(draft: Draft): void {
   for (const zoneId of draft.liveZoneIds()) {
     const zone = draft.zone(zoneId);
     if (!zone) continue;
+    refreshStarlight(draft, zone);
     for (const entity of [...zone.tileEntities.values()]) {
       const def = zone.entityDef(entity);
       if (componentOf(def, "font")) {

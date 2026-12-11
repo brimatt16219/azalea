@@ -123,6 +123,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   },
   attune: { seq: 25, x: 3, y: 4, z: 9, constellation: "constellation.plough" },
   perk: { seq: 26, perk: "constellation.plough:0" },
+  crystal: { seq: 27, x: 3, y: 4, z: 9, op: "merge", slot: 0, other: 1 },
   jobGive: { seq: 21, villager: "villager.fern", slot: 3 },
   banner: { seq: 22, x: 4, y: 5, z: 9, kind: "farm" },
   workshopSign: { seq: 23, x: 4, y: 5, z: 9, kind: "bakery" },
@@ -153,9 +154,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 97 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 98 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(97);
+    expect(types).toHaveLength(98);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -1144,8 +1145,9 @@ describe("refusal reasons (7.4)", () => {
       "not_night",
       "not_up",
       "wrong_trace",
+      "no_starlight",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(100);
+    expect(RejectReasonSchema.options).toHaveLength(101);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1182,8 +1184,8 @@ describe("refusal reasons (7.4)", () => {
   });
 });
 
-test("the protocol is at version 120", () => {
-  expect(PROTOCOL_VERSION).toBe(120);
+test("the protocol is at version 121", () => {
+  expect(PROTOCOL_VERSION).toBe(121);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

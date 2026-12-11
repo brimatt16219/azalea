@@ -206,6 +206,18 @@ export class World {
     return this.zone.tileEntities.get(`${x},${y},${z}`);
   }
 
+  /** Changes part of a tile entity's state at home, as a test sets a piece up. */
+  setState(x: number, y: number, z: number, change: Partial<TileEntity["state"]>): void {
+    const entity = this.entity(x, y, z);
+    if (!entity) throw new Error(`nothing at ${x},${y},${z}`);
+    const tileEntities = new Map(this.zone.tileEntities);
+    tileEntities.set(`${x},${y},${z}`, { ...entity, state: { ...entity.state, ...change } });
+    this.state = {
+      ...this.state,
+      zones: { ...this.state.zones, [HOME]: { ...this.zone, tileEntities } },
+    };
+  }
+
   /** How many of an item a player carries. */
   has(profileId: string, item: string): number {
     return countWhere(this.player(profileId).inventory, (id) => id === item);

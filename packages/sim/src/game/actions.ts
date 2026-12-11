@@ -1,6 +1,14 @@
 import { livingEarn } from "./living";
 import { riteAction } from "./rites";
 import { attune as attuneStars, takePerk, trace } from "./stars";
+import {
+  bindBeam,
+  cutCrystal,
+  drawStarlight,
+  isBeamPiece,
+  mergeCrystal,
+  starlightHeld,
+} from "./starlight";
 import { bridgeStep, charmAction } from "./charms";
 import {
   bindOrbs,
@@ -1128,6 +1136,12 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
       ? fontCraft(draft, zone, a.station, recipe.font, a.count)
       : undefined;
   if (typeof font === "string") return font;
+  // A cost in Starlight comes from the starlight altar (v0.9, 5.3).
+  const starlight = (recipe.starlight ?? 0) * a.count;
+  if (starlight > 0 && (!a.station || !isCell(a.station))) return "wrong_target";
+  if (starlight > 0 && a.station && isCell(a.station)) {
+    if (starlightHeld(zone, a.station) + 1e-9 < starlight) return "no_starlight";
+  }
   let inventory: Slots = player.inventory;
   const back: ItemStack[] = [];
   for (const input of recipe.inputs) {
@@ -1163,6 +1177,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   let spent = setInventory(draft, player, inventory);
   if (pool) drawNectar(draft, zone, pool, nectar);
   if (font && a.station && isCell(a.station)) drawFont(draft, zone, a.station, font.cost);
+  if (starlight > 0 && a.station && isCell(a.station)) drawStarlight(zone, a.station, starlight);
   if (price > 0) {
     payPels(draft, spent, price);
     spent = draft.player(player.profileId) ?? spent;
@@ -1850,7 +1865,16 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "wire":
       return stringWire(draft, player, zone, action.from, action.to);
     case "bind":
-      return bindSpreader(draft, player, zone, action.from, action.to);
+      // The linking wand aims a collector or a lens (v0.9, 5.3); the Tending Wand a spreader.
+      return isBeamPiece(zone, action.from)
+        ? bindBeam(draft, player, zone, action.from, action.to)
+        : bindSpreader(draft, player, zone, action.from, action.to);
+    case "crystal": {
+      const at = { x: action.x, y: action.y, z: action.z };
+      return action.op === "cut"
+        ? cutCrystal(draft, player, zone, at, action.slot)
+        : mergeCrystal(draft, player, zone, at, action.slot, action.other ?? action.slot);
+    }
     case "sides":
       if (!reaches(draft, player, action)) return "too_far";
       return setSides(zone, action, action.sides);
