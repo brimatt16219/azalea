@@ -423,12 +423,13 @@ export const balance = {
   },
   // Stage C, Days (docs/23-milestone-v0.2-spec.md, 3.2 and 5.11).
   time: {
-    /** One game hour is one real minute. */
-    ticksPerHour: 1200,
-    /** A day shows 6:00 to 2:00. The small hours pass in a blink (D-053). */
-    hoursPerDay: 20,
+    /** One game hour is 55 real seconds (v0.9, 6.1): a day stays about 20 real minutes. */
+    ticksPerHour: 1100,
+    /** A day shows 6:00 to 4:00. The small hours pass in a blink (D-053, v0.9 call 22). */
+    hoursPerDay: 22,
     dayStartHour: 6,
-    nightStartHour: 20,
+    /** Night is 18:00 to 4:00, about 9 real minutes of dark (v0.9, D-324). */
+    nightStartHour: 18,
     daysPerSeason: 14,
     /** How long a night without sleep is felt. */
     woozyHours: 2,
@@ -931,8 +932,8 @@ export const balance = {
   projects: {
     perMember: 0.25,
     maxMul: 2,
-    /** With the Clock Tower, woozy starts at this hour instead of 2:00 (26 is 2:00). */
-    clockWoozyHour: 27,
+    /** With the Clock Tower, woozy starts an hour later than 4:00 (28 is 4:00, v0.9 6.1). */
+    clockWoozyHour: 29,
     /** With the Fishing Pier, a cloud bite from the pier comes this much sooner. */
     pierBiteMul: 0.75,
   },

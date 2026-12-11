@@ -871,7 +871,7 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
     ).toContain("unreachable fish[fish.never].weather");
     // Only in the small hours, which pass in a blink.
     expect(
-      fishCodes([{ id: "fish.night_owl", item: "item.pond_minnow", hours: [2, 6] }]),
+      fishCodes([{ id: "fish.night_owl", item: "item.pond_minnow", hours: [4, 6] }]),
     ).toContain("unreachable fish[fish.night_owl].hours");
     // An item that is not a fish.
     expect(fishCodes([{ id: "fish.twig", item: "item.twig" }])).toContain(

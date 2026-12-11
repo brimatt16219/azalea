@@ -23,14 +23,17 @@ export interface Rgb {
 
 const WHITE: Rgb = { r: 1, g: 1, b: 1 };
 
-/** The color of the air at an hour of the day, on the 24 hour clock from 6:00 to 26:00 (2:00). */
+/**
+ * The color of the air at an hour of the day, on the 24 hour clock from 6:00 to 28:00
+ * (4:00). Dusk falls toward 18:00 and the night runs to 4:00 (v0.9, 6.1).
+ */
 const HOURS: readonly (readonly [number, Rgb])[] = [
   [6, { r: 1, g: 0.84, b: 0.78 }],
   [8, WHITE],
-  [17, WHITE],
-  [19, { r: 1, g: 0.76, b: 0.6 }],
-  [21, { r: 0.4, g: 0.46, b: 0.8 }],
-  [26, { r: 0.36, g: 0.42, b: 0.78 }],
+  [15.5, WHITE],
+  [17, { r: 1, g: 0.76, b: 0.6 }],
+  [19, { r: 0.4, g: 0.46, b: 0.8 }],
+  [28, { r: 0.36, g: 0.42, b: 0.78 }],
 ];
 /** A rainy day is a little cooler and dimmer. */
 const RAIN: Rgb = { r: 0.84, g: 0.88, b: 0.96 };

@@ -241,10 +241,10 @@ describe("woozy (D-053, acceptance test 63)", () => {
         a: { at: [1.5, 1.5], more: { hasSlept: true } },
         b: { at: [3.5, 2.5] },
       },
-      { hour: 25.95 },
+      { hour: 27.95 },
     );
 
-  test("awake at 2:00: woozy until 8:00 for one who has slept before, never for one who has not", async () => {
+  test("awake at 4:00: woozy until 8:00 for one who has slept before, never for one who has not", async () => {
     const rig = await late();
     const a = await rig.join("a");
     const b = await rig.join("b");

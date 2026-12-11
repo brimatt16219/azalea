@@ -137,7 +137,7 @@ describe("workshops (acceptance 353)", () => {
       made: { "item.pickles": 3 },
       used: { "item.turnip": 3 },
     });
-    world.step({ type: "setClock", day: 1, tickOfDay: 20 * PER_HOUR - 1 });
+    world.step({ type: "setClock", day: 1, tickOfDay: balance.time.hoursPerDay * PER_HOUR - 1 });
     world.tick();
     const shop = world.entity(SIGN.x, SIGN.y, SIGN.z)?.state.workshop;
     expect(shop?.tally).toBeUndefined();

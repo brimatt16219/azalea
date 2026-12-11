@@ -234,7 +234,7 @@ describe("happiness (6.2, acceptance 147)", () => {
   test("147: at 6:00 it follows its formula: comfort, a friend near, a meal and a gift", () => {
     const home = house();
     const friends = house({ at: [6, 6] });
-    const world = townOf([home, friends], { hour: 25.99 });
+    const world = townOf([home, friends], { hour: 27.99 });
     settle(world, FERN, home);
     settle(world, WREN, friends);
     const fern = world.state.villagers[FERN];
@@ -448,7 +448,7 @@ describe("daily requests (5.4, acceptance 150)", () => {
 
   function village(count: number): World {
     const homes = SPOTS.slice(0, count).map((at) => house({ at }));
-    const world = townOf(homes, { hour: 25.99 });
+    const world = townOf(homes, { hour: 27.99 });
     VILLAGERS.slice(0, count).forEach((id, at) => settle(world, id, homes[at] ?? null));
     return world;
   }
@@ -511,7 +511,7 @@ describe("daily requests (5.4, acceptance 150)", () => {
 describe("arrivals (acceptance 151)", () => {
   test("151: a Hearth villager arrives the morning after their condition holds and a free home exists, up to the cap", () => {
     const homes = SPOTS.map((at) => house({ at }));
-    const world = townOf(homes, { hour: 25.99 });
+    const world = townOf(homes, { hour: 27.99 });
     // Odette needs a Foundry formed, Hazel five dishes discovered, Coral three fish.
     world.state = {
       ...world.state,

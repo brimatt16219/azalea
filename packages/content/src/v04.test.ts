@@ -111,7 +111,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       expect(villager.talk.hearts.every((band) => band.length === 2)).toBe(true);
       // A day from 6:00 to 2:00, bed at the end.
       expect(villager.schedule[0]?.from).toBe(6);
-      expect(villager.schedule.at(-1)).toMatchObject({ to: 26, at: "bed" });
+      expect(villager.schedule.at(-1)).toMatchObject({ to: 28, at: "bed" });
       expect(villager.likes.loved.length).toBeGreaterThan(0);
       expect(villager.favoriteDishes.length).toBeGreaterThan(0);
       expect(villager.requests.length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
         ...fern,
         schedule: [
           { from: 6, to: 8, at: "home" },
-          { from: 9, to: 26, at: "bed" },
+          { from: 9, to: 28, at: "bed" },
         ],
       }),
     ).toContain("schema villagers[villager.fern].schedule[1]");

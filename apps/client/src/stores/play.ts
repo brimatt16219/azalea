@@ -401,7 +401,7 @@ export interface PlayState {
   skills: Readonly<Record<string, SkillState>>;
   flags: readonly string[];
   sky: Sky;
-  /** Up past 2:00: a little slow until rested (D-053). */
+  /** Up past 4:00: a little slow until rested (D-053). */
   woozy: boolean;
   /** Our own hearts (D-087). */
   vitals: Vitals | null;

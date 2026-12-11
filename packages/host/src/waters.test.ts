@@ -152,7 +152,7 @@ describe("paid while away (acceptance test 129)", () => {
       [LAWN],
       [{ def: "te.shipping_crate", at: [2, 1, 9] }],
       { a: { at: [1.5, 1.5], items: stacks("item.turnip", 2) } },
-      { hour: 25.95 },
+      { hour: 27.95 },
     );
     const a = await rig.join("a");
     expect(a.send("interact", { verb: "ship", ...CRATE })).toBeUndefined();

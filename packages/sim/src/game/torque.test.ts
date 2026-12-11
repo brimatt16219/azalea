@@ -343,7 +343,7 @@ describe("the four skills of Gale and the weather vane (6.10, 5.2)", () => {
   });
 
   test("219: a weather vane tells three days ahead, and the next 6:00 follows it", () => {
-    const world = World.of([LAWN], [], { hour: 25.9 }).join("a", 2.5, 2.5, [
+    const world = World.of([LAWN], [], { hour: 27.9 }).join("a", 2.5, 2.5, [
       one("item.weather_vane"),
     ]);
     expect(world.state.weather.forecast).toBeUndefined();

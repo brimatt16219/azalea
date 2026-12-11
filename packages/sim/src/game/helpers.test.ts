@@ -159,7 +159,7 @@ describe("tiny helpers and upkeep (6.4, acceptance 70)", () => {
   });
 
   test("a dew bug tops up its rain barrel each morning", () => {
-    const world = World.of([LAWN], [{ def: "te.rain_barrel", at: [3, 1, 9] }], { hour: 25.9 });
+    const world = World.of([LAWN], [{ def: "te.rain_barrel", at: [3, 1, 9] }], { hour: 27.9 });
     world.join("a", 3.5, 2.5, stacks("item.dew_bug"));
     expect(world.act("a", { type: "interact", verb: "helper", ...at(3, 1) })).toBeUndefined();
     expect(world.entity(3, 1, 9)?.state.tank?.mb).toBe(0);

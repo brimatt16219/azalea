@@ -14,7 +14,7 @@ import { defineModifier, defineSeason, defineWeather } from "../define";
  * does. Day 1 of a world is always the first weather here.
  */
 export const modifiers = [
-  // Up past 2:00 with a bed waiting at home. It lasts `balance.time.woozyHours`.
+  // Up past 4:00 with a bed waiting at home. It lasts `balance.time.woozyHours`.
   defineModifier({
     id: "modifier.woozy",
     name: "modifier.woozy.name",

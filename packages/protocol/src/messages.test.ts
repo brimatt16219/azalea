@@ -983,7 +983,7 @@ describe("server messages (7.2)", () => {
   test("the days: the clock, the weather, the vote and the away note (stage C)", () => {
     expect(parses("welcome", { ...welcome, away: summary })).toBe(true);
     expect(parses("welcome", { ...welcome, clock: { day: 0, tickOfDay: 0 } })).toBe(false);
-    expect(parses("welcome", { ...welcome, clock: { day: 1, tickOfDay: 24_001 } })).toBe(false);
+    expect(parses("welcome", { ...welcome, clock: { day: 1, tickOfDay: 24_201 } })).toBe(false);
     expect(parses("welcome", { ...welcome, weather: { today: "rain", current: 0 } })).toBe(false);
     expect(parses("welcome", { ...welcome, weather: { today: "weather.rain", current: 4 } })).toBe(
       false,
