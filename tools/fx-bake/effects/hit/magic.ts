@@ -37,7 +37,7 @@ export function make(core: Core): EffectImpl {
         draw(p) {
           const u = clamp(t / 0.18);
           if (u < 1) {
-            p.disc(0, 0, 3.5 * (1 - u) + 1, C[u < 0.4 ? 4 : 3] as number);
+            p.disc(0, 0, 3.5 * (1 - u) + 1, C[u < 0.4 ? 4 : 3] as number, 1);
             p.ring(0, 0, 2 + 7 * ease.outQuad(u), 1, C[2] as number, 0.8);
           }
           p.glow(0, 0, 8, C[3] as number, 0.3 * clamp(1 - t / 0.25));

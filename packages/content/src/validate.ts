@@ -1,5 +1,12 @@
 import { BUGS } from "./defs/bugs";
-import { EFFECT_HOOKS, EFFECT_KINDS, type EffectDef } from "./defs/effects";
+import {
+  BLOCK_AMBIENTS,
+  BLOCK_FAMILIES,
+  EFFECT_HOOKS,
+  EFFECT_KINDS,
+  GROUND_FAMILIES,
+  type EffectDef,
+} from "./defs/effects";
 import { CODEX_SECTIONS, MUSEUM_WINGS } from "./collections";
 import type { z } from "zod";
 import { balance } from "./balance";
@@ -2515,7 +2522,13 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
                 ? creatureIds.has(what)
                 : kind === "windup"
                   ? (CREATURE_ATTACKS as readonly string[]).includes(what)
-                  : true;
+                  : kind === "break"
+                    ? (BLOCK_FAMILIES as readonly string[]).includes(what)
+                    : kind === "step"
+                      ? (GROUND_FAMILIES as readonly string[]).includes(what)
+                      : kind === "ambient"
+                        ? (BLOCK_AMBIENTS as readonly string[]).includes(what)
+                        : true;
       if (!known) report("dangling_ref", at, `"${what}" is not a ${kind} an effect can show`);
     });
   }

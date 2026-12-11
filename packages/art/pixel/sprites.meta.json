@@ -14992,8 +14992,8 @@
   },
   "fx.creature.spawn": {
     "anchor": [
-      6,
-      9
+      12,
+      15
     ]
   },
   "fx.boss.phase": {
@@ -15072,6 +15072,204 @@
     "anchor": [
       42,
       74
+    ]
+  },
+  "fx.block.break_earth": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_sand": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_stone": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_ore": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_wood": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_leaves": {
+    "anchor": [
+      18,
+      17
+    ]
+  },
+  "fx.block.break_glass": {
+    "anchor": [
+      8,
+      14
+    ]
+  },
+  "fx.block.break_metal": {
+    "anchor": [
+      11,
+      20
+    ]
+  },
+  "fx.block.break_crystal": {
+    "anchor": [
+      8,
+      14
+    ]
+  },
+  "fx.block.break_magic": {
+    "anchor": [
+      8,
+      14
+    ]
+  },
+  "fx.block.place": {
+    "anchor": [
+      13,
+      4
+    ]
+  },
+  "fx.step.grass": {
+    "anchor": [
+      3,
+      4
+    ]
+  },
+  "fx.step.dirt": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.step.sand": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.step.stone": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.step.wood": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.step.snow": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.step.water": {
+    "anchor": [
+      5,
+      5
+    ]
+  },
+  "fx.ambient.glint": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.ambient.shimmer": {
+    "anchor": [
+      3,
+      3
+    ]
+  },
+  "fx.ambient.ripple": {
+    "anchor": [
+      7,
+      2
+    ]
+  },
+  "fx.ambient.drip": {
+    "anchor": [
+      0,
+      0
+    ]
+  },
+  "fx.ambient.leaf": {
+    "anchor": [
+      5,
+      0
+    ]
+  },
+  "fx.ambient.petal": {
+    "anchor": [
+      5,
+      0
+    ]
+  },
+  "fx.ambient.sparkle": {
+    "anchor": [
+      4,
+      12
+    ]
+  },
+  "fx.ambient.moss": {
+    "anchor": [
+      4,
+      12
+    ]
+  },
+  "fx.ambient.smoke": {
+    "anchor": [
+      2,
+      31
+    ]
+  },
+  "fx.ambient.bubble": {
+    "anchor": [
+      4,
+      6
+    ]
+  },
+  "fx.weather.splash": {
+    "anchor": [
+      3,
+      2
+    ]
+  },
+  "fx.weather.settle": {
+    "anchor": [
+      1,
+      6
+    ]
+  },
+  "fx.weather.frost": {
+    "anchor": [
+      7,
+      5
+    ]
+  },
+  "fx.weather.puddle": {
+    "anchor": [
+      5,
+      2
+    ]
+  },
+  "fx.weather.flake": {
+    "anchor": [
+      1,
+      1
     ]
   }
 }

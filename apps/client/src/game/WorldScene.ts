@@ -252,6 +252,21 @@ import { predictionToView, viewLink } from "./viewLink";
 import { onViewTurn, setViewTurn, viewTurn } from "../settings";
 import { VoyageLayer } from "./voyage";
 import { StatusLoops } from "./statusLoops";
+import {
+  StepTracker,
+  ambientOf,
+  ambientPicks,
+  breakSprite,
+  dripSprite,
+  frosty,
+  hashCell,
+  placeSprite,
+  snowing,
+  stepSprite,
+  weatherCells,
+  weatherSprite,
+  type TileView,
+} from "./worldFx";
 import { leaveSprite, phaseSprite, sootheSprite, spawnSprite } from "./creatureFx";
 import {
   LAYER,
@@ -418,6 +433,18 @@ function beltStep(facing: string | undefined): readonly [number, number] {
 }
 const RAIN_DROP = "fx.rain_drop";
 const RAIN_SPLASH = "fx.rain_splash";
+/** A change of more cells than this is not a hand at work, and shows no break or place effect. */
+const BLOCK_MOMENTS_MAX = 8;
+/** How often a few blocks of the view are picked to show their ambient, in ms. */
+const AMBIENT_SLOT_MS = 350;
+/** Tiles of view for each ambient effect picked a slot. */
+const AMBIENT_AREA = 240;
+/** The most puddles or frost spots drawn at once. */
+const WEATHER_MARKS_MAX = 60;
+/** How dark it must be for frost to count it as night. */
+const NIGHT_DARKNESS = 0.3;
+/** Snow falls at this share of the rain's speed. */
+const SNOW_SLOW = 0.3;
 const GLINT = "fx.glint";
 /** A page of the Bookwyrm's shelves, until the page particle of 10.4 is drawn (D-268). */
 const PAGE_MOTE = "fx.glint@ash";
@@ -669,6 +696,12 @@ export class WorldScene extends Phaser.Scene {
   private sprayCheckedMs = 0;
   private rainDrops: Phaser.GameObjects.Image[] = [];
   private rainSplashes: SplashView[] = [];
+  /** Each walker's steps since their last footstep (row 3). */
+  private readonly steps = new StepTracker();
+  /** The slot of time the last ambient effects were picked in. */
+  private ambientSlot = -1;
+  /** Puddles and frost on tops, reused frame to frame (call 46). */
+  private weatherMarks: Phaser.GameObjects.Image[] = [];
   private driftPieces: Phaser.GameObjects.Image[] = [];
   private skyLayer: Phaser.GameObjects.Graphics | null = null;
   /** A plot that just rose: block changes inside it for a moment are its new ground. */
@@ -1140,6 +1173,9 @@ export class WorldScene extends Phaser.Scene {
     this.drawSelf(timeMs);
     this.aim(timeMs);
     this.drawOthers(timeMs);
+    this.footsteps();
+    this.drawAmbient(timeMs);
+    this.drawWeatherMarks(timeMs);
     this.tellHeads();
     this.drawVillagers(timeMs);
     this.drawCaptives(timeMs);
@@ -1306,6 +1342,7 @@ export class WorldScene extends Phaser.Scene {
         this.startRise(change.px, change.py);
         return;
       case "blocks":
+        this.blockMoments(change.cells, change.swaps);
         this.markRising(change.cells);
         this.forgetShadows();
         for (const key of stripsTouchedBy(change.cells)) {
@@ -4142,6 +4179,179 @@ export class WorldScene extends Phaser.Scene {
     this.playEffect("fx.shock", px, py)?.setScale(burstScale(radiusPx / TILE));
   }
 
+  /**
+   * A block broken shows its family's burst, a block set down a puff (v0.9
+   * row 3). A change of many cells at once (a plot rising, a map built) is
+   * not a hand at work and shows nothing.
+   */
+  private blockMoments(
+    cells: readonly CellRef[],
+    swaps: readonly { was: string | null; now: string | null }[] | undefined,
+  ): void {
+    if (!swaps || cells.length > BLOCK_MOMENTS_MAX) return;
+    cells.forEach((cell, i) => {
+      const swap = swaps[i];
+      if (!swap || swap.was === swap.now) return;
+      const sprite = swap.now === null ? (swap.was ? breakSprite(swap.was) : null) : placeSprite();
+      if (!sprite) return;
+      const px = (cell.x + 0.5) * TILE;
+      const py = topPy(cell.y + 0.5, cell.z) + TILE / 2;
+      this.playEffect(
+        sprite,
+        px,
+        py,
+        undefined,
+        undefined,
+        effectDepth(cell.y + 0.5, 2 * (cell.z + 1)),
+      );
+    });
+  }
+
+  /** A footstep for each walker as they put a foot down, in the ground they walk on (row 3). */
+  private footsteps(): void {
+    const seen = new Set<string>();
+    const step = (key: string, x: number, y: number, h: number): void => {
+      seen.add(key);
+      if (!this.steps.walked(key, x, y)) return;
+      const ground = this.groundUnderFeet(x, y, h);
+      const sprite = ground ? stepSprite(ground) : null;
+      if (!sprite) return;
+      const { px, py } = worldToPixel(x, y, h);
+      this.playEffect(sprite, px, py, undefined, undefined, effectDepth(y, h) - 0.0005);
+    };
+    const body = this.prediction?.body;
+    if (body && this.self && body.fallMs <= 0 && !body.dodge && !body.glide && !body.slide) {
+      step(this.self.latest.profileId, body.x, body.y, body.h);
+    }
+    for (const other of this.others.values()) {
+      if (PLAYER_ACTIONS[other.latest.action] !== "walk") continue;
+      const at = other.track.at(this.time.now);
+      step(other.latest.profileId, at.x, at.y, at.h);
+    }
+    this.steps.keep(seen);
+  }
+
+  /** The block a body stands on, or the water it wades in. */
+  private groundUnderFeet(x: number, y: number, h: number): string | null {
+    const { grid } = this.link.mirror;
+    const { blockTable } = lookups;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const z = Math.floor(h / 2);
+    const at = blockTable.defOf(blockAt(grid, cx, cy, z));
+    if (at?.shape === "liquid") return at.id;
+    return blockTable.idOf(blockAt(grid, cx, cy, z - 1)) ?? null;
+  }
+
+  /** The highest block of a column that is not a roof or a canopy over open room, and its layer. */
+  private topOf(x: number, y: number): { id: string; z: number } | null {
+    const { grid } = this.link.mirror;
+    const { blockTable } = lookups;
+    for (let z = ZONE_LAYERS - 1; z >= 0; z--) {
+      const number = blockAt(grid, x, y, z);
+      if (!number) continue;
+      if (overhead(grid, x, y, z)) continue;
+      const id = blockTable.idOf(number);
+      return id ? { id, z } : null;
+    }
+    return null;
+  }
+
+  /** The view in whole tiles, a tile wider each way so effects come in from the edges. */
+  private tileView(): TileView {
+    const view = this.viewRect();
+    return {
+      x0: Math.floor(view.left / TILE) - 1,
+      y0: Math.floor(view.top / TILE) - 1,
+      x1: Math.ceil((view.left + view.width) / TILE) + 1,
+      y1: Math.ceil((view.top + view.height) / TILE) + 3,
+    };
+  }
+
+  /**
+   * Blocks at rest, now and then (row 3): every slot of time a few columns
+   * of the view are picked by a hash, and each whose top has an ambient
+   * shows it once. Halved on low lighting.
+   */
+  private drawAmbient(timeMs: number): void {
+    const slot = Math.floor(timeMs / AMBIENT_SLOT_MS);
+    if (slot === this.ambientSlot) return;
+    this.ambientSlot = slot;
+    const view = this.tileView();
+    const area = (view.x1 - view.x0 + 1) * (view.y1 - view.y0 + 1);
+    const low = lightingLevel() === "low";
+    const count = Math.max(1, Math.round((area / AMBIENT_AREA) * (low ? 0.5 : 1)));
+    const { grid } = this.link.mirror;
+    for (const pick of ambientPicks(view, slot, count)) {
+      const top = this.topOf(pick.x, pick.y);
+      const ambient = top ? ambientOf(top.id) : null;
+      if (!top || !ambient) continue;
+      const px = (pick.x + 0.5) * TILE;
+      let py = topPy(pick.y + 0.5, top.z) + TILE / 2;
+      let sprite = ambient.sprite;
+      // Water with nothing in front of it drips over its edge, else it ripples.
+      if (ambient.ambient === "ripple" && !blockAt(grid, pick.x, pick.y + 1, top.z)) {
+        const drip = dripSprite();
+        if (drip) {
+          sprite = drip;
+          py = topPy(pick.y + 1, top.z) + TILE / 2;
+        }
+      }
+      this.playEffect(
+        sprite,
+        px,
+        py,
+        undefined,
+        undefined,
+        effectDepth(pick.y + 0.5, 2 * (top.z + 1)) + 0.0005,
+      );
+    }
+  }
+
+  /**
+   * Weather settling on tops (call 46, D-335): puddles in rain, frost on a
+   * clear cold night, on the same cells every time. Drawing only, and dropped
+   * on low lighting.
+   */
+  private drawWeatherMarks(timeMs: number): void {
+    const sky = this.link.snapshot()?.sky ?? FIRST_SKY;
+    const raining = lookups.weather(sky.weather)?.wetsFarmland === true;
+    const night = darkness(ambientAt(sky.minute, raining)) > NIGHT_DARKNESS;
+    const season = this.seasonNow();
+    const frost = frosty(season, raining, night);
+    const share = frost ? 1 : snowing(season, raining) ? 0 : this.rainShare;
+    const sprite = weatherSprite(frost ? "frost" : "puddle");
+    const off = lightingLevel() === "low" || effectsLevel() === "off" || share <= 0 || !sprite;
+    const cells = off ? [] : weatherCells(this.tileView(), frost ? 2 : 1);
+    const { grid } = this.link.mirror;
+    let used = 0;
+    for (const cell of cells) {
+      if (used >= WEATHER_MARKS_MAX || !sprite) break;
+      const top = this.topOf(cell.x, cell.y);
+      const def = top ? lookups.blockTable.defOf(blockAt(grid, cell.x, cell.y, top.z)) : undefined;
+      if (!top || !def?.walkableTop || def.shape !== "cube") continue;
+      let mark = this.weatherMarks[used];
+      if (!mark) {
+        mark = this.add.image(0, 0, ATLAS, firstFrame(sprite));
+        this.weatherMarks.push(mark);
+      }
+      used++;
+      const origin = spriteOrigin(sprite);
+      const still = !swayAllowed() || effectsLevel() === "reduced";
+      const frame = still
+        ? stillFrame(sprite)
+        : loopFrame(sprite, timeMs + (hashCell(cell.x, cell.y) % 4000));
+      mark
+        .setFrame(frame)
+        .setOrigin(origin.x, origin.y)
+        .setPosition((cell.x + 0.5) * TILE, topPy(cell.y + 0.5, top.z) + TILE / 2)
+        .setDepth(effectDepth(cell.y + 0.5, 2 * (top.z + 1)) - 0.002)
+        .setAlpha(0.85 * share)
+        .setVisible(true);
+    }
+    for (let i = used; i < this.weatherMarks.length; i++) this.weatherMarks[i]?.setVisible(false);
+  }
+
   /** Dust puffs behind our own roll while it lasts (6.8). */
   private rollDust(): void {
     const body = this.prediction?.body;
@@ -4239,11 +4449,23 @@ export class WorldScene extends Phaser.Scene {
           .setAlpha(0.8),
       );
     }
+    // Winter rain is drawn as snow (call 46): flakes falling slower and swaying.
+    const flake = weatherSprite("flake");
+    const snow =
+      snowing(this.seasonNow(), raining) && flake !== null && atlas.has(firstFrame(flake));
     this.rainDrops.forEach((drop, i) => {
       drop.setVisible(i < drops);
       if (i >= drops) return;
-      const { px, py } = rainDrop(i, timeMs, view);
-      drop.setPosition(px, py);
+      if (snow && flake) {
+        const { px, py } = rainDrop(i, timeMs * SNOW_SLOW, view);
+        const frame = swayAllowed() ? loopFrame(flake, timeMs + i * 97) : stillFrame(flake);
+        if (drop.frame.name !== frame) drop.setFrame(frame);
+        drop.setPosition(px + Math.round(Math.sin(timeMs / 700 + i) * 2), py);
+      } else {
+        if (drop.frame.name !== RAIN_DROP) drop.setFrame(RAIN_DROP);
+        const { px, py } = rainDrop(i, timeMs, view);
+        drop.setPosition(px, py);
+      }
     });
 
     const splashes = Math.round(countFor(view, RAIN.splashesPer320x180, low) * this.rainShare);
@@ -4260,7 +4482,10 @@ export class WorldScene extends Phaser.Scene {
         // A drop lands on the top of something, never on a wall or in the open sky.
         splash.onGround = faceAt(grid, lookups.blockTable, px, py)?.kind === "top";
       }
-      const frame = effectFrame(RAIN_SPLASH, ageMs);
+      const frame = effectFrame(
+        snow ? (weatherSprite("settle") ?? RAIN_SPLASH) : RAIN_SPLASH,
+        ageMs,
+      );
       splash.image.setVisible(splash.onGround && frame !== null);
       if (frame && splash.onGround) splash.image.setFrame(frame).setPosition(px, py);
     });

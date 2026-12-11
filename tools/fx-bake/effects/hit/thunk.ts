@@ -61,7 +61,7 @@ export function make(core: Core): EffectImpl {
             const r = 2 + 6 * ease.outQuad(u);
             p.ellipse(0, 2, r, r * 0.45, C[u < 0.5 ? 3 : 2] as number, u < 0.6 ? 1 : 0.6);
           }
-          if (t < 0.07) p.disc(0, 0, 2.5, C[4] as number);
+          if (t < 0.07) p.disc(0, 0, 2.5, C[4] as number, 1);
           ps.draw(p, "front");
         },
       };
