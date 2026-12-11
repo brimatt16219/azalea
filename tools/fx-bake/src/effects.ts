@@ -63,6 +63,43 @@ const ours = (id: string, effect: string, extra: Partial<EffectSpec> = {}): Effe
   ...extra,
 });
 
+/** Each boss's calm: its id, the ramp it glows in and the motif it scatters. */
+const BOSS_CALMS: readonly (readonly [string, string, string])[] = [
+  ["old_prickle", "grass", "leaves"],
+  ["great_puffbun", "petal", "petals"],
+  ["old_mossback", "leaf", "spores"],
+  ["mycelial_mother", "petal", "spores"],
+  ["dune_warden", "wood", "sand"],
+  ["ruin_sentinel", "stone", "sparks"],
+  ["rime_stag_king", "water", "snow"],
+  ["old_smolder", "warm", "embers"],
+  ["squall_matron", "sky", "feathers"],
+  ["overseer", "metal", "gears"],
+  ["unraveled", "petal", "stars"],
+  ["hive_mother", "wood", "honey"],
+];
+
+/** A ramp of the locked palette as five names, dark to light (a short ramp repeats its ends). */
+function rampOf(ramp: string): string[] {
+  const sizes: Record<string, number> = {
+    grass: 5,
+    leaf: 4,
+    wood: 5,
+    stone: 5,
+    soil: 4,
+    water: 4,
+    sky: 4,
+    metal: 5,
+    warm: 5,
+    petal: 5,
+    skin: 6,
+    ink: 3,
+    glow: 3,
+  };
+  const n = sizes[ramp] ?? 5;
+  return [0, 1, 2, 3, 4].map((i) => `${ramp}_${1 + Math.round((i * (n - 1)) / 4)}`);
+}
+
 const OURS: EffectSpec[] = [
   // Hits (row 0 and 1), in the metal ramp for the element looks.
   ours("fx.hit.spark", "hit/spark", { colors: METAL }),
@@ -89,6 +126,22 @@ const OURS: EffectSpec[] = [
     "dazzled",
     "updraft",
   ].map((name) => ours(`fx.status.${name}`, `status/${name}`, { fps: 10, lightK: 0.25 })),
+  // Creatures (row 2): wind-ups by the kind of attack, soothing, arriving and going.
+  ...["gather", "aim", "stomp", "flap"].map((name) =>
+    ours(`fx.creature.${name}`, `creature/${name}`, { fps: 10, lightK: 0.3 }),
+  ),
+  ours("fx.creature.soothe", "creature/soothe"),
+  ours("fx.creature.spawn", "creature/spawn"),
+  ours("fx.boss.phase", "boss/phase", { lightK: 0.4 }),
+  // A set piece for each Keeper and mini-boss soothed, in its own colors and motif.
+  ...BOSS_CALMS.map(([boss, ramp, motif]) =>
+    ours(`fx.boss.calm_${boss}`, "boss/calm", {
+      fps: 8,
+      lightK: 0.4,
+      options: { motif },
+      colors: { palette: rampOf(ramp) },
+    }),
+  ),
 ];
 
 export const EFFECTS: readonly EffectSpec[] = [

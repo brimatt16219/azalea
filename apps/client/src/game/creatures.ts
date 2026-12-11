@@ -18,6 +18,10 @@ import { createTrack, type Track } from "./interpolation";
 import { parseStrands, strandSpot } from "./reachLooks";
 import { TILE, entityDepth, worldToPixel } from "./strips";
 import { StatusLoops } from "./statusLoops";
+import { windupSprite } from "./creatureFx";
+import { effectMode, stillFrame } from "./effectPlayer";
+import { loopFrame, spriteOrigin } from "./looks";
+import { effectsLevel } from "../settings";
 import { aspectSprite } from "../ui/research";
 
 /**
@@ -49,10 +53,24 @@ interface CreatureView {
   lunge: { atMs: number; dx: number; dy: number } | null;
   /** Its strands, each its aspect's phial turning round it (the Unraveled, a thread wisp, D-268). */
   strands: Phaser.GameObjects.Image[];
+  /** Its wind-up's loop while it winds up (row 2): turned toward where it lands. */
+  windup?: {
+    image: Phaser.GameObjects.Image;
+    sprite: string;
+    fromMs: number;
+    untilMs: number;
+    aim: number;
+  } | null;
 }
 
 /** A moment of a boss of the Reach the scene marks: one out of its hiding place, one unravelled. */
-export type CreatureMoment = "out" | "unravel";
+export type CreatureMoment =
+  | "out"
+  | "unravel"
+  /** Came into the room, went from it without being soothed, and a boss's next phase (row 2). */
+  | "spawn"
+  | "leave"
+  | "phase";
 
 interface Ring {
   graphics: Phaser.GameObjects.Graphics;
@@ -85,6 +103,10 @@ export class CreatureLayer {
   /** The creature whose shield is up (the Overseer while its pylons hold, D-224), and its bubble. */
   private guarded: string | null = null;
   private guard: Phaser.GameObjects.Image | null = null;
+  /** True once the first patch has been seen. */
+  private synced = false;
+  /** Creatures soothed and not yet gone from the patch, so going is not shown twice. */
+  private soothedIds = new Set<string>();
   /** Each status's loop on the creatures that hold it (D-337). */
   private statusLoops: StatusLoops;
 
@@ -95,7 +117,12 @@ export class CreatureLayer {
     /** Told when a wind-up lands, for its shockwave. */
     private readonly onLand: (px: number, py: number, radiusPx: number) => void = () => {},
     /** Told when a hiding boss comes out, or the last of a creature's strands is undone. */
-    private readonly onMoment: (moment: CreatureMoment, x: number, y: number) => void = () => {},
+    private readonly onMoment: (
+      moment: CreatureMoment,
+      x: number,
+      y: number,
+      def: string,
+    ) => void = () => {},
   ) {
     this.statusLoops = new StatusLoops(scene, atlas, () => !swayAllowed());
   }
@@ -103,6 +130,9 @@ export class CreatureLayer {
   /** The creatures of the latest patch: new ones appear, gone ones are taken away. */
   sync(creatures: readonly SyncedCreature[], nowMs: number): void {
     const seen = new Set<string>();
+    // Creatures already here when we came in are not arriving.
+    const arriving = this.synced;
+    this.synced = true;
     for (const creature of creatures) {
       seen.add(creature.id);
       let view = this.views.get(creature.id);
@@ -111,6 +141,7 @@ export class CreatureLayer {
         if (!made) continue;
         view = made;
         this.views.set(creature.id, view);
+        if (arriving) this.onMoment("spawn", creature.x, creature.y, creature.def);
       }
       this.moments(view.latest, creature);
       view.latest = creature;
@@ -118,6 +149,10 @@ export class CreatureLayer {
     }
     for (const [id, view] of this.views) {
       if (seen.has(id)) continue;
+      // Gone without being soothed: it went home (a zone that froze, a wave's end).
+      if (!this.soothedIds.delete(id)) {
+        this.onMoment("leave", view.latest.x, view.latest.y, view.latest.def);
+      }
       this.forget(view);
       this.views.delete(id);
     }
@@ -129,13 +164,18 @@ export class CreatureLayer {
     const wasHidden = CREATURE_ACTIONS[before.action] === "hidden";
     const isHidden = CREATURE_ACTIONS[after.action] === "hidden";
     if (wasHidden && !isHidden && lookups.creature(after.def)?.hides) {
-      this.onMoment("out", after.x, after.y);
+      this.onMoment("out", after.x, after.y, after.def);
     }
     const was = parseStrands(before.strands);
     const now = parseStrands(after.strands);
     const allUndone = (list: readonly { undone: boolean }[]) =>
       list.length > 1 && list.every((one) => one.undone);
-    if (!allUndone(was) && allUndone(now)) this.onMoment("unravel", after.x, after.y);
+    if (!allUndone(was) && allUndone(now)) this.onMoment("unravel", after.x, after.y, after.def);
+    // A boss's next phase: its health has fallen past where a phase begins.
+    const phases = lookups.creature(after.def)?.phases;
+    if (phases && phaseOf(phases, after.health) > phaseOf(phases, before.health)) {
+      this.onMoment("phase", after.x, after.y, after.def);
+    }
   }
 
   private make(creature: SyncedCreature): CreatureView | null {
@@ -170,7 +210,39 @@ export class CreatureLayer {
     };
   }
 
+  /** A wind-up's loop on the creature until its attack lands, then gone. */
+  private drawWindup(
+    view: CreatureView,
+    px: number,
+    py: number,
+    hidden: boolean,
+    depth: number,
+    nowMs: number,
+  ): void {
+    const windup = view.windup;
+    if (!windup) return;
+    const mode = effectMode(effectsLevel(), !swayAllowed());
+    if (nowMs >= windup.untilMs || mode === "none") {
+      windup.image.destroy();
+      view.windup = null;
+      return;
+    }
+    const frame =
+      mode === "full" ? loopFrame(windup.sprite, nowMs - windup.fromMs) : stillFrame(windup.sprite);
+    if (windup.image.frame.name !== frame) windup.image.setFrame(frame);
+    // An aim turns toward where it lands, flipped rather than turned so it stays crisp.
+    const west = Math.cos(windup.aim) < 0;
+    const origin = spriteOrigin(windup.sprite);
+    windup.image
+      .setFlipX(west)
+      .setOrigin(west ? 1 - origin.x : origin.x, origin.y)
+      .setVisible(!hidden)
+      .setPosition(Math.round(px), Math.round(py))
+      .setDepth(depth + 0.0004);
+  }
+
   private forget(view: CreatureView): void {
+    view.windup?.image.destroy();
     this.statusLoops.draw(view.latest.id, [], { px: 0, py: 0, depth: 0 }, 0);
     view.image.destroy();
     view.shadow?.destroy();
@@ -179,7 +251,11 @@ export class CreatureLayer {
   }
 
   /** What a fight message shows: a number, a ring, a creature calming. Returns where a puff belongs. */
-  fight(message: FightMessage, nowMs: number, tick: number): { x: number; y: number } | null {
+  fight(
+    message: FightMessage,
+    nowMs: number,
+    tick: number,
+  ): { x: number; y: number; def: string } | null {
     switch (message.type) {
       case "hit": {
         const { payload } = message;
@@ -209,6 +285,21 @@ export class CreatureLayer {
           landsAtMs: nowMs + Math.max(0, payload.landsAtTick - tick) * TICK_MS,
           landed: false,
         });
+        const view = this.views.get(String(payload.creature));
+        const sprite = windupSprite(payload.attack);
+        if (view && sprite && this.scene.textures.get(this.atlas).has(`${sprite}#0`)) {
+          view.windup?.image.destroy();
+          const origin = spriteOrigin(sprite);
+          view.windup = {
+            image: this.scene.add
+              .image(0, 0, this.atlas, `${sprite}#0`)
+              .setOrigin(origin.x, origin.y),
+            sprite,
+            fromMs: nowMs,
+            untilMs: nowMs + Math.max(0, payload.landsAtTick - tick) * TICK_MS,
+            aim: Math.atan2(payload.y - view.latest.y, payload.x - view.latest.x),
+          };
+        }
         return null;
       }
       case "dizzy": {
@@ -229,7 +320,8 @@ export class CreatureLayer {
           ring.graphics.destroy();
           return false;
         });
-        return { x: payload.x, y: payload.y };
+        this.soothedIds.add(String(payload.creature));
+        return { x: payload.x, y: payload.y, def: payload.def };
       }
       default:
         return null;
@@ -312,6 +404,7 @@ export class CreatureLayer {
         .setDepth(entityDepth(at.y, at.h) - 0.5);
 
       this.drawStrands(view, px, py, hidden, at.y, at.h, timeMs);
+      this.drawWindup(view, px, py, hidden, entityDepth(at.y, at.h), nowMs);
       this.statusLoops.draw(
         view.latest.id,
         view.latest.statuses ?? [],
@@ -477,4 +570,14 @@ function swayAllowed(): boolean {
   return (
     typeof matchMedia !== "function" || !matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+}
+
+/**
+ * How far into its phases a boss is, from its synced health (0 to 255): the
+ * number of phases whose start it has fallen past. It only grows as the
+ * boss is hurt, so a rise means a new phase began.
+ */
+export function phaseOf(phases: readonly { below: number }[], health: number): number {
+  const share = health / 255;
+  return phases.filter((phase) => share < phase.below).length;
 }

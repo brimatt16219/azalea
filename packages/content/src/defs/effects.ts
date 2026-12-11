@@ -83,6 +83,22 @@ const elemental = (id: string, sprite: string, on: readonly string[]): EffectDef
   looks: ALL_ELEMENTS,
 });
 
+/** The bosses with a set piece of their own when soothed (row 2). */
+const BOSS_CALMS = [
+  "old_prickle",
+  "great_puffbun",
+  "old_mossback",
+  "mycelial_mother",
+  "dune_warden",
+  "ruin_sentinel",
+  "rime_stag_king",
+  "old_smolder",
+  "squall_matron",
+  "overseer",
+  "unraveled",
+  "hive_mother",
+] as const;
+
 /** A status's loop, played on whoever holds it (row 1). */
 const status = (name: string): EffectDef => ({
   id: `effect.status_${name}`,
@@ -117,6 +133,64 @@ export const EFFECTS: readonly EffectDef[] = [
   elemental("effect.cast_bubble", "fx.cast.bubble", ["pattern:shield"]),
   elemental("effect.cast_arc", "fx.cast.arc", ["pattern:chain"]),
   elemental("effect.cast_smear", "fx.cast.smear", ["pattern:trail", "pattern:thrust"]),
+  // Creatures (row 2): a wind-up loop by the kind of attack, played until it lands.
+  {
+    id: "effect.windup_gather",
+    sprite: "fx.creature.gather",
+    kind: "loop",
+    layer: "front",
+    on: ["windup:*", "windup:ring", "windup:burst", "windup:summon", "windup:yawn", "windup:bump"],
+  },
+  {
+    id: "effect.windup_aim",
+    sprite: "fx.creature.aim",
+    kind: "loop",
+    layer: "front",
+    on: ["windup:shot", "windup:fan", "windup:sweep", "windup:lunge", "windup:charge"],
+  },
+  {
+    id: "effect.windup_stomp",
+    sprite: "fx.creature.stomp",
+    kind: "loop",
+    layer: "back",
+    on: ["windup:slam", "windup:leap", "windup:bounce", "windup:roll"],
+  },
+  {
+    id: "effect.windup_flap",
+    sprite: "fx.creature.flap",
+    kind: "loop",
+    layer: "front",
+    on: ["windup:wingbeat"],
+  },
+  {
+    id: "effect.soothe",
+    sprite: "fx.creature.soothe",
+    kind: "once",
+    layer: "front",
+    on: ["soothe:*"],
+  },
+  {
+    id: "effect.spawn",
+    sprite: "fx.creature.spawn",
+    kind: "once",
+    layer: "back",
+    on: ["spawn:*", "leave:*"],
+  },
+  {
+    id: "effect.boss_phase",
+    sprite: "fx.boss.phase",
+    kind: "once",
+    layer: "front",
+    on: ["phase:*"],
+  },
+  // A set piece for each Keeper and mini-boss soothed (row 2).
+  ...BOSS_CALMS.map((boss): EffectDef => ({
+    id: `effect.calm_${boss}`,
+    sprite: `fx.boss.calm_${boss}`,
+    kind: "once",
+    layer: "front",
+    on: [`soothe:creature.${boss}`],
+  })),
   // Statuses (row 1).
   ...[
     "singed",
