@@ -1065,6 +1065,8 @@ export const InteractVerbSchema = z.enum([
   "scan",
   // v0.7 stage E: a machine picked up whole with the Engineer's wrench (5.1, D-262)
   "lift",
+  // v0.9: a spellbook in hand cast at a cell (5.4)
+  "cast",
 ]);
 
 /** One side of a move at a machine: the bag, what it works on, what it made. */
@@ -1795,6 +1797,8 @@ export const clientMessages = {
     enchant: EnchantIdSchema.optional(),
     /** A workshop line, for Brie's set a ledger (v0.8, 5.7). */
     line: z.string().max(64).optional(),
+    /** A second bag slot: where Sable moves a spell to (v0.9, 5.7). */
+    to: slot.optional(),
   }),
   /** Gives a villager a job with its site and chest, or takes it away with `kind` null (6.7). */
   jobAssign: z.strictObject({
@@ -1947,6 +1951,8 @@ export const clientMessages = {
   }),
   /** Attuned at an attunement altar to a bright constellation traced (v0.9, 5.3). */
   attune: z.strictObject({ seq, ...CellSchema.shape, constellation: ConstellationIdSchema }),
+  /** Sets a spell turret's timer in seconds, 0 for its signal alone (v0.9, 5.4). */
+  turretSet: z.strictObject({ seq, ...CellSchema.shape, every: z.number().int().min(0).max(60) }),
   /** At a Scribe's Table: keep a spell, forget one, or inscribe one on a holder in the bag (v0.9, 5.4). */
   spell: z.discriminatedUnion("op", [
     z.strictObject({
@@ -2154,6 +2160,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   trace: "action",
   attune: "action",
   spell: "action",
+  turretSet: "action",
   perk: "action",
   crystal: "action",
   jobGive: "action",

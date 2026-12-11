@@ -472,14 +472,19 @@ describe("v0.4 stage C content, the Town (docs/25-milestone-v0.4-spec.md, 5.4 to
       "villager.fennick",
     ]);
     // Hollis reads seeds for anyone (v0.8, 5.14).
-    // Astra reads tonight's sky for anyone (v0.9, 5.7).
-    expect(at(0)).toEqual(["villager.tally", "villager.hollis", "villager.astra"]);
+    // Astra reads tonight's sky for anyone, and Sable a spell (v0.9, 5.7).
+    expect(at(0)).toEqual([
+      "villager.tally",
+      "villager.hollis",
+      "villager.astra",
+      "villager.sable",
+    ]);
     // Fennick's appraisal, Tansy's windows and Marlow's reading of the wind join them in Gale (5.1).
     // And Juniper's reading of a brew, Quill's hint and Wick's note in Canopy (v0.7, 5.2, 5.6, D-267).
     // Sorrel's reading of a crop and the Archivist's appraisal in v0.8 (5.14).
     // And Hollis's keeping of a seed (v0.8, 5.14), Rowan's reading of a Font and Astra's
-    // copy of a constellation (v0.9, 5.7).
-    expect(new Set(at(3)).size).toBe(22);
+    // copy of a constellation, and Sable's reinscribing (v0.9, 5.7).
+    expect(new Set(at(3)).size).toBe(23);
   });
 
   test("Tally comes once 8 villagers live on the island and fights with a ledger of coins", () => {

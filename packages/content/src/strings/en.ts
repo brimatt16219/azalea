@@ -9973,6 +9973,18 @@ export const en = {
   "service.tonights_sky.name": "Tonight's sky",
   "service.tonights_sky.text":
     "Astra names the constellations up tonight and when the next star shower falls.",
+  "service.read_spell.name": "Read a spell",
+  "service.read_spell.text":
+    "Sable reads the spell on a focus, book or parchment you bring: its cost, its length and what each glyph does.",
+  "service.reinscribe.name": "Reinscribe",
+  "service.reinscribe.text":
+    "Sable moves a spell from one focus, book or parchment to another that can hold it.",
+  "item.spell_turret.name": "Spell turret",
+  "item.spell_turret.desc":
+    "Holds a spell parchment and casts it at the cell it faces: on a rising signal, or on a timer. It pays in Nectar from a pool within 6 tiles.",
+  "te.spell_turret.name": "Spell turret",
+  "recipe.spell_turret.name": "Spell turret",
+  "te.rune_trap.name": "Rune trap",
   "service.copy_constellation.name": "Copy a constellation",
   "service.copy_constellation.text":
     "Astra copies a constellation you traced onto a star chart, for a friend to learn.",
