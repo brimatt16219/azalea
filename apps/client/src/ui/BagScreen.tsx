@@ -7,6 +7,7 @@ import { lookups } from "../net/WorldMirror";
 import { usePlay } from "../services";
 import { bagOrder } from "./bagOrder";
 import { FONT_KEY, isSplash } from "./brewing";
+import { LOOKING_GLASS } from "./stars";
 import { Button } from "./controls";
 import { CardRow, firstCard } from "./CardRow";
 import { CatchesTab } from "./CatchesTab";
@@ -52,6 +53,7 @@ export function BagScreen() {
   const close = usePlay((state) => state.close);
   const useItem = usePlay((state) => state.useItem);
   const openAltars = usePlay((state) => state.openAltars);
+  const open = usePlay((state) => state.open);
   const lookUp = usePlay((state) => state.lookUp);
   const backpackCards = usePlay((state) => state.backpackCards);
   const card = usePlay((state) => state.card);
@@ -145,6 +147,23 @@ export function BagScreen() {
                 }}
               >
                 {t("ui.bag.intoPouch")}
+              </Button>
+            )}
+            {/* The Looking Glass looks up at tonight's sky (v0.9, 11.1). */}
+            {pickedStack.item === LOOKING_GLASS && (
+              <Button onClick={() => open({ kind: "stargaze", cell: null })}>
+                {t("ui.bag.stargaze")}
+              </Button>
+            )}
+            {/* A star chart is read to learn its constellation (v0.9, 5.7). */}
+            {pickedStack.item === "item.star_chart" && (
+              <Button
+                onClick={() => {
+                  useItem(picked);
+                  setPicked(null);
+                }}
+              >
+                {t("ui.bag.readChart")}
               </Button>
             )}
             {/* The Font key asks a circle from anywhere in the zone (D-254). */}

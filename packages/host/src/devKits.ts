@@ -810,6 +810,29 @@ export const DEV_KITS: readonly DevKit[] = [
     ],
   },
   {
+    id: "stars",
+    label: "Canopy: Stargazing at night",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // Tracing, the altar and observatory, Starlight and crystals (v0.9, 5.3).
+    quests: [],
+    items: [
+      { item: "item.looking_glass", count: 1 },
+      { item: "item.linking_wand", count: 1 },
+      { item: "item.starstone", count: 40 },
+      { item: "item.lens_pillar", count: 4 },
+      { item: "item.attunement_altar", count: 1 },
+      { item: "item.brass_telescope", count: 1 },
+      { item: "item.collector_crystal", count: 2 },
+      { item: "item.star_lens", count: 2 },
+      { item: "item.starlight_altar", count: 1 },
+      { item: "item.lightwell", count: 1 },
+      { item: "item.grindstone", count: 1 },
+      { item: "item.ritual_pedestal", count: 1 },
+      { item: "item.rock_crystal", count: 6 },
+    ],
+    hour: 20,
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

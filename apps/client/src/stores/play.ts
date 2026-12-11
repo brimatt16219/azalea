@@ -48,6 +48,7 @@ import type {
   Research,
   Mastery,
   Vitality,
+  Stars,
   Charms,
   Rites,
   DistrictView,
@@ -65,6 +66,7 @@ import { villagerCell } from "../game/villagers";
 import type { BuildState, Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import { FIRST_SKY, type Sky, type SyncedCart } from "../net/GameConnection";
+import { constellationName } from "../ui/stars";
 import type { WorldLink } from "../net/WorldLink";
 import {
   lookups,
@@ -215,6 +217,15 @@ export type PlayPanel =
   | { kind: "rite"; cell: Cell; standing: string | null; near: string; missing: number }
   /** A Calling Stone (v0.7, 11.1): the eight callings, and Choose. */
   | { kind: "callingStone"; cell: Cell }
+  /**
+   * Tracing tonight's sky (v0.9, 11.1): through the Looking Glass (no cell)
+   * or the observatory's telescope at its cell.
+   */
+  | { kind: "stargaze"; cell: Cell | null }
+  /** The attunement altar (v0.9, 11.1): attuning, a crystal's ritual and the web. */
+  | { kind: "starAltar"; cell: Cell }
+  /** Crystals cut at a grindstone or merged at the starlight altar (v0.9, 5.3). */
+  | { kind: "crystals"; cell: Cell; op: "cut" | "merge" }
   /** A station on home's rails, to name it (v0.6, 11.1). */
   | { kind: "railStation"; cell: Cell }
   /** A Spark engine's schedule (v0.6, 11.1). */
@@ -570,6 +581,8 @@ export interface PlayState {
   mastery: Mastery;
   /** Our Wellspring, charm pouch and the island's rites (v0.9, 5.2). */
   vitality: Vitality;
+  /** Our constellations, attunement and web (v0.9, 5.3). */
+  stars: Stars;
   charms: Charms;
   rites: Rites["list"];
   /** Names a recipe mastered at three stars; an empty name clears it (5.6). */
@@ -776,6 +789,19 @@ export interface PlayState {
   callings: Callings;
   /** Takes up a calling at the Calling Stone we have open (6.1). */
   chooseCalling(calling: string): void;
+  /** Sends a trace of tonight's sky: through the glass, or the telescope of the open panel (5.3). */
+  trace(constellation: string, pairs: readonly (readonly [number, number])[]): void;
+  /** At the open attunement altar: attunes to a bright constellation (5.3). */
+  attuneStars(constellation: string): void;
+  /** Takes a perk of the web attuned to (5.3). */
+  takePerk(perk: string): void;
+  /** At the open grindstone, altar or attunement altar: works a crystal from the bag (5.3). */
+  crystal(
+    op: "cut" | "merge" | "attune",
+    slot: number,
+    other?: number,
+    constellation?: string,
+  ): void;
   /** We are down, waiting for a friend or the timer (6.8): when we wake by ourselves. */
   down: { untilMs: number; totalMs: number } | null;
   /** When each of our weapons last fired and when it is ready again, by weapon id (11.1). */
@@ -933,6 +959,7 @@ const rest = {
   research: { points: {}, known: [], scanned: [] },
   mastery: { cooks: {}, signatures: {} },
   vitality: { stored: 0, cap: 0, heartsGiven: 0 },
+  stars: { traced: [], xp: 0, perks: [] },
   charms: { slots: [], on: [] },
   rites: [],
   districts: [],
@@ -1539,6 +1566,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           research: mirror.research,
           mastery: mirror.mastery,
           vitality: mirror.vitality,
+          stars: mirror.stars,
           charms: mirror.charms,
           rites: mirror.rites,
           districts: mirror.districts,
@@ -1572,6 +1600,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   research: mirror.research,
                   mastery: mirror.mastery,
                   vitality: mirror.vitality,
+                  stars: mirror.stars,
                   charms: mirror.charms,
                   rites: mirror.rites,
                   districts: mirror.districts,
@@ -1647,6 +1676,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "stars": {
+                // A new trace, attunement or perk says so (v0.9, 11.1).
+                const was = get().stars;
+                const now = mirror.stars;
+                set({ stars: now });
+                const fresh = now.traced.find((id) => !was.traced.includes(id));
+                if (fresh) get().toast("ui.toast.traced", { name: constellationName(fresh) });
+                if (now.attuned && now.attuned !== was.attuned)
+                  get().toast("ui.toast.starAttuned", { name: constellationName(now.attuned) });
+                if (now.perks.length > was.perks.length) get().toast("ui.toast.perk");
+                return;
+              }
               case "vitality":
                 set({ vitality: mirror.vitality });
                 break;
@@ -3237,6 +3278,46 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       boatOp(op) {
         if (!link) return;
         link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });
+      },
+      trace(constellation, pairs) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "stargaze") return;
+        link.send({
+          type: "trace",
+          payload: {
+            seq: link.nextSeq(),
+            constellation: constellation as never,
+            pairs: pairs.map(([a, b]) => [a, b] as [number, number]),
+            ...(panel.cell ?? {}),
+          },
+        });
+      },
+      attuneStars(constellation) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "starAltar") return;
+        link.send({
+          type: "attune",
+          payload: { seq: link.nextSeq(), ...panel.cell, constellation: constellation as never },
+        });
+      },
+      takePerk(perk) {
+        if (!link) return;
+        link.send({ type: "perk", payload: { seq: link.nextSeq(), perk } });
+      },
+      crystal(op, slot, other, constellation) {
+        const { panel } = get();
+        if (!link || (panel?.kind !== "crystals" && panel?.kind !== "starAltar")) return;
+        link.send({
+          type: "crystal",
+          payload: {
+            seq: link.nextSeq(),
+            ...panel.cell,
+            op,
+            slot,
+            ...(other !== undefined ? { other } : {}),
+            ...(constellation ? { constellation } : {}),
+          },
+        });
       },
       chooseCalling(calling) {
         const { panel } = get();
