@@ -309,7 +309,7 @@ A rite pauses when its starter's Wellspring is dry, or its starter is away, and 
 | Tough hide | Hits taken | +1 defense |
 | Keen edge | Hits landed | +2 percent attack |
 
-Levels 1 to 5 cost 2, 4, 6, 8 and 10 points. A piece holds 30 points, so one trait can reach 5 and another 3, or the points can be spread. Points come slowly (about one a play hour of the matching verb). Rowan resets a piece's traits for free once a day.
+Levels 1 to 5 cost 2, 4, 6, 8 and 10 points. A piece holds 30 points, so one trait can reach 5 and another 3, or the points can be spread. Points come slowly (about one a play hour of the matching verb). Rowan resets a piece's traits for free once a day, worn or in the bag. What a character has done toward the next point is kept on the character and never saved; each whole point goes to every living piece they wear (D-353).
 
 ### 5.3 Stargazing
 

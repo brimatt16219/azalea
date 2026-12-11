@@ -24,7 +24,7 @@ import {
 } from "./services";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
-import { enchantLabel } from "./gear";
+import { enchantLabel, hasLearned } from "./gear";
 import { nameOf } from "./TalkScreen";
 import { ASPECT_ORDER, aspectName, journalRows, phialOf } from "./research";
 
@@ -109,6 +109,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const moveSite = usePlay((state) => state.moveSite);
   const inventory = usePlay((state) => state.inventory);
   const weapons = usePlay((state) => state.weapons);
+  const armor = usePlay((state) => state.armor);
   const projects = usePlay((state) => state.projects);
   const day = usePlay((state) => state.sky.day);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
@@ -416,6 +417,31 @@ function ServiceControls({ def }: { def: ServiceDef }) {
               key={"weaponSlot" in at ? `w${at.weaponSlot}` : `b${at.slot}`}
               item={stack.item}
               label={ask === "gemmed" ? unsetLabel(stack) : workLabel(stack, ingots)}
+              onPick={() => useService(def.id, at)}
+            />
+          ))}
+        </div>
+      );
+    }
+    case "living": {
+      // Rowan resets a living piece, worn or in the bag (v0.9, 5.2).
+      const found = [
+        ...armor.flatMap((stack, armorSlot) =>
+          stack && hasLearned(stack) ? [{ at: { armorSlot }, stack }] : [],
+        ),
+        ...inventory.flatMap((stack, slot) =>
+          stack && hasLearned(stack) ? [{ at: { slot }, stack }] : [],
+        ),
+      ];
+      if (found.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noLiving")}</p>;
+      return (
+        <div className={row}>
+          {found.map(({ at, stack }) => (
+            <Pick
+              key={"armorSlot" in at ? `a${at.armorSlot}` : `b${at.slot}`}
+              item={stack.item}
+              label={itemName(stack.item)}
               onPick={() => useService(def.id, at)}
             />
           ))}

@@ -1,3 +1,4 @@
+import { livingArmorEffects } from "./living";
 import {
   HOME_ZONE,
   enchantFits,
@@ -69,6 +70,8 @@ export function gearEffects(draft: Draft, player: Player): Effect[] {
     if (armor.defense > 0) effects.push({ stat: "defense", op: "add", value: armor.defense });
     effects.push(...(armor.effects ?? []));
   }
+  // What a living piece has learned (v0.9, 5.2).
+  effects.push(...livingArmorEffects(player));
   const worn = [...player.weapons, ...player.accessories, ...(player.armor ?? [])];
   const inHand = player.inventory[player.selected];
   const home = player.zoneId === HOME_ZONE;

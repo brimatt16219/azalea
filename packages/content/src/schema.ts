@@ -3513,6 +3513,7 @@ export const SERVICE_KINDS = [
   "keep_seed",
   /** Rowan reads a Font: its tier and how many cells the next tier still lacks (v0.9, 5.7). */
   "read_font",
+  "reset_living",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

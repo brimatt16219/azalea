@@ -1,6 +1,7 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
 import {
+  livingEffects,
   BUGS,
   HOME_ZONE,
   balance,
@@ -4740,6 +4741,16 @@ export class WorldScene extends Phaser.Scene {
       ...ids.flatMap((id) => lookups.modifier(id)?.effects ?? []),
       ...mirror.accessories.flatMap((stack) =>
         stack ? (lookups.item(stack.item)?.accessory?.effects ?? []) : [],
+      ),
+      // Armor worn, and what a living piece has learned (v0.9, 5.2): skysilver's
+      // quicker step and quick feet move the body as the host moves it.
+      ...mirror.armor.flatMap((stack) =>
+        stack
+          ? [
+              ...(lookups.item(stack.item)?.armor?.effects ?? []),
+              ...(stack.inst && "living" in stack.inst ? livingEffects(stack.inst.living) : []),
+            ]
+          : [],
       ),
       ...(me?.statuses ?? []).flatMap((id) => lookups.status(id)?.effects ?? []),
       // What the held item gives while held (the glider, D-197).

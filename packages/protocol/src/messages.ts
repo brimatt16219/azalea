@@ -324,6 +324,17 @@ const BeeSchema = z.strictObject({
   known: z.boolean().optional(),
 });
 
+/** The points a living piece has learned toward each trait (v0.9, 5.2). */
+const livingPoints = z.number().int().min(0).max(balance.living.budget).optional();
+export const LivingSchema = z.strictObject({
+  quick: livingPoints,
+  green: livingPoints,
+  steady: livingPoints,
+  deep: livingPoints,
+  tough: livingPoints,
+  keen: livingPoints,
+});
+
 const plainInstances = [
   z.strictObject({ durability: z.number().int().min(0), gear }),
   z.strictObject({ charges: z.number().int().min(0) }),
@@ -402,6 +413,8 @@ const plainInstances = [
   z.strictObject({ gear: GearSchema }),
   // v0.9 (5.2): a Vitality orb, bound to the character who made it.
   z.strictObject({ orb: id }),
+  // v0.9 (5.2, D-353): what a sapsteel piece has learned, and any enchants on it.
+  z.strictObject({ living: LivingSchema, gear: GearSchema.optional() }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -1713,6 +1726,8 @@ export const clientMessages = {
     service: ServiceIdSchema,
     slot: slot.optional(),
     weaponSlot: z.number().int().min(0).max(2).optional(),
+    /** A worn armor slot: hat, top or boots (Rowan's reset, v0.9, 5.2). */
+    armorSlot: z.number().int().min(0).max(2).optional(),
     cell: CellSchema.optional(),
     item: ItemIdSchema.optional(),
     plot: z.strictObject({ px: plotIndex, py: plotIndex, feature: PlotFeatureIdSchema }).optional(),

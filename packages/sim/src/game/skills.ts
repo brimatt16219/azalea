@@ -137,7 +137,7 @@ export function worldStat(draft: Draft, stat: string): number {
   return Math.max(0, (1 + add) * mul);
 }
 
-type Effect = ModifierDef["effects"][number];
+export type Effect = ModifierDef["effects"][number];
 
 /** Whether a material's trait holds right now (6.3). */
 function traitHolds(

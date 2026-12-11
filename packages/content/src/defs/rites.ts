@@ -1,4 +1,5 @@
 import { ORBS } from "./heartcraft";
+import { metalToolRecipes, metalTools } from "./magicGear";
 import { defineBlock, defineItem, defineModifier, defineRecipe, defineTileEntity } from "../define";
 
 /**
@@ -158,6 +159,15 @@ export const riteBlocks = RITE_STONES.map((stone) =>
 );
 
 export const riteItems = [
+  defineItem({
+    id: "item.sapsteel_ingot",
+    name: "item.sapsteel_ingot.name",
+    description: "item.sapsteel_ingot.desc",
+    maxStack: 99,
+    sprite: "item.ingot@sapsteel",
+    tags: ["ingot", "magic"] as string[],
+  }),
+  ...metalTools("sapsteel", ["magic"]),
   ...RITE_STONES.map((stone) =>
     defineItem({
       id: `item.ritual_stone_${stone}`,
@@ -267,10 +277,24 @@ export const riteRecipes = [
       requires: CANOPY,
     }),
   ),
+  // Sapsteel: iron on the altar, imbued tablets on the pedestals (5.2, D-353).
+  defineRecipe({
+    id: "recipe.ritual_sapsteel",
+    station: ALTAR,
+    inputs: [
+      { ref: { item: "item.iron_ingot" }, count: 1 },
+      { ref: { item: "item.tablet_imbued" }, count: 2 },
+    ],
+    outputs: [{ item: "item.sapsteel_ingot", count: 1 }],
+    timeSec: 8,
+    ritual: { vitality: 800 },
+    requires: CANOPY,
+  }),
+  ...metalToolRecipes("sapsteel", CANOPY),
   // An orb bound anew: its new binder is whoever begins the ritual (5.2).
   ...ORBS.map((tier) =>
     defineRecipe({
-      id: `recipe.rebind_orb_${tier}`,
+      id: `recipe.ritual_rebind_${tier}`,
       station: ALTAR,
       inputs: [
         { ref: { item: `item.orb_${tier}` }, count: 1 },

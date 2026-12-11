@@ -1,3 +1,4 @@
+import { learn, livingEarn } from "./living";
 import { wardTakes } from "./charms";
 import { foundGear } from "./gear";
 import type {
@@ -435,6 +436,8 @@ function hitCreature(
     next = applyEffect(draft, zone, next, "status.shocked", by);
   }
   updateCreature(zone, next);
+  // Living armor learns a keen edge from hits landed (v0.9, 5.2).
+  if (!by.villager) livingEarn(draft, by.credit, "keen", 1);
   emitHit(
     draft,
     zone,
@@ -1666,7 +1669,8 @@ function hitPlayer(
   const warded = wardTakes(draft, player, landed);
   const amount = warded.amount;
   let next: Player = {
-    ...player,
+    // Living armor learns a tough hide from hits taken (v0.9, 5.2).
+    ...(amount > 0 ? learn(draft, player, "tough", 1) : player),
     health: Math.max(0, player.health - amount),
     combat: { ...player.combat, safeUntilTick: draft.tick + ticks(rules.iframesSec) },
     ...(warded.ward ? { ward: warded.ward } : {}),

@@ -1,6 +1,6 @@
 import type { DraughtsGame } from "../game/draughts";
 import type { ScheduledEvent } from "../game/state";
-import type { BeeGenes, Facing, TileEntityDef } from "@azalea/content";
+import type { BeeGenes, Facing, LivingPoints, TileEntityDef } from "@azalea/content";
 import { cellKey } from "./grid";
 
 /**
@@ -43,6 +43,8 @@ export type ItemInstance = (
   | { readonly animal: CarriedAnimal }
   /** A Vitality orb: the character it is bound to (v0.9, 5.2). */
   | { readonly orb: string }
+  /** Living armor: the points a sapsteel piece has learned (v0.9, 5.2, D-353). */
+  | { readonly living: LivingPoints }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;

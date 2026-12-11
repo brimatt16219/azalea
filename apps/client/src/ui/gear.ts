@@ -1,4 +1,11 @@
-import { BEE_GENES, activeAllele } from "@azalea/content";
+import {
+  BEE_GENES,
+  LIVING_TRAITS,
+  activeAllele,
+  balance,
+  livingLevel,
+  livingSpent,
+} from "@azalea/content";
 import type { GearRarity, StringKey } from "@azalea/content";
 import type { GearSchema, ItemStack } from "@azalea/protocol";
 import type { z } from "zod";
@@ -98,6 +105,7 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
   }
   const armor = lookups.item(stack.item)?.armor;
   if (armor && armor.defense > 0) lines.push(t("ui.gear.defense", { n: armor.defense }));
+  lines.push(...livingLines(stack));
   if (!gear) return lines;
   if (gear.rarity) lines.push(rarityName(gear.rarity));
   for (const one of gear.enchants ?? []) {
@@ -125,6 +133,34 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
   }
   return lines;
 }
+
+/**
+ * What a living piece has learned (v0.9, 5.2): each trait with a point, its
+ * level and points, then how much of its budget it has used.
+ */
+export function livingLines(stack: ItemStack): string[] {
+  if (!lookups.item(stack.item)?.tags.includes("living")) return [];
+  const points = stack.inst && "living" in stack.inst ? stack.inst.living : {};
+  const lines = LIVING_TRAITS.filter((trait) => (points[trait] ?? 0) > 0).map((trait) =>
+    t("ui.gear.living", {
+      trait: t(`living.${trait}.name`),
+      level: livingLevel(points[trait] ?? 0),
+      points: points[trait] ?? 0,
+    }),
+  );
+  lines.push(
+    t("ui.gear.livingRoom", { points: livingSpent(points), budget: balance.living.budget }),
+  );
+  return lines;
+}
+
+/** True for a living piece that has learned something, for Rowan's reset. */
+export const hasLearned = (stack: ItemStack | null | undefined): boolean =>
+  stack !== null &&
+  stack !== undefined &&
+  stack.inst !== undefined &&
+  "living" in stack.inst &&
+  livingSpent(stack.inst.living) > 0;
 
 /**
  * The defense a character's gear gives (5.8): each armor piece's own and
