@@ -74,11 +74,25 @@ export function isDynamo(zone: ZoneDraft, entity: TileEntity | undefined): boole
   return sparkNode(zone, entity)?.drive === "torque";
 }
 
-const hasTag = (zone: ZoneDraft, entity: TileEntity | undefined, tag: string) =>
-  entity !== undefined && zone.entityDef(entity)?.tags.includes(tag) === true;
-const isPole = (zone: ZoneDraft, entity: TileEntity | undefined) => hasTag(zone, entity, "pole");
+/** What a network walk asks of a piece's def, found once per def: a pole, a connector. */
+const shapeOfDef = new WeakMap<object, { pole: boolean; connector: boolean }>();
+function shapeOf(zone: ZoneDraft, entity: TileEntity | undefined) {
+  const def = entity ? zone.entityDef(entity) : undefined;
+  if (!def) return undefined;
+  let shape = shapeOfDef.get(def);
+  if (!shape) {
+    shape = {
+      pole: def.tags.includes("pole"),
+      connector: def.tags.includes("connector") && sparkNode(zone, entity) !== undefined,
+    };
+    shapeOfDef.set(def, shape);
+  }
+  return shape;
+}
+const isPole = (zone: ZoneDraft, entity: TileEntity | undefined) =>
+  shapeOf(zone, entity)?.pole === true;
 const isConnector = (zone: ZoneDraft, entity: TileEntity | undefined) =>
-  hasTag(zone, entity, "connector") && sparkNode(zone, entity) !== undefined;
+  shapeOf(zone, entity)?.connector === true;
 const isTransformer = (node: NodeDef | undefined) => node?.joins !== undefined;
 
 /** The connector at the top of a column of poles, from any pole in it. */

@@ -109,9 +109,18 @@ function homesOf(villagers: Draft["villagers"]): string {
 /** Every district of a zone, formed or not. */
 export function districtsOf(draft: Draft, zone: ZoneDraft): readonly District[] {
   // What stands, never what a piece holds: a machine's work must not cost a recount (14).
-  const key = [zone.districtPieces, zone.districtBlocks, homesOf(draft.villagers)];
+  const homes = homesOf(draft.villagers);
+  const key = [zone.districtPieces, zone.districtBlocks, homes];
   const kept = zone.districtsKept;
   if (kept && kept.key.every((one, i) => one === key[i])) return kept.list as District[];
+  // A step that changed nothing a district counts reads the districts of the zone it began
+  // from, so a banked hour of machines never recounts them (14).
+  const unchanged = zone.districtPieces === 0 && zone.districtBlocks === 0;
+  const across = unchanged ? acrossSteps.get(zone.source) : undefined;
+  if (across && across.homes === homes) {
+    zone.districtsKept = { key, list: across.list };
+    return across.list;
+  }
   const list = banners(zone).map((banner) => {
     const points = pointsAround(draft, zone, banner, banner.kind);
     return {
@@ -124,8 +133,12 @@ export function districtsOf(draft: Draft, zone: ZoneDraft): readonly District[] 
     };
   });
   zone.districtsKept = { key, list };
+  if (unchanged) acrossSteps.set(zone.source, { homes, list });
   return list;
 }
+
+/** The districts of a zone as a step began, kept for the steps after it (14). */
+const acrossSteps = new WeakMap<object, { homes: string; list: readonly District[] }>();
 
 /** The highest level of a formed district of a kind whose radius takes in a cell. */
 export function districtLevelAt(
@@ -192,7 +205,12 @@ export function setBanner(
  */
 export function settleDistricts(draft: Draft): void {
   for (const zone of draft.touchedZones()) {
-    if (zone.id === HOME_ZONE && (zone.edited.size > 0 || zone.reshaped.length > 0)) {
+    // Only what a district counts can change one: a piece, a block or a home (6.5).
+    const changed =
+      zone.districtPieces > 0 ||
+      zone.districtBlocks > 0 ||
+      homesOf(draft.villagers) !== homesOf(draft.villagersBefore);
+    if (zone.id === HOME_ZONE && changed) {
       draft.out.push({ type: "districts" });
       // The highest level each kind of district has reached, for the Almanac (v0.8, 5.17).
       for (const district of districtsOf(draft, zone)) {

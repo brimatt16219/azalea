@@ -139,6 +139,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 - The Overgrown Ark, a life island with a dungeon of three floors, the Hive Mother and Hollis to rescue. Sorrel, Clover, Brie and the Wandering Archivist; Canopy's villager cap rises to 32 (D-274, D-277).
 - Spec: `29-milestone-v0.8-spec.md`.
 - **Done when:** a new species has been bred, a workshop runs end to end, and a district has formed.
+- **Built** (all rows, PRs #309 to #323): the scripted solo run plays it from the first bud through the Husbandry, Agronomy and Culinary capstones, a museum set and the Overgrown Ark (D-313). Waiting on the owner: the visual review, the playtests, the load budgets and the phone check on a quiet machine (D-314), and the drawings and set pieces still standing in as ramp swaps and engine particles (spec section 17).
 
 ### v0.9 Deep Magic
 

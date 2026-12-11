@@ -197,6 +197,10 @@ export class ZoneDraft {
   districtPieces = 0;
   /** The zone's districts, kept while no piece, block or home changes (v0.8, 6.5). */
   districtsKept: { readonly key: unknown[]; readonly list: unknown } | undefined;
+  /** The zone this draft began from, never changed (a key for what lasts across steps). */
+  get source(): ZoneState {
+    return this.base;
+  }
   /** Every cell whose block or tile entity changed in this step, for the undo lists (6.12). */
   readonly edited = new Set<string>();
 
@@ -940,6 +944,10 @@ export class Draft {
   plots: Readonly<Record<string, PlotState>>;
   sleep: SleepState;
   villagers: Readonly<Record<string, Villager>>;
+  /** The villagers as the step began, to tell whether any moved home (v0.8, 6.5). */
+  get villagersBefore(): Readonly<Record<string, Villager>> {
+    return this.base.villagers;
+  }
   sold: Readonly<Record<string, number>>;
   unpaid: Readonly<Record<string, Payout>>;
   requests: Requests;
@@ -1061,21 +1069,33 @@ export class Draft {
   /** Adds to a world counter, under its kind and under the kind with the id. */
   count(kind: string, id: string, by = 1): void {
     if (by <= 0) return;
+    const counters = this.ownCounters();
     const key = `${kind}:${id}`;
-    this.counters = {
-      ...this.counters,
-      [kind]: (this.counters[kind] ?? 0) + by,
-      [key]: (this.counters[key] ?? 0) + by,
-    };
+    counters[kind] = (counters[kind] ?? 0) + by;
+    counters[key] = (counters[key] ?? 0) + by;
     this.almanacDirty = true;
   }
 
   /** Adds to one world counter by its whole key, and to nothing else. */
   tally(key: string, by = 1): void {
     if (by <= 0) return;
-    this.counters = { ...this.counters, [key]: (this.counters[key] ?? 0) + by };
+    const counters = this.ownCounters();
+    counters[key] = (counters[key] ?? 0) + by;
     this.almanacDirty = true;
   }
+
+  /**
+   * The counters, copied once a step and then counted into in place: the world
+   * keeps hundreds of them, and a copy per count made a banked hour slow (v0.8, 14).
+   */
+  private ownCounters(): Record<string, number> {
+    if (!this.countersOwned) {
+      this.counters = { ...this.counters };
+      this.countersOwned = true;
+    }
+    return this.counters as Record<string, number>;
+  }
+  private countersOwned = false;
 
   /** Remembers that the world has seen a thing, once. */
   see(list: string, id: string): void {
