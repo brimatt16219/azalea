@@ -160,7 +160,7 @@ describe("arrivals (6.11)", () => {
   test("the next morning each villager with a free home moves in, in bed order. With two homes, two move in and two wait (acceptance 78)", async () => {
     const rig = await town({
       homes: [house({ at: [6, 6] }), house({ at: [6, 0] })],
-      options: { hour: 25.9 },
+      options: { hour: 27.9 },
       game: afterTheBloom,
       players: { a: { at: [0.5, 3.5] } },
     });
@@ -194,7 +194,7 @@ describe("trades (6.11)", () => {
   /** Late at night, with Fern in bed and Bram at home: nobody walks off. */
   const traders = (game: Partial<GameState>, items: readonly ItemStack[], pels = 0): Town => ({
     homes: [fernsHouse, bramsHouse],
-    options: { hour: 25.5 },
+    options: { hour: 27.5 },
     game: {
       ...afterTheBloom,
       villagers: {
@@ -294,7 +294,7 @@ describe("bad messages (acceptance 82)", () => {
     const home = house({ at: [6, 0] });
     const rig = await town({
       homes: [home],
-      options: { hour: 25.5 },
+      options: { hour: 27.5 },
       game: { ...afterTheBloom, villagers: { [FERN]: living(home, { x: 7.5, y: 2.5, h: 18 }) } },
       players: { a: { at: [8.5, 2.5], items: stacks("item.turnip", 8) }, b: { at: [0.5, 8.5] } },
     });

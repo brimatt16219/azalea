@@ -584,7 +584,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
 
   // What v0.4 adds to a villager (docs/25-milestone-v0.4-spec.md, 4): a real
   // birthday, likes that exist, dishes for favorites, friends who live here, a
-  // day from 6:00 to 2:00 with no gaps, and every line they say.
+  // day from 6:00 to 4:00 with no gaps, and every line they say.
   const checkVillagerLife = (path: string, villager: VillagerDef) => {
     const { season, day } = villager.birthday;
     if (!seasonIds.has(season)) {
@@ -613,7 +613,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       }
       hour = block.to;
     });
-    if (hour !== 26) report("schema", `${path}.schedule`, "must end at 26 (2:00)");
+    if (hour !== 28) report("schema", `${path}.schedule`, "must end at 28 (4:00)");
     villager.requests.forEach((request, i) => {
       request.refs.forEach((ref, j) => checkItemRef(`${path}.requests[${i}].refs[${j}]`, ref));
       if (request.count[1] < request.count[0]) {
@@ -2328,7 +2328,7 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
 
   // Fish (5.7, acceptance test 131): each is a fish item, and can be caught
   // in some place, season and hour: its weather comes in one of its seasons,
-  // and its hours meet the day a player sees (6:00 to 2:00).
+  // and its hours meet the day a player sees (6:00 to 4:00).
   const fishItems = new Set<string>();
   for (const one of fish) {
     const path = `fish[${one.id}]`;
@@ -2683,5 +2683,5 @@ export function fishHours([from, to]: readonly [number, number]): number[] {
   return hours;
 }
 
-/** A player sees 6:00 to 2:00. The small hours pass in a blink (D-053). */
-const seenHour = (hour: number): boolean => hour >= 6 || hour < 2;
+/** A player sees 6:00 to 4:00. The small hours pass in a blink (D-053, v0.9 6.1). */
+const seenHour = (hour: number): boolean => hour >= 6 || hour < 4;

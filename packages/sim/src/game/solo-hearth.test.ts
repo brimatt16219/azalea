@@ -181,7 +181,10 @@ class Hearth extends Solo {
 
   override hold(item: string | null): void {
     if (item !== null && this.count(item) === 0) this.pull(item);
-    if (!this.world.player(ME).inventory.includes(null)) this.tidy();
+    // Making room never puts away what is about to be held.
+    if (!this.world.player(ME).inventory.includes(null)) {
+      this.tidy(item === null ? undefined : new Set([...KEEP, item]));
+    }
     super.hold(item);
   }
 
@@ -1848,6 +1851,8 @@ function gale(me: Hearth): void {
  */
 const CANOPY = {
   plot: [2, 3],
+  /** Far plots looked over before the base's plot is chosen. */
+  browsed: [[6, 6]] as readonly (readonly [number, number])[],
   shelf: { x0: -42, x1: -5, y0: -18, y1: -1 },
   cable: { y: -12, x0: -36, x1: -13 },
   /** Down from the cable row to the pump of the ore line. */
@@ -1984,6 +1989,9 @@ function putIn(me: Hearth, item: string, x: number, y: number, count = 1): void 
  */
 function sparkBase(me: Hearth): void {
   const [px, py] = CANOPY.plot;
+  // Choosing where the base goes, the player looks over the far plots first, then the one
+  // beside the island's west edge, whose offer has the pond (each offer is kept, D-059).
+  for (const [ox, oy] of CANOPY.browsed) me.do({ type: "plotLook", px: ox, py: oy });
   me.do({ type: "plotLook", px, py });
   expect(me.world.state.plots[`${px},${py}`]?.offer).toContain("plot.pond");
   given(me, "item.land_seed", 1);
@@ -2476,6 +2484,20 @@ function magicBegins(me: Hearth): void {
   me.expectDone("quest.canopy.the_stones_wake");
   me.expectDone("quest.canopy.a_calling");
   dirtShelf(me, MAGIC.shelf);
+  // The Storm Engine is built, so home sails back to the Home Skies for the sun its first
+  // magic flowers want; Wisteria Reach lies there too.
+  homeSkies(me);
+}
+
+/** Sets the Helm for the Home Skies, and waits the mornings out until home is there. */
+function homeSkies(me: Hearth): void {
+  if (me.world.state.sky.region === "region.home_skies") return;
+  const [hx, hy] = WORKS.helm;
+  me.goNear(hx, hy);
+  me.do({ type: "heading", x: hx, y: hy, z: ON, region: "region.home_skies" });
+  me.goNear(...AZALEA);
+  for (let day = 0; day < 4 && me.world.state.sky.region !== "region.home_skies"; day++) dawn(me);
+  expect(me.world.state.sky.region).toBe("region.home_skies");
 }
 
 /** Flowers of every type, as a garden of the island's own would give them (handed over). */
@@ -2654,12 +2676,18 @@ const NECTAR_WAIT = { hours: 0 };
 function into(me: Hearth, [x, y]: Cell2, item: string, count: number, slot: number): void {
   ensure(me, item, count);
   me.use("open", x, y, ON);
-  me.do({
-    type: "moveItem",
-    from: { c: "inv", slot: me.slotOf(item) },
-    to: { c: "container", slot },
-    count,
-  });
+  // From as many of the bag's stacks as it takes.
+  for (let left = count; left > 0;) {
+    const from = me.slotOf(item);
+    const take = Math.min(left, me.world.player(ME).inventory[from]?.count ?? 0);
+    me.do({
+      type: "moveItem",
+      from: { c: "inv", slot: from },
+      to: { c: "container", slot },
+      count: take,
+    });
+    left -= take;
+  }
   me.do({ type: "containerClose" });
 }
 
@@ -2999,6 +3027,15 @@ function infusion(me: Hearth): void {
     me,
     Array.from({ length: 8 }, () => "item.twig_blade"),
   );
+  // One more blade for each phial short, if a blade went astray on the way.
+  for (
+    let i = 0;
+    i < 4 && Math.min(jarred(me, "aspect.craft"), jarred(me, "aspect.change")) < 8;
+    i++
+  ) {
+    make(me, "recipe.twig_blade", 1, AT.toolBench);
+    distill(me, ["item.twig_blade"]);
+  }
   me.claimAll();
   me.expectDone("quest.canopy.a_jar_of_phials");
   for (let i = 0; i < 2; i++) {
@@ -3104,10 +3141,26 @@ function wisteria(me: Hearth): void {
     lantern: "item.ember_lantern",
     island,
     hook: "item.grappling_hook",
-    // Seeds and odds and ends make room in a full bag for a phial or a reagent.
-    spare: (item: string) =>
-      defs.item(item)?.tags.includes("seed") === true ||
-      ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket"].includes(item),
+    // Seeds, odds and ends and found gear make room in a full bag for a phial or a
+    // reagent; what is set down goes to the lost and found in time (D-058).
+    spare: (item: string) => {
+      const def = defs.item(item);
+      return (
+        def?.tags.includes("seed") === true ||
+        def?.weapon !== undefined ||
+        def?.accessory !== undefined ||
+        def?.armor !== undefined ||
+        [
+          "item.pebble",
+          "item.fiber",
+          "item.paper",
+          "item.wood_bucket",
+          "item.glass",
+          "item.silk",
+          "item.spire_shard",
+        ].includes(item)
+      );
+    },
   };
   const first = new Delver(me.world, ME, dungeon, base);
   first.run(() => soothed(dungeon.miniBoss));
@@ -3431,17 +3484,13 @@ function lifeArrivals(me: Hearth): void {
   cottages(me, LIFE.cottages);
   dirtShelf(me, LIFE.shelf);
   make(me, "recipe.bee_scoop", 1, SPOT.workbench);
-  // Home sails back to the Home Skies, where its temperate bees can work.
-  const [hx, hy] = WORKS.helm;
-  me.goNear(hx, hy);
-  me.do({ type: "heading", x: hx, y: hy, z: ON, region: "region.home_skies" });
+  // Home is in the Home Skies, where its temperate bees can work, unless it sailed since.
+  homeSkies(me);
   // The islands' hives come at 6:00.
   dawn(me);
   scoopOn(me, "island.ancient_ruins");
   scoopOn(me, "island.frost_spire");
   me.goNear(...AZALEA);
-  for (let day = 0; day < 4 && me.world.state.sky.region !== "region.home_skies"; day++) dawn(me);
-  expect(me.world.state.sky.region).toBe("region.home_skies");
   // Mushroom Hollow was never found: a first landing builds it, and its hive comes at 6:00.
   sailTo(me, "island.mushroom_hollow");
   sailHome(me);

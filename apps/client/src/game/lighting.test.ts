@@ -19,22 +19,22 @@ import {
 const at = (hour: number, raining = false) => ambientAt((hour - 6) * 60, raining);
 
 describe("the tint of the hour (11.2)", () => {
-  test("the day is untouched, from 8:00 to 17:00", () => {
-    for (const hour of [8, 12, 17]) expect(hexOf(at(hour))).toBe(0xffffff);
+  test("the day is untouched, from 8:00 to 15:30", () => {
+    for (const hour of [8, 12, 15.5]) expect(hexOf(at(hour))).toBe(0xffffff);
   });
 
   test("dawn and dusk are warm, the night is blue, and nothing is ever dark", () => {
     expect(at(6).r).toBeGreaterThan(at(6).b);
-    expect(at(19).r).toBeGreaterThan(at(19).b);
+    expect(at(17).r).toBeGreaterThan(at(17).b);
     expect(at(23).b).toBeGreaterThan(at(23).r);
-    for (let hour = 6; hour <= 26; hour += 0.25) {
+    for (let hour = 6; hour <= 28; hour += 0.25) {
       // Never dark enough to hide the island.
       expect(darkness(at(hour))).toBeLessThan(0.6);
     }
   });
 
   test("the color flows: no jump between one game minute and the next", () => {
-    for (let minute = 0; minute < 1200; minute++) {
+    for (let minute = 0; minute < 22 * 60; minute++) {
       const a = ambientAt(minute, false);
       const b = ambientAt(minute + 1, false);
       expect(Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b)).toBeLessThan(0.02);

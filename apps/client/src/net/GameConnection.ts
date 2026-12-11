@@ -37,7 +37,7 @@ export interface SyncedPlayer {
   petH?: number;
   /** The last movement input the host applied for this player. */
   lastSeq: number;
-  /** Up past 2:00 with a bed at home (D-053). */
+  /** Up past 4:00 with a bed at home (D-053). */
   woozy: boolean;
   /** Their fishing line and the cell of its bobber, packed (`lineOf` reads it). 0 for none. */
   line: number;

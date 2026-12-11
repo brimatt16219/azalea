@@ -85,7 +85,7 @@ describe("the clock (3.2 and 6.1, acceptance test 56)", () => {
   test("the season changes after daysPerSeason days, and comes round again after four", () => {
     const seasons: string[] = [];
     for (const day of [1, 2, 3, 4].map((n) => n * SEASON)) {
-      const world = World.of([LAWN], [], { day, hour: 25.99 });
+      const world = World.of([LAWN], [], { day, hour: 27.99 });
       world.tick(Math.max(1, DAY - world.state.clock.tickOfDay));
       expect(world.state.clock.day).toBe(day + 1);
       seasons.push(of(world, "morning")[0]?.season ?? "");
@@ -383,8 +383,8 @@ describe("beds and sleeping (6.10)", () => {
     expect(world.state.clock.day).toBe(1);
     world.tick(1);
     expect(world.state.clock).toEqual({ day: 2, tickOfDay: 0 });
-    // The night passed for the event queue as well: 5 game hours less the three seconds.
-    expect(world.state.tick).toBe(5 * HOUR);
+    // The night passed for the event queue as well: 21:00 to 4:00 is 7 game hours.
+    expect(world.state.tick).toBe(7 * HOUR);
     expect(world.player("a")).toMatchObject({ lying: null, hasSlept: true });
     expect(woozy(world, "a")).toBe(false);
     expect(world.state.counters["slept"]).toBe(1);
@@ -464,8 +464,8 @@ describe("beds and sleeping (6.10)", () => {
 });
 
 describe("woozy (D-053, the rule behind acceptance test 63)", () => {
-  test("awake at 2:00: woozy until 8:00 for whoever has slept in a bed before, and slower", () => {
-    const world = World.of([LAWN], [{ def: "te.bed", at: [2, 1, 9] }], { hour: 25.99 });
+  test("awake at 4:00: woozy until 8:00 for whoever has slept in a bed before, and slower", () => {
+    const world = World.of([LAWN], [{ def: "te.bed", at: [2, 1, 9] }], { hour: 27.99 });
     world.join("old", 1.5, 3.5).join("new", 3.5, 3.5).join("abed", 1.5, 1.5);
     world.patch("old", { hasSlept: true });
     world.patch("abed", { hasSlept: true });

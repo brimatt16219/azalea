@@ -354,7 +354,7 @@ export function startMachine(draft: Draft, zone: ZoneDraft, cell: Cell): void {
     ? (ages.upTo - firstStars(machine.state.in, draft, found.recipe)) *
       ages.everyDays *
       draft.balance.time.hoursPerDay *
-      60
+      (draft.balance.time.ticksPerHour / 20)
     : found.recipe.timeSec;
   const sec =
     base /

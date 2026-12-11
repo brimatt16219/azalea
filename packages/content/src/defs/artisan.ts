@@ -15,7 +15,8 @@ import type { ComponentDef, ItemDef, ItemRef } from "../schema";
 const a = balance.artisan;
 const tagged = (...tags: string[]): string[] => tags;
 const AFTER_BUD = { flag: "bud.1" } as const;
-const GAME_HOUR = 60;
+/** A game hour in seconds at the 20 Hz tick (55 since v0.9's longer night, 6.1). */
+const GAME_HOUR = balance.time.ticksPerHour / 20;
 const GAME_DAY = balance.time.hoursPerDay * GAME_HOUR;
 const PLANK = "item.heartwood_planks";
 

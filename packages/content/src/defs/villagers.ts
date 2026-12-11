@@ -26,7 +26,7 @@ const DAY: Schedule = [
   { from: 8, to: 13, at: "work", rain: "home" },
   { from: 13, to: 18, at: "plaza", rain: "friend" },
   { from: 18, to: 21, at: "home" },
-  { from: 21, to: 26, at: "bed" },
+  { from: 21, to: 28, at: "bed" },
 ];
 
 interface Person {
@@ -264,7 +264,7 @@ export const villagers = [
       { from: 6, to: 12, at: "work", rain: "work" },
       { from: 12, to: 17, at: "plaza", rain: "home" },
       { from: 17, to: 21, at: "friend" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "catch", refs: [tag("fish")], count: [1, 3] },
@@ -348,7 +348,7 @@ export const villagers = [
       { from: 6, to: 9, at: "home" },
       { from: 9, to: 18, at: "cafe", rain: "cafe", festival: "plaza" },
       { from: 18, to: 21, at: "friend" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "cook", refs: [tag("dish")], count: [1, 2] },
@@ -371,7 +371,7 @@ export const villagers = [
       { from: 6, to: 12, at: "work", rain: "work" },
       { from: 12, to: 17, at: "plaza", rain: "home", festival: "plaza" },
       { from: 17, to: 20, at: "work" },
-      { from: 20, to: 26, at: "bed" },
+      { from: 20, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("hay")], count: [10, 20] },
@@ -394,7 +394,7 @@ export const villagers = [
       { from: 6, to: 10, at: "home" },
       { from: 10, to: 14, at: "plaza", rain: "tavern", festival: "plaza" },
       { from: 14, to: 24, at: "tavern" },
-      { from: 24, to: 26, at: "bed" },
+      { from: 24, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("fruit")], count: [3, 6] },
@@ -436,7 +436,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "work" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
@@ -459,7 +459,7 @@ export const villagers = [
       { from: 8, to: 12, at: "work", rain: "home" },
       { from: 12, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 18, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("rope")], count: [4, 8] },
@@ -482,7 +482,7 @@ export const villagers = [
       { from: 8, to: 12, at: "work", rain: "work" },
       { from: 12, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("iron_ingot")], count: [3, 6] },
@@ -505,7 +505,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "work" },
       { from: 13, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 18, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("linen")], count: [3, 6] },
@@ -530,7 +530,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 18, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("old_gear")], count: [3, 6] },
@@ -555,7 +555,7 @@ export const villagers = [
       { from: 10, to: 14, at: "work", rain: "home" },
       { from: 14, to: 18, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 18, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("sand")], count: [8, 16] },
@@ -580,7 +580,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("copper_ingot")], count: [4, 8] },
@@ -605,7 +605,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("glass")], count: [4, 8] },
@@ -631,7 +631,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("copper_gear")], count: [3, 6] },
@@ -656,7 +656,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("flower")], count: [4, 8] },
@@ -681,7 +681,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
@@ -707,7 +707,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
@@ -737,7 +737,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 20, at: "work" },
-      { from: 20, to: 26, at: "bed" },
+      { from: 20, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("seed")], count: [6, 12] },
@@ -762,7 +762,7 @@ export const villagers = [
       { from: 10, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 20, at: "work" },
-      { from: 20, to: 26, at: "bed" },
+      { from: 20, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("flower")], count: [6, 12] },
@@ -788,7 +788,7 @@ export const villagers = [
       { from: 10, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 20, at: "work" },
-      { from: 20, to: 26, at: "bed" },
+      { from: 20, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("seed")], count: [6, 12] },
@@ -814,7 +814,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 22, at: "work" },
-      { from: 22, to: 26, at: "bed" },
+      { from: 22, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
@@ -838,7 +838,7 @@ export const villagers = [
       { from: 9, to: 13, at: "work", rain: "home" },
       { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
       { from: 17, to: 21, at: "work" },
-      { from: 21, to: 26, at: "bed" },
+      { from: 21, to: 28, at: "bed" },
     ],
     requests: [
       { kind: "bring", refs: [tag("fruit")], count: [4, 8] },

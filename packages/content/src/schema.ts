@@ -2371,8 +2371,8 @@ export type VillagerMood = (typeof VILLAGER_MOODS)[number];
 /** Named places a villager's schedule points at (6.2). A missing one falls back to the plaza, then home. */
 export const SPOTS = ["home", "plaza", "work", "cafe", "tavern", "friend", "bed"] as const;
 const spot = z.enum(SPOTS);
-/** Hours of the game day, 6:00 to 2:00 the next morning as 26. */
-const scheduleHour = z.number().int().min(6).max(26);
+/** Hours of the game day, 6:00 to 4:00 the next morning as 28 (v0.9, 6.1). */
+const scheduleHour = z.number().int().min(6).max(28);
 
 /**
  * The jobs a villager can be given on the job board (6.7). Animals and the

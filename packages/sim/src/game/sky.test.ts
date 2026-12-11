@@ -502,7 +502,7 @@ describe("drifting islands (test 234)", () => {
     sky: { ...balance.sky, driftChance: { calm: 1, breeze: 1, windy: 1, gale: 1 } },
   };
   const dawn = (world: World) => {
-    const dayTicks = 20 * 60 * 20;
+    const dayTicks = balance.time.hoursPerDay * balance.time.ticksPerHour;
     world.state = { ...world.state, clock: { ...world.state.clock, tickOfDay: dayTicks - 1 } };
     world.tick(1);
   };
@@ -649,7 +649,7 @@ describe("an island's completion (test 237)", () => {
 
 /** Six in the morning of the next day. */
 function dawn(world: World): void {
-  const dayTicks = 20 * 60 * 20;
+  const dayTicks = balance.time.hoursPerDay * balance.time.ticksPerHour;
   world.state = { ...world.state, clock: { ...world.state.clock, tickOfDay: dayTicks - 1 } };
   world.tick(1);
 }

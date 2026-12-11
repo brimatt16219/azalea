@@ -101,7 +101,7 @@ describe("findRoom (6.11, acceptance 75)", () => {
 
 describe("arrivals (6.11)", () => {
   test("nobody comes before the first Blooming, however many homes stand", () => {
-    const world = townOf([house()], { hour: 25.99 });
+    const world = townOf([house()], { hour: 27.99 });
     world.ticksUntil(() => of(world, "morning").length > 0);
     expect(world.state.villagers).toEqual({});
   });
@@ -109,7 +109,7 @@ describe("arrivals (6.11)", () => {
   test("the next morning each villager with a free home moves in, in bed order, and appears at the Azalea", () => {
     const first = house({ at: [6, 0] });
     const second = house({ at: [6, 6] });
-    const world = bloomed(townOf([second, first], { hour: 25.99 }));
+    const world = bloomed(townOf([second, first], { hour: 27.99 }));
     world.ticksUntil(() => of(world, "morning").length > 0);
     expect(of(world, "arrived").map((event) => event.villager)).toEqual([
       "villager.fern",
@@ -127,7 +127,7 @@ describe("arrivals (6.11)", () => {
   test("a bed that is not a home, or that a player sleeps in, is not offered", () => {
     const broken = house({ at: [6, 0], without: ["torch"] });
     const players = house({ at: [6, 6] });
-    const world = bloomed(townOf([broken, players], { hour: 25.99 }));
+    const world = bloomed(townOf([broken, players], { hour: 27.99 }));
     world.join("ada", 1, 1);
     world.patch("ada", { bed: { x: 7, y: 7, z: 9 } });
     world.ticksUntil(() => of(world, "morning").length > 0);

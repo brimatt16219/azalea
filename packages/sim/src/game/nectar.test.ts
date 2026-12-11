@@ -119,7 +119,8 @@ describe("generating flowers (test 304)", () => {
     world.tick(HOUR);
     expect(gives(world, 2, 2)).toBe(0);
     const kept = held(world, 2, 2);
-    expect(kept).toBeCloseTo(60, 0);
+    // Half an hour of 2 a second, then nothing.
+    expect(kept).toBeCloseTo(((HOUR / 2) * 2) / SEC, 0);
     world.tick(SEC * 30);
     expect(held(world, 2, 2)).toBeCloseTo(kept, 5);
   });

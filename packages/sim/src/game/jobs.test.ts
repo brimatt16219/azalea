@@ -123,7 +123,7 @@ describe("the job board (6.7)", () => {
   test("a liked job lifts happiness the next morning", () => {
     const { world } = farm(9);
     assign(world);
-    world.step({ type: "setClock", day: 1, tickOfDay: 20 * PER_HOUR - 1 });
+    world.step({ type: "setClock", day: 1, tickOfDay: balance.time.hoursPerDay * PER_HOUR - 1 });
     world.tick();
     expect(world.state.villagers[FERN]?.happiness).toBeGreaterThanOrEqual(
       balance.happiness.base + balance.happiness.likedJob,
