@@ -252,6 +252,7 @@ import { predictionToView, viewLink } from "./viewLink";
 import { onViewTurn, setViewTurn, viewTurn } from "../settings";
 import { VoyageLayer } from "./voyage";
 import { StatusLoops } from "./statusLoops";
+import { leaveSprite, phaseSprite, sootheSprite, spawnSprite } from "./creatureFx";
 import {
   LAYER,
   TILE,
@@ -928,7 +929,7 @@ export class WorldScene extends Phaser.Scene {
       ATLAS,
       (x, y) => this.groundPoint(x, y),
       (px, py, radiusPx) => this.landed(px, py, radiusPx),
-      (moment, x, y) => this.reachMoment(moment, x, y),
+      (moment, x, y, def) => this.reachMoment(moment, x, y, def),
     );
     this.creatures = creatures;
     this.cleanups.push(() => {
@@ -1403,8 +1404,12 @@ export class WorldScene extends Phaser.Scene {
           this.link.snapshot()?.tick ?? 0,
         );
         if (puffAt) {
-          this.puff(puffAt.x, puffAt.y);
-          const { px, py } = this.groundPoint(puffAt.x, puffAt.y);
+          // Soothed (D-107): a boss's own set piece, any other creature the soft burst (row 2).
+          const { px, py, depth } = this.groundPoint(puffAt.x, puffAt.y);
+          const calm = sootheSprite(puffAt.def);
+          if (!calm || !this.playEffect(calm, px, py, undefined, undefined, depth)) {
+            this.puff(puffAt.x, puffAt.y);
+          }
           this.glint(px, py - TILE, Math.round(puffAt.x * 16 + puffAt.y * 256));
         }
         return;
@@ -2887,8 +2892,19 @@ export class WorldScene extends Phaser.Scene {
    * and a ring of pages or of aspect glints, until `fx.bookwyrm_rise` and
    * `fx.unravel` are baked (D-268).
    */
-  private reachMoment(moment: CreatureMoment, x: number, y: number): void {
+  private reachMoment(moment: CreatureMoment, x: number, y: number, def = ""): void {
     const at = this.groundPoint(x, y);
+    // Arriving, going and a boss's next phase (row 2): their own effects.
+    if (moment === "spawn" || moment === "leave" || moment === "phase") {
+      const sprite =
+        moment === "spawn"
+          ? spawnSprite(def)
+          : moment === "leave"
+            ? leaveSprite(def)
+            : phaseSprite(def);
+      if (sprite) this.playEffect(sprite, at.px, at.py, undefined, undefined, at.depth + 0.001);
+      return;
+    }
     this.playEffect("fx.shock", at.px, at.py)?.setScale(burstScale(moment === "out" ? 1.5 : 2));
     const seed = Math.round(this.frameAtMs);
     if (moment === "out") {

@@ -14959,5 +14959,119 @@
       7,
       29
     ]
+  },
+  "fx.creature.gather": {
+    "anchor": [
+      15,
+      17
+    ]
+  },
+  "fx.creature.aim": {
+    "anchor": [
+      0,
+      4
+    ]
+  },
+  "fx.creature.stomp": {
+    "anchor": [
+      12,
+      6
+    ]
+  },
+  "fx.creature.flap": {
+    "anchor": [
+      13,
+      12
+    ]
+  },
+  "fx.creature.soothe": {
+    "anchor": [
+      17,
+      30
+    ]
+  },
+  "fx.creature.spawn": {
+    "anchor": [
+      6,
+      9
+    ]
+  },
+  "fx.boss.phase": {
+    "anchor": [
+      39,
+      30
+    ]
+  },
+  "fx.boss.calm_old_prickle": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_great_puffbun": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_old_mossback": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_mycelial_mother": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_dune_warden": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_ruin_sentinel": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_rime_stag_king": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_old_smolder": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_squall_matron": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_overseer": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_unraveled": {
+    "anchor": [
+      42,
+      74
+    ]
+  },
+  "fx.boss.calm_hive_mother": {
+    "anchor": [
+      42,
+      74
+    ]
   }
 }

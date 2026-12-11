@@ -114,6 +114,7 @@ import {
   type WeatherDef,
   type ZoneTemplateDef,
   ATTACK_PATTERNS,
+  CREATURE_ATTACKS,
   WEAPON_CLASSES,
 } from "./schema";
 
@@ -2510,7 +2511,11 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
             : kind === "hit" || kind === "crit"
               ? (WEAPON_CLASSES as readonly string[]).includes(what) ||
                 ["creature", "guard", "heal"].includes(what)
-              : true;
+              : kind === "soothe" || kind === "spawn" || kind === "leave" || kind === "phase"
+                ? creatureIds.has(what)
+                : kind === "windup"
+                  ? (CREATURE_ATTACKS as readonly string[]).includes(what)
+                  : true;
       if (!known) report("dangling_ref", at, `"${what}" is not a ${kind} an effect can show`);
     });
   }
