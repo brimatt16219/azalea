@@ -16,6 +16,15 @@ export * from "./bees";
 export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
 export {
+  BLOCK_AMBIENTS,
+  BLOCK_FAMILIES,
+  GROUND_FAMILIES,
+  blockAmbient,
+  blockFamily,
+  groundFamily,
+  type BlockAmbient,
+  type BlockFamily,
+  type GroundFamily,
   EFFECTS,
   EFFECT_ELEMENTS,
   EFFECT_HOOKS,

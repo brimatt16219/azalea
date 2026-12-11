@@ -42,7 +42,7 @@ export function make(core: Core): EffectImpl {
               y = ny;
             }
           }
-          p.disc(0, 0, 2, C[4] as number);
+          p.disc(0, 0, 2, C[4] as number, 1);
           p.glow(0, 0, 9, C[3] as number, 0.4 * (1 - u));
         },
       };

@@ -35,6 +35,7 @@ export function make(core: Core): EffectImpl {
                 Math.sin(a) * r * 0.45 - u * 2,
                 2.2 * (1 - u) + 0.6,
                 C[u < 0.5 ? 3 : 2] as number,
+                1,
               );
             }
           }

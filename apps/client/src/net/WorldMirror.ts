@@ -74,7 +74,12 @@ export type MirrorChange =
   /** We went through a link into another zone: its chunks are on their way (v0.4, 3.2). */
   | { kind: "zone" }
   | { kind: "chunk"; cx: number; cy: number }
-  | { kind: "blocks"; cells: CellRef[] }
+  | {
+      kind: "blocks";
+      cells: CellRef[];
+      /** For each cell, the block that was there and the one there now (none: air), for effects. */
+      swaps?: { was: string | null; now: string | null }[];
+    }
   | { kind: "tileEntities"; cells: CellRef[] }
   | { kind: "inventory" }
   | { kind: "container" }
@@ -684,6 +689,10 @@ export function createWorldMirror(): WorldMirror {
       case "blockDelta": {
         if (message.payload.zoneId !== zoneId) return;
         const { changes } = message.payload;
+        const swaps = changes.map(({ x, y, z, block }) => ({
+          was: blockTable.idOf(blockAt(grid, x, y, z)) ?? null,
+          now: block ?? null,
+        }));
         grid = setBlocks(
           grid,
           changes.map(({ x, y, z, block }) => ({
@@ -693,7 +702,7 @@ export function createWorldMirror(): WorldMirror {
             block: block ? blockTable.numberOf(block) : 0,
           })),
         );
-        emit({ kind: "blocks", cells: changes.map(({ x, y, z }) => ({ x, y, z })) });
+        emit({ kind: "blocks", cells: changes.map(({ x, y, z }) => ({ x, y, z })), swaps });
         return;
       }
       case "tileEntityDelta": {

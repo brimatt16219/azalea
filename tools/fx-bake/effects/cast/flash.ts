@@ -22,7 +22,7 @@ export function make(core: Core): EffectImpl {
       const u = clamp(t / 0.25);
       if (u >= 1) return;
       // a pop, then four short rays that run out and thin
-      if (u < 0.45) p.disc(0, 0, 3.5 * (1 - u) + 0.5, C[u < 0.2 ? 4 : 3] as number);
+      if (u < 0.45) p.disc(0, 0, 3.5 * (1 - u) + 0.5, C[u < 0.2 ? 4 : 3] as number, 1);
       const reach = 2 + 6 * u;
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * core.TAU + Math.PI / 4;

@@ -100,6 +100,48 @@ function rampOf(ramp: string): string[] {
   return [0, 1, 2, 3, 4].map((i) => `${ramp}_${1 + Math.round((i * (n - 1)) / 4)}`);
 }
 
+const SAND = ["wood_2", "wood_4", "warm_4", "warm_5", "glow_3"];
+const SNOW = ["sky_2", "sky_3", "stone_5", "sky_4", "sky_4"];
+
+/** Each family's break: the drawing it uses and its ramp. */
+const BREAKS: readonly (readonly [string, string, string[]])[] = [
+  ["earth", "chunks", rampOf("soil")],
+  ["sand", "chunks", SAND],
+  ["stone", "chunks", rampOf("stone")],
+  ["ore", "chunks", ["stone_2", "stone_3", "stone_4", "metal_4", "glow_3"]],
+  ["wood", "chunks", rampOf("wood")],
+  ["leaves", "leaves", rampOf("leaf")],
+  ["glass", "shards", ["sky_1", "sky_2", "sky_3", "sky_4", "glow_3"]],
+  ["metal", "chunks", rampOf("metal")],
+  ["crystal", "shards", ["water_2", "water_3", "petal_4", "sky_4", "glow_3"]],
+  ["magic", "shards", rampOf("petal")],
+];
+
+/** Each ground's footstep: the drawing it uses and its ramp. */
+const STEPS: readonly (readonly [string, string, string[]])[] = [
+  ["grass", "grass", rampOf("grass")],
+  ["dirt", "dust", rampOf("soil")],
+  ["sand", "dust", SAND],
+  ["stone", "dust", rampOf("stone")],
+  ["wood", "dust", rampOf("wood")],
+  ["snow", "dust", SNOW],
+  ["water", "splash", rampOf("water")],
+];
+
+/** Each ambient: the drawing it uses and, when not the drawing's own, its ramp. */
+const AMBIENTS: readonly (readonly [string, string, string[]?])[] = [
+  ["glint", "glint"],
+  ["shimmer", "glint", ["petal_3", "petal_4", "sky_4", "water_4", "sky_4"]],
+  ["ripple", "ripple"],
+  ["drip", "drip"],
+  ["leaf", "leaf"],
+  ["petal", "leaf", rampOf("petal")],
+  ["sparkle", "sparkle"],
+  ["moss", "sparkle", ["leaf_3", "leaf_4", "grass_5", "glow_2", "glow_3"]],
+  ["smoke", "smoke"],
+  ["bubble", "bubble"],
+];
+
 const OURS: EffectSpec[] = [
   // Hits (row 0 and 1), in the metal ramp for the element looks.
   ours("fx.hit.spark", "hit/spark", { colors: METAL }),
@@ -141,6 +183,26 @@ const OURS: EffectSpec[] = [
       options: { motif },
       colors: { palette: rampOf(ramp) },
     }),
+  ),
+  // Blocks (row 3): the three break drawings in each family's ramp, and a place puff.
+  ...BREAKS.map(([family, effect, palette]) =>
+    ours(`fx.block.break_${family}`, `block/${effect}`, { colors: { palette } }),
+  ),
+  ours("fx.block.place", "block/place"),
+  // A footstep for each ground.
+  ...STEPS.map(([ground, effect, palette]) =>
+    ours(`fx.step.${ground}`, `step/${effect}`, { colors: { palette } }),
+  ),
+  // Blocks at rest, and weather on them (call 46).
+  ...AMBIENTS.map(([name, effect, palette]) =>
+    ours(`fx.ambient.${name}`, `ambient/${effect}`, {
+      fps: 10,
+      lightK: 0.25,
+      ...(palette ? { colors: { palette } } : {}),
+    }),
+  ),
+  ...["splash", "settle", "frost", "puddle", "flake"].map((name) =>
+    ours(`fx.weather.${name}`, `weather/${name}`, { fps: 10, lightK: 0.2 }),
   ),
 ];
 

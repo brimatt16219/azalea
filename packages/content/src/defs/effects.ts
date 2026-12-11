@@ -99,6 +99,110 @@ const BOSS_CALMS = [
   "hive_mother",
 ] as const;
 
+/** The material families a block breaks as (5.1), each a burst in its own ramp. */
+export const BLOCK_FAMILIES = [
+  "earth",
+  "sand",
+  "stone",
+  "ore",
+  "wood",
+  "leaves",
+  "glass",
+  "metal",
+  "crystal",
+  "magic",
+] as const;
+export type BlockFamily = (typeof BLOCK_FAMILIES)[number];
+
+/** The grounds a footstep sounds on (5.1). */
+export const GROUND_FAMILIES = ["grass", "dirt", "sand", "stone", "wood", "snow", "water"] as const;
+export type GroundFamily = (typeof GROUND_FAMILIES)[number];
+
+/** What a block at rest does now and then. */
+export const BLOCK_AMBIENTS = [
+  "glint",
+  "shimmer",
+  "ripple",
+  "drip",
+  "leaf",
+  "petal",
+  "sparkle",
+  "moss",
+  "smoke",
+  "bubble",
+] as const;
+export type BlockAmbient = (typeof BLOCK_AMBIENTS)[number];
+
+/** What a block is, read from its tags, its tool and its name, so a new block needs nothing here. */
+interface BlockLike {
+  id: string;
+  tool: string;
+  shape: string;
+  tags?: readonly string[];
+}
+
+const has = (block: BlockLike, ...tags: string[]): boolean =>
+  tags.some((tag) => block.tags?.includes(tag) === true);
+const named = (block: BlockLike, ...words: string[]): boolean =>
+  words.some((word) => block.id.includes(word));
+
+/** The family a block breaks as, or none (water). */
+export function blockFamily(block: BlockLike): BlockFamily | null {
+  if (block.shape === "liquid") return null;
+  if (
+    has(block, "leaves", "resource_leaves", "fruit_leaves") ||
+    named(block, "hedge", "bramble", "leaf_pad")
+  )
+    return "leaves";
+  if (named(block, "geode", "ice", "crystal")) return "crystal";
+  if (has(block, "glass") || named(block, "glass")) return "glass";
+  if (has(block, "metal") || named(block, "plating", "scrap")) return "metal";
+  if (has(block, "ore")) return "ore";
+  if (
+    has(block, "living") ||
+    named(block, "petals_", "knot_", "distillery_", "reach_moss", "glow_moss")
+  )
+    return "magic";
+  if (has(block, "sand") || named(block, "sand")) return "sand";
+  if (has(block, "wood") || named(block, "deck", "hull", "wood", "comb", "drawer", "shelf"))
+    return "wood";
+  if (
+    has(block, "soil", "farmland", "grass") ||
+    named(block, "turf", "soil", "_earth", "meadow", "glade")
+  )
+    return "earth";
+  if (block.tool === "shovel") return "earth";
+  if (block.tool === "axe") return "wood";
+  return "stone";
+}
+
+/** The ground a footstep on this block's top sounds like. */
+export function groundFamily(block: BlockLike): GroundFamily {
+  if (block.shape === "liquid") return "water";
+  if (named(block, "frost", "ice", "rime", "snow")) return "snow";
+  if (has(block, "grass") || named(block, "turf", "meadow", "glade", "moss", "hedge"))
+    return "grass";
+  const family = blockFamily(block);
+  if (family === "earth") return "dirt";
+  if (family === "sand") return "sand";
+  if (family === "leaves") return "grass";
+  if (family === "wood") return "wood";
+  return "stone";
+}
+
+/** What a block does now and then while nothing touches it, or nothing. */
+export function blockAmbient(block: BlockLike): BlockAmbient | null {
+  if (block.shape === "liquid") return "ripple";
+  if (named(block, "glow_moss", "reach_moss")) return "moss";
+  if (named(block, "cherry")) return "petal";
+  if (has(block, "leaves", "resource_leaves", "fruit_leaves")) return "leaf";
+  const family = blockFamily(block);
+  if (family === "crystal") return "shimmer";
+  if (family === "ore") return "glint";
+  if (family === "magic") return "sparkle";
+  return null;
+}
+
 /** A status's loop, played on whoever holds it (row 1). */
 const status = (name: string): EffectDef => ({
   id: `effect.status_${name}`,
@@ -203,6 +307,39 @@ export const EFFECTS: readonly EffectDef[] = [
     "dazzled",
     "updraft",
   ].map(status),
+  // Blocks (row 3): a break burst per material family and a place puff.
+  ...BLOCK_FAMILIES.map((family): EffectDef => ({
+    id: `effect.break_${family}`,
+    sprite: `fx.block.break_${family}`,
+    kind: "once",
+    layer: "front",
+    on: [`break:${family}`],
+  })),
+  { id: "effect.place", sprite: "fx.block.place", kind: "once", layer: "back", on: ["place:*"] },
+  // A footstep per ground family.
+  ...GROUND_FAMILIES.map((ground): EffectDef => ({
+    id: `effect.step_${ground}`,
+    sprite: `fx.step.${ground}`,
+    kind: "once",
+    layer: "back",
+    on: [`step:${ground}`],
+  })),
+  // Blocks at rest, now and then.
+  ...BLOCK_AMBIENTS.map((ambient): EffectDef => ({
+    id: `effect.ambient_${ambient}`,
+    sprite: `fx.ambient.${ambient}`,
+    kind: "once",
+    layer: "front",
+    on: [`ambient:${ambient}`],
+  })),
+  // Weather on blocks (call 46, D-335): drawing only.
+  ...["splash", "settle", "frost", "puddle", "flake"].map((what): EffectDef => ({
+    id: `effect.weather_${what}`,
+    sprite: `fx.weather.${what}`,
+    kind: what === "frost" || what === "puddle" || what === "flake" ? "loop" : "once",
+    layer: what === "flake" ? "front" : "back",
+    on: [`weather:${what}`],
+  })),
 ];
 
 /** The element a status gives an attack's look. */

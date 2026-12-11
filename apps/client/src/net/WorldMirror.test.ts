@@ -136,7 +136,7 @@ describe("world mirror", () => {
     expect(view.spawn).toEqual({ x: 2.5, y: 4.5, h: 18 });
   });
 
-  test("a block delta changes blocks and says which cells", () => {
+  test("a block delta changes blocks and says which cells, and what each held", () => {
     const mirror = homeMirror();
     const changes: MirrorChange[] = [];
     mirror.onChange((change) => changes.push(change));
@@ -158,6 +158,10 @@ describe("world mirror", () => {
         cells: [
           { x: 2, y: 4, z: 8 },
           { x: 6, y: 4, z: 8 },
+        ],
+        swaps: [
+          { was: "block.grass", now: null },
+          { was: null, now: "block.dirt" },
         ],
       },
     ]);
