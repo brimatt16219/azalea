@@ -1,3 +1,4 @@
+import { refreshHeartcraft } from "./heartcraft";
 import { settleCodex } from "./codex";
 import { settleDistricts } from "./districts";
 import { settleGhosts } from "./blueprints";
@@ -247,6 +248,7 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     refreshLogistics(draft);
     refreshFluids(draft);
     refreshSignals(draft);
+    refreshHeartcraft(draft);
     landStranded(draft);
     return settled(draft);
   }

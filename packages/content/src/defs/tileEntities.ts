@@ -4,6 +4,7 @@ import { workshopTileEntities } from "./workshops";
 import { museumTileEntities } from "./museum";
 import { artisanTileEntities } from "./artisan";
 import { beeEntities } from "./bees";
+import { heartcraftEntities } from "./heartcraft";
 import { resourceEntities, resourceItems } from "./resourceCrops";
 import { geneticsEntities, geneticsItems } from "./genetics";
 import { magicGearTileEntities } from "./magicGear";
@@ -612,6 +613,7 @@ export const tileEntities = [
   ...sailingTileEntities,
   ...islandCropEntities,
   ...geneticsEntities,
+  ...heartcraftEntities,
   ...resourceEntities,
   ...beeEntities,
   ...artisanTileEntities,

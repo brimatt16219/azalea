@@ -1,3 +1,4 @@
+import { heartcraftItems, heartcraftRecipes } from "./defs/heartcraft";
 import { artisanItems, artisanRecipes } from "./defs/artisan";
 import { decorItems, decorRecipes } from "./defs/decor";
 import { beeItems, beeRecipes } from "./defs/bees";
@@ -536,7 +537,13 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   test("there are two fluids, and they are measured in charges of a bucket", () => {
     // The molten metals of v0.3 are the Foundry's, and brine is the chemical bath's (v0.6).
     const plain = fluids.filter((fluid) => !("molten" in fluid));
-    expect(plain.map((fluid) => fluid.id)).toEqual(["fluid.water", "fluid.magma", "fluid.brine"]);
+    // Sap is Heartcraft's (v0.9, 5.2).
+    expect(plain.map((fluid) => fluid.id)).toEqual([
+      "fluid.water",
+      "fluid.magma",
+      "fluid.brine",
+      "fluid.sap",
+    ]);
     expect(balance.fluids.bucketMb).toBe(4 * balance.fluids.chargeMb);
     expect(recipe("recipe.clay")?.fluidIn).toEqual({ fluid: "fluid.water", mb: 250 });
     expect(recipe("recipe.magma")?.fluidOut).toEqual({ fluid: "fluid.magma", mb: 250 });
@@ -627,7 +634,11 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
   });
 
   test("a wooden bucket holds water, a clay one holds magma too", () => {
-    expect(item("item.wood_bucket")?.fills).toEqual({ "fluid.water": "item.wood_bucket_water" });
+    // Both carry sap too (v0.9, D-350).
+    expect(item("item.wood_bucket")?.fills).toEqual({
+      "fluid.water": "item.wood_bucket_water",
+      "fluid.sap": "item.wood_bucket_sap",
+    });
     expect(item("item.clay_bucket")?.fills).toMatchObject({
       "fluid.water": "item.clay_bucket_water",
       "fluid.magma": "item.clay_bucket_magma",
@@ -692,6 +703,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         ...artisanRecipes,
         ...decorItems,
         ...decorRecipes,
+        // Heartcraft waits for the third Blooming (v0.9, 5.2).
+        ...heartcraftItems,
+        ...heartcraftRecipes,
       ].map((one) => one.id),
     );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });
@@ -713,6 +727,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         id.startsWith("item.thaumium_") ||
         // A cauldron brews over a fire (v0.7, 5.4).
         r?.station === "station.cauldron" ||
+        // A Font's crafts above its first tier need its rings, after the third Blooming (v0.9, 5.2).
+        r?.station === "station.font" ||
         // And its press and pieces are made of iron, after the Foundry.
         // Armor is made after the third Blooming (v0.7, D-259), and gems
         // come from the iron and skysilver meshes (D-260).

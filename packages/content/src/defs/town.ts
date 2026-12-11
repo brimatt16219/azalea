@@ -639,6 +639,7 @@ export const services = [
   // Hollis reads a stack of seeds for free and keeps a crop's line with a charm (v0.8, 5.14).
   service("hollis", "read_stack", 0, 0, 5),
   service("hollis", "keep_seed", 3, 40, 2),
+  service("rowan", "read_font", 3, 0, 3),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

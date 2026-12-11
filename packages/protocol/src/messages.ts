@@ -191,6 +191,9 @@ export const RejectReasonSchema = z.enum([
   "no_socket",
   // v0.8 Collections
   "museum_has",
+  // v0.9 Heartcraft
+  "no_vitality",
+  "min_hearts",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -396,6 +399,8 @@ const plainInstances = [
   }),
   // v0.7 (5.7, 5.8): armor or an accessory with enchants.
   z.strictObject({ gear: GearSchema }),
+  // v0.9 (5.2): a Vitality orb, bound to the character who made it.
+  z.strictObject({ orb: id }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -492,6 +497,18 @@ export const MasterySchema = z.strictObject({
 });
 
 export type Mastery = z.infer<typeof MasterySchema>;
+
+/**
+ * A character's Vitality (v0.9, 5.2): the Wellspring and its cap (0 with no
+ * orb poured yet), and the hearts given that are still growing back.
+ */
+export const VitalitySchema = z.strictObject({
+  stored: z.number().int().min(0),
+  cap: z.number().int().min(0),
+  heartsGiven: z.number().int().min(0),
+});
+
+export type Vitality = z.infer<typeof VitalitySchema>;
 
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
@@ -1244,6 +1261,13 @@ export const PublicTileEntitySchema = z.strictObject({
       .optional(),
     /** A museum display's thing (v0.8, 5.10). */
     display: z.strictObject({ item: ItemIdSchema }).optional(),
+    /** A Vitality Font (v0.9, 5.2): the Vitality in its tank and its tier. */
+    font: z
+      .strictObject({
+        vt: z.number().int().min(0),
+        tier: z.number().int().min(1).max(5),
+      })
+      .optional(),
     /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */
     jar: z
       .strictObject({
@@ -1808,6 +1832,8 @@ export const clientMessages = {
     ...CellSchema.shape,
     kind: z.enum(WORKSHOP_KINDS).nullable(),
   }),
+  /** Gives a heart at the Font in this cell, with the Thorn Charm in hand (v0.9, 5.2). */
+  thorn: z.strictObject({ seq, ...CellSchema.shape }),
   /** Names a recipe mastered at three stars; an empty name clears it (v0.8, 5.6). */
   signature: z.strictObject({
     seq,
@@ -1965,6 +1991,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   eddy: "action",
   petAdopt: "action",
   signature: "action",
+  thorn: "action",
   jobGive: "action",
   banner: "action",
   workshopSign: "action",
@@ -2281,7 +2308,7 @@ export const serverMessages = {
       .strictObject({
         kits: z
           .array(z.strictObject({ id: z.string().min(1).max(32), label: z.string().max(64) }))
-          .max(48),
+          .max(64),
       })
       .nullable(),
     character: z.strictObject({
@@ -2676,6 +2703,8 @@ export const serverMessages = {
   research: ResearchSchema,
   /** Our cooking mastery, to us alone, when a star comes or a name changes (v0.8, 5.6). */
   mastery: MasterySchema,
+  /** Our Vitality, to us alone, when it changes (v0.9, 5.2). */
+  vitality: VitalitySchema,
   /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
   districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */

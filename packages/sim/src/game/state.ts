@@ -872,7 +872,11 @@ export type EventKind =
   | "ward"
   /** Crop sticks look at their ripe neighbors (v0.8, 6.1). */
   | "sticks"
-  | "hive";
+  | "hive"
+  /** A sap tap drips or a Hearth Totem gives, each game hour (v0.9, 5.2). */
+  | "vitality"
+  /** A Font's orb pours into its binder's Wellspring, each second (5.2). */
+  | "font";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1072,6 +1076,14 @@ export interface Player {
   readonly codex?: readonly string[];
   /** v0.8: a signature name per mastered recipe (5.6), saved. Absent is none. */
   readonly signatures?: Readonly<Record<string, string>>;
+  /**
+   * v0.9: the Wellspring (5.2), saved: its Vitality and the tier of the best
+   * orb that has poured into it, which sets its cap. Absent is empty.
+   */
+  readonly vitality?: { readonly stored: number; readonly orb: number };
+  /** v0.9: hearts given at a Font still growing back, and the tick the next comes back (5.2). */
+  readonly heartsGiven?: number;
+  readonly heartBackAt?: number;
   /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
   readonly research?: ResearchState;
 }
@@ -1576,6 +1588,8 @@ export type GameAction =
       readonly profileId: string;
       readonly kind: string | null;
     } & Cell)
+  /** Gives a heart at a Font, with the Thorn Charm in hand (v0.9, 5.2). */
+  | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
   /** Names a recipe mastered at three stars, or clears its name (v0.8, 5.6). */
   | {
       readonly type: "signature";
@@ -2100,7 +2114,11 @@ export type GameReject =
   | "wrong"
   /** An item that already holds three enchants (v0.7, 6.7). */
   | "enchant_full"
-  | "no_socket";
+  | "no_socket"
+  /** A Font holds too little Vitality for the craft (v0.9, 7.4). */
+  | "no_vitality"
+  /** A heart would leave its giver below two hearts (v0.9, 7.4). */
+  | "min_hearts";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2738,6 +2756,8 @@ export type GameEvent =
       /** Museum sets this donation made whole. */
       readonly sets: readonly string[];
     }
+  /** A character's Vitality changed: the Wellspring or a heart given (v0.9, 5.2). */
+  | { readonly type: "vitality"; readonly profileId: string }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */

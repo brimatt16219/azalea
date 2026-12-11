@@ -262,6 +262,26 @@ export const chainSteps = [
     // The last step ends on the Tender's seed packet, the last seeds the Ark carried.
     { hearts: 4, objectives: [counted("bred", 20)], items: { "item.tenders_seed_packet": 1 } },
   ]),
+  // Rowan's chapter is the Heartwood Tree (v0.9, 5.7): what the island gives back.
+  ...chain("rowan", [
+    {
+      hearts: 0,
+      objectives: [counted("vitality_given", 2000)],
+      items: { "item.heart_rune_blank": 4 },
+    },
+    { hearts: 2, objectives: [counted("font_tier", 2)], items: { "item.satchel_common": 2 } },
+    {
+      hearts: 3,
+      objectives: [counted("vitality_given", 10000)],
+      items: { "item.satchel_fine": 1 },
+    },
+    // The last step ends on the Tender's letter, left in the Heartwood Tree's roots.
+    {
+      hearts: 4,
+      objectives: [counted("font_tier", 3)],
+      items: { "item.tender_heart_letter": 1 },
+    },
+  ]),
   // Brie's chapter is the cellar (v0.8, 5.14): good things made slowly.
   ...chain("brie", [
     { hearts: 0, objectives: [counted("artisan_goods", 15)], items: { "item.hoop": 4 } },

@@ -90,6 +90,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   restore_relic: "ask",
   read_stack: "ask",
   keep_seed: "field",
+  // Rowan reads a Font picked in the world (v0.9, 5.7).
+  read_font: "field",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

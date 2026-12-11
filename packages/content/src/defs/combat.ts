@@ -321,6 +321,15 @@ const signatureWeapons = [
     villager: "villager.hollis",
     attacks: [{ pattern: "shot", power: 1 }],
   }),
+  // Rowan, the heartwright (v0.9, 5.7): a heartwood staff that mends friends and warms the air round them.
+  weapon("heartwood_staff", {
+    class: "staff",
+    villager: "villager.rowan",
+    attacks: [
+      { pattern: "heal", power: 0.8, cooldownSec: 6, radius: 3 },
+      { pattern: "aura", power: 0.5, radius: 2, cooldownSec: 2 },
+    ],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",

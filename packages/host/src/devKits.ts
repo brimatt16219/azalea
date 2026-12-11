@@ -786,6 +786,26 @@ export const DEV_KITS: readonly DevKit[] = [
     items: [{ item: "item.land_seed", count: 4 }],
   },
   {
+    id: "heartcraft",
+    label: "Canopy: a Vitality Font and its rings",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // What a Font needs up to its third tier, the Thorn Charm and sap (v0.9, 5.2).
+    quests: [],
+    items: [
+      { item: "item.vitality_font", count: 1 },
+      { item: "item.thorn_charm", count: 1 },
+      { item: "item.heart_rune_blank", count: 12 },
+      { item: "item.heart_rune_capacity", count: 2 },
+      { item: "item.heart_rune_speed", count: 2 },
+      { item: "item.sapwood_pillar", count: 8 },
+      { item: "item.wood_bucket_sap", count: 2 },
+      { item: "item.sap_tap", count: 2 },
+      { item: "item.hearth_totem", count: 1 },
+      { item: "item.glass", count: 4 },
+      { item: "item.cobblestone", count: 32 },
+    ],
+  },
+  {
     id: "night",
     label: "Night (20:00)",
     // A bed to sleep through it and torches to light it (acceptance test 88).

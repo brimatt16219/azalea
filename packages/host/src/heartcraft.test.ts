@@ -1,0 +1,81 @@
+import { balance } from "@azalea/content";
+import { World, stacks } from "@azalea/sim/testing";
+import { describe, expect, test } from "vitest";
+import { Rig } from "./testing/rig";
+
+/**
+ * Heartcraft through real messages (docs/30-milestone-v0.9-spec.md, 5.2 and
+ * 8): acceptance 378, taps and the totem fill through banked time. The rules
+ * are tested in packages/sim.
+ */
+const HOUR = balance.time.ticksPerHour;
+const v = balance.vitality;
+const GROUND = { block: "block.grass", from: [0, 0, 8], to: [12, 8, 8] } as const;
+const LOG = { block: "block.heartwood_log", from: [2, 2, 9], to: [2, 2, 10] } as const;
+const TAP = { x: 3, y: 2, z: 9 };
+const FONT = { x: 8, y: 4, z: 9 };
+const TOTEM = { x: 9, y: 4, z: 9 };
+
+function island() {
+  const world = World.of(
+    [GROUND, LOG],
+    [
+      { def: "te.sap_tap", at: [TAP.x, TAP.y, TAP.z] },
+      { def: "te.vitality_font", at: [FONT.x, FONT.y, FONT.z] },
+      { def: "te.hearth_totem", at: [TOTEM.x, TOTEM.y, TOTEM.z] },
+    ],
+  );
+  // Two happy cluckers near the totem.
+  const animal = (id: string, x: number) => ({
+    id,
+    def: "animal.clucker",
+    zoneId: "home",
+    barn: { x: 10, y: 6, z: 9 },
+    pos: { x, y: 6.5, h: 18 },
+    affection: 100,
+    fedDay: 0,
+    pettedDay: 0,
+    madeDay: 0,
+    ready: null,
+    moveAt: 1e9,
+    out: null,
+  });
+  return {
+    ...world.state,
+    animals: { c1: animal("c1", 9.5), c2: animal("c2", 10.5) },
+  };
+}
+
+describe("taps and the totem (5.2, acceptance 378)", () => {
+  test("they fill hour by hour, and through banked time while the world is empty", async () => {
+    const rig = await Rig.ofGame(island(), { a: { at: [5.5, 5.5] } });
+    const a = await rig.join("a");
+    rig.run(HOUR);
+    const sap = () => rig.entity(TAP.x, TAP.y, TAP.z)?.state.tank?.mb ?? 0;
+    const vt = () => rig.entity(FONT.x, FONT.y, FONT.z)?.state.font?.vt ?? 0;
+    const hours = () => Math.floor(rig.host.tick / HOUR);
+    expect(sap()).toBe(v.tap * hours());
+    expect(vt()).toBe(2 * v.totem * hours());
+
+    a.leave();
+    await rig.host.settled();
+    rig.wait(balance.bankedTime.baseCapSec);
+    await rig.join("a");
+    // An hour or more passed while nobody was here, and every one of them counted.
+    expect(hours()).toBeGreaterThan(1);
+    expect(sap()).toBe(Math.min(v.tapMax, v.tap * hours()));
+    expect(vt()).toBe(2 * v.totem * hours());
+  });
+
+  test("a heart given with the thorn message tells its giver, and the Font syncs its Vitality", async () => {
+    const rig = await Rig.ofGame(island(), {
+      a: { at: [FONT.x - 1.5, FONT.y + 0.5], items: stacks("item.thorn_charm") },
+    });
+    const a = await rig.join("a");
+    expect(a.got("vitality").at(-1)).toEqual({ stored: 0, cap: 0, heartsGiven: 0 });
+    expect(a.send("thorn", FONT)).toBeUndefined();
+    rig.run(1);
+    expect(a.got("vitality").at(-1)).toEqual({ stored: 0, cap: 0, heartsGiven: 1 });
+    expect(rig.entity(FONT.x, FONT.y, FONT.z)?.state.font?.vt).toBe(v.heart);
+  });
+});

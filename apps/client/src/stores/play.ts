@@ -1080,6 +1080,16 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
         return;
       }
+      if (def.kind === "read_font") {
+        const [tier, lacks] = items;
+        addToast({
+          key: lacks === "0" ? "ui.toast.read_font_top" : "ui.toast.read_font",
+          vars: { tier: tier ?? "1", lacks: lacks ?? "0" },
+          item: null,
+          count: 0,
+        });
+        return;
+      }
       if (def.kind === "read_bee") {
         const [species, speed, life, flower] = items;
         addToast({

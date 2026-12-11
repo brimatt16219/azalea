@@ -1,3 +1,4 @@
+import { readFont } from "./heartcraft";
 import { setFirstLine } from "./workshops";
 import { activeAllele, beeTraits } from "@azalea/content";
 import { beeOf, calmHive, readBee } from "./bees";
@@ -235,6 +236,8 @@ function runService(
       return readStack(draft, player, tell);
     case "keep_seed":
       return keepSeed(draft, player, zone, use);
+    case "read_font":
+      return readFont(draft, zone, use.cell, tell);
     case "read_bee": {
       // Clover reads the bee in hand and tells its active genes (v0.8, 5.14).
       const bee = beeOf(player.inventory[player.selected]);

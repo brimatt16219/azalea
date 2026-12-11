@@ -229,7 +229,7 @@ A tile entity may keep:
 | Source | Gives | Notes |
 |---|---|---|
 | Thorn Charm | 1 heart for 200 VT into a Font within 4 tiles | Never below 2 hearts; the heart grows back, one a game minute (call 48); never in a zone that fights |
-| Sap tap | 20 VT a game hour into its own tank, up to 400 | On the Heartwood Tree, up to 4 taps; a bucket carries sap to the Font, or a pipe does |
+| Sap tap | 20 VT a game hour into its own tank, up to 1,000 (a bucket, D-350) | Beside the Heartwood Tree, up to 4 taps; a bucket carries sap to the Font |
 | Hearth Totem | 1 VT a game hour per barn animal within 8 tiles, times its affection over 100, and 2 for each pet resting by it | Into the Font it stands beside |
 
 The **sacrifice rune** adds 10 percent to hearts given, the **gratitude rune** 10 percent to the totem.
@@ -244,7 +244,7 @@ The **sacrifice rune** adds 10 percent to hearts given, the **gratitude rune** 1
 | 4 | 8 more on the 7 x 7 ring, and the pillars capped with heartglass | 150,000 | Enchanted tablets, the master orb |
 | 5 | 4 more at the 9 x 9 corners, and the pillars capped with star lanterns | 400,000 | Radiant tablets, the radiant orb (the capstone) |
 
-**Runes:**
+**Runes** (heart runes, `item.heart_rune_<kind>`, apart from Florabinding's runes, D-350):
 - **speed:** crafts 20 percent faster;
 - **capacity:** the tank holds 20 percent more;
 - **efficiency:** crafts ask 10 percent less;
@@ -252,7 +252,7 @@ The **sacrifice rune** adds 10 percent to hearts given, the **gratitude rune** 1
 - **gratitude:** see above;
 - **charging:** banks 10 VT a second while idle, up to 1,000 a rune, spent at the next craft;
 - **orb:** the orb in the Font holds 5 percent more;
-- **flow:** pipes move 20 VT a second more.
+- **flow:** the orb in the Font pours 20 VT a second more (D-350).
 
 Unmarked runes count toward the tier only.
 
@@ -631,7 +631,7 @@ Nine Canopy capstones stand at the end of v0.9, so the second bud opens (call 41
 ### 5.13 Balance values (`balance.ts`, new)
 
 - `time`: ticksPerHour 1100, hoursPerDay 22, nightStartHour 18, nightEndHour 4;
-- `vitality`: heart 200, heartBack 60 s, minHearts 2, tap 20, tapMax 400, taps 4, totem 1, pourRate 100;
+- `vitality`: heart 200, heartBack 60 s, minHearts 2, tap 20, tapMax 1000, taps 4, totem 1, pourRate 100;
 - `font`: tanks [10k, 25k, 60k, 150k, 400k], runes;
 - `orbs`: [5k, 25k, 150k, 1M, 5M];
 - `charms`: pouch 4, per charm;

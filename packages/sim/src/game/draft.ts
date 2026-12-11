@@ -95,6 +95,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   // Crop sticks breed through banked time like the crops beside them (v0.8, 6.1).
   "sticks",
   "hive",
+  // Taps and the totem fill through banked time (v0.9, test 378).
+  "vitality",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

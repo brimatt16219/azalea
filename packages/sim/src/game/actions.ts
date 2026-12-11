@@ -1,3 +1,13 @@
+import {
+  bindOrbs,
+  drawFont,
+  fontAt,
+  fontCraft,
+  heartcraftPlaced,
+  pourSap,
+  thorn,
+  wakeFont,
+} from "./heartcraft";
 import { catchBug } from "./bugs";
 import { museumDonate, museumTake } from "./museum";
 import { setWorkshopSign } from "./workshops";
@@ -452,6 +462,7 @@ export function place(
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   if (def.tags.includes(STICKS_TAG)) startSticks(draft, zone, a);
+  heartcraftPlaced(draft, zone, a);
   settleAround(draft, zone, a);
   remember(draft, player.profileId, zone, a, stack.item, null);
   draft.count("placed", stack.item);
@@ -817,6 +828,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return dig(draft, player, zone, cell);
     case "pour":
       if (drain) return drainPour(draft, player, zone, cell);
+      // Sap poured into a Vitality Font (v0.9, 5.2).
+      if (fontAt(zone, cell)) return pourSap(draft, player, zone, cell);
       return pour(draft, player, zone, cell);
     case "work": {
       // An engine cart is wound by hand (5.4).
@@ -1024,8 +1037,10 @@ export function deliverCraft(
           : stack,
       )
     : made;
-  draft.give(profileId, stacks);
-  for (const stack of stacks) draft.count("crafted", stack.item, stack.count);
+  // An orb is bound to whoever made it (v0.9, 5.2).
+  const bound = recipe.font ? bindOrbs(stacks, profileId) : stacks;
+  draft.give(profileId, bound);
+  for (const stack of bound) draft.count("crafted", stack.item, stack.count);
   addXp(
     draft,
     profileId,
@@ -1099,6 +1114,12 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   const pool =
     nectar > 0 && a.station && isCell(a.station) ? nectarSource(draft, zone, a.station) : undefined;
   if (nectar > 0 && (!pool || nectarHeld(draft, zone, pool) + 1e-9 < nectar)) return "no_nectar";
+  // A cost in Vitality comes from the Font, which must stand at the recipe's tier (v0.9, 5.2).
+  const font =
+    recipe.font && a.station && isCell(a.station)
+      ? fontCraft(draft, zone, a.station, recipe.font, a.count)
+      : undefined;
+  if (typeof font === "string") return font;
   let inventory: Slots = player.inventory;
   const back: ItemStack[] = [];
   for (const input of recipe.inputs) {
@@ -1133,6 +1154,7 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
   const mutation = petalMutation(draft, recipe, player.inventory, inventory);
   let spent = setInventory(draft, player, inventory);
   if (pool) drawNectar(draft, zone, pool, nectar);
+  if (font && a.station && isCell(a.station)) drawFont(draft, zone, a.station, font.cost);
   if (price > 0) {
     payPels(draft, spent, price);
     spent = draft.player(player.profileId) ?? spent;
@@ -1147,7 +1169,9 @@ function craft(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"craft
     deliverCraft(draft, player.profileId, recipe, a.count, undefined, mutation);
     return undefined;
   }
-  const endsAtTick = draft.tick + ticks((recipe.timeSec * a.count) / workSpeedOf(draft, player));
+  const fontSpeed = font ? font.speed : 1;
+  const endsAtTick =
+    draft.tick + ticks((recipe.timeSec * a.count) / (workSpeedOf(draft, player) * fontSpeed));
   draft.setPlayer({
     ...spent,
     activity: {
@@ -1414,6 +1438,8 @@ function moveItem(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"mo
     if (generator && player.open && a.from.c === "container" && a.to.c === "inv") {
       tookFromGenerator(draft, zone, player.profileId, player.open, moved);
     }
+    // An orb set in a Font starts pouring (v0.9, 5.2).
+    wakeFont(draft, zone, chest);
   }
   return undefined;
 }
@@ -1696,6 +1722,8 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return undefined;
     case "petAdopt":
       return adoptPet(draft, player, action.slot, action.pet);
+    case "thorn":
+      return thorn(draft, player, zone, action);
     case "signature":
       return setSignature(draft, player, action.recipe, action.name);
     case "jobGive":

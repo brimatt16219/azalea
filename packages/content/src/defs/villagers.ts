@@ -45,6 +45,8 @@ interface Person {
   jobs?: VillagerDef["jobs"];
   /** Lines of their 4 heart scene, and where it walks to before the last one. */
   scene: { lines: number; walk: "work" | "plaza" | "home" | "friend" };
+  /** Rescued from a dungeon (D-152): outside the villager cap (D-319). */
+  rescued?: true;
 }
 
 /** Each villager's signature weapon (5.11, D-099), defined in `defs/combat.ts`. */
@@ -80,6 +82,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   brie: "rolling_pin",
   archivist: "lantern_of_pages",
   hollis: "seedkeepers_sling",
+  rowan: "heartwood_staff",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -92,6 +95,7 @@ function villager<const Name extends string>(name: Name, person: Person) {
     name: `villager.${name}.name`,
     role: `villager.${name}.role`,
     arrival: person.arrival,
+    ...(person.rescued ? { rescued: true as const } : {}),
     look: person.look,
     lines,
     station: `station.villager.${name}`,
@@ -518,6 +522,7 @@ export const villagers = [
   villager("fennick", {
     look: { hair: "cap", outfit: "dig" },
     arrival: [{ flag: "freed.villager.fennick" }],
+    rescued: true,
     buys: { refs: [{ tag: "relic" }, { tag: "ore" }], perDay: 20 },
     birthday: ["summer", 6],
     loved: [item("relic_clock_hand"), item("old_gear"), item("pear_cooler")],
@@ -543,6 +548,7 @@ export const villagers = [
   villager("tansy", {
     look: { hair: "bun", outfit: "glass" },
     arrival: [{ flag: "freed.villager.tansy" }],
+    rescued: true,
     buys: { refs: [{ tag: "glass" }, { tag: "keepsake" }], perDay: 30 },
     birthday: ["winter", 7],
     loved: [item("frost_crystal"), item("glass_keepsake"), item("cherry_tart")],
@@ -619,6 +625,7 @@ export const villagers = [
     jobs: ["machine"],
     look: { hair: "braid", outfit: "nell" },
     arrival: [{ flag: "freed.villager.nell" }],
+    rescued: true,
     buys: { refs: [{ tag: "ingot" }, item("copper_gear"), item("tenders_brass")], perDay: 20 },
     birthday: ["spring", 9],
     loved: [item("tenders_brass"), item("copper_gear"), item("cherry_tart")],
@@ -695,6 +702,7 @@ export const villagers = [
     jobs: ["machine"],
     look: { hair: "tail", outfit: "wick" },
     arrival: [{ flag: "freed.villager.wick" }],
+    rescued: true,
     buys: { refs: [tag("relic"), item("tenders_ink")], perDay: 20 },
     birthday: ["winter", 3],
     loved: [item("candle"), item("tenders_ink"), item("flower_tea")],
@@ -776,6 +784,7 @@ export const villagers = [
     jobs: ["field"],
     look: { hair: "braid", outfit: "hollis" },
     arrival: [{ flag: "freed.villager.hollis" }],
+    rescued: true,
     buys: { refs: [tag("crop"), item("honey")], perDay: 30 },
     birthday: ["autumn", 4],
     loved: [item("royal_jelly"), item("honey_carrot"), item("tea_leaf")],
@@ -796,8 +805,8 @@ export const villagers = [
     ],
     scene: { lines: 5, walk: "work" },
   }),
-  // Brie the artisan arrives once 10 artisan goods have been made (5.14).
-  // The Wandering Archivist, keeper of lore, arrives once the museum's first wing opens (5.14).
+  // v0.9 stage B (5.7): Rowan the heartwright arrives once a Font stands and
+  // 1,000 Vitality has been given at it.
   villager("archivist", {
     jobs: ["machine"],
     look: { hair: "bob", outfit: "archivist" },
@@ -846,6 +855,32 @@ export const villagers = [
     ],
     scene: { lines: 5, walk: "work" },
   }),
+  villager("rowan", {
+    jobs: ["field"],
+    look: { hair: "tuft", outfit: "rowan" },
+    arrival: [{ flag: "bloom.3" }, { count: "vitality_given", atLeast: 1000 }],
+    buys: { refs: [tag("heart_rune"), tag("tablet"), item("heartwood_log")], perDay: 20 },
+    birthday: ["summer", 12],
+    loved: [item("heartwood_log"), item("honey"), item("pumpkin_pie")],
+    liked: [tag("heart_rune"), tag("flower"), item("cherry")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.pumpkin_pie"],
+    friends: ["villager.fern", "villager.thatch"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 21, at: "work" },
+      { from: 21, to: 28, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("heartwood_log")], count: [4, 8] },
+      { kind: "bring", refs: [tag("flower")], count: [3, 6] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // Brie the artisan arrives once 10 artisan goods have been made (5.14).
+  // The Wandering Archivist, keeper of lore, arrives once the museum's first wing opens (5.14).
 ] as const;
 
 /**

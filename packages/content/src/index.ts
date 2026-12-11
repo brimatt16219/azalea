@@ -15,6 +15,7 @@ export * from "./lectern";
 export * from "./bees";
 export * from "./collections";
 export { DISPLAYS } from "./defs/museum";
+export { ORBS, RUNE_KINDS, TABLETS, orbItem, orbTier, type RuneKind } from "./defs/heartcraft";
 export {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,

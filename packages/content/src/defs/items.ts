@@ -5,6 +5,7 @@ import { museumItems } from "./museum";
 import { bugItems } from "./bugs";
 import { artisanItems } from "./artisan";
 import { beeItems } from "./bees";
+import { heartcraftItems } from "./heartcraft";
 import { resourceItems } from "./resourceCrops";
 import { geneticsItems } from "./genetics";
 import { magicGearItems } from "./magicGear";
@@ -125,7 +126,7 @@ export const items = priced([
     ...basic("item.wood_bucket", ["tool"]),
     maxStack: 1,
     use: { kind: "fill", becomes: "item.wood_bucket_water" },
-    fills: { "fluid.water": "item.wood_bucket_water" },
+    fills: { "fluid.water": "item.wood_bucket_water", "fluid.sap": "item.wood_bucket_sap" },
   }),
   defineItem({
     ...basic("item.wood_bucket_water", ["tool", "bucket_water"]),
@@ -211,6 +212,7 @@ export const items = priced([
       "fluid.molten_iron": "item.clay_bucket_molten_iron",
       "fluid.molten_skysilver": "item.clay_bucket_molten_skysilver",
       "fluid.brine": "item.clay_bucket_brine",
+      "fluid.sap": "item.clay_bucket_sap",
     },
   }),
   defineItem({
@@ -401,6 +403,7 @@ export const items = priced([
   ...geneticsItems,
   ...resourceItems,
   ...beeItems,
+  ...heartcraftItems,
   ...artisanItems,
   ...districtItems,
   ...workshopItems,
