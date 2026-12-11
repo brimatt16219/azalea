@@ -50,6 +50,7 @@ describe("router", () => {
     ["", "title"],
     ["/dev/sprites", "sprites"],
     ["/dev/sprites/", "sprites"],
+    ["/dev/fight", "fight"],
     ["/nowhere", "title"],
   ])("%s shows the %s screen", (path, screen) => {
     expect(parseRoute(path).screen).toBe(screen);
@@ -57,6 +58,7 @@ describe("router", () => {
 
   test("routes map back to their paths", () => {
     expect(pathOf({ screen: "sprites" })).toBe("/dev/sprites");
+    expect(pathOf({ screen: "fight" })).toBe("/dev/fight");
     expect(pathOf({ screen: "title" })).toBe("/");
   });
 

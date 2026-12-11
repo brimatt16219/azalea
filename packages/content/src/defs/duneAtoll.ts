@@ -101,7 +101,7 @@ export const duneCreatures = [
     drops: drop("item.sunstone", 1),
     champion: { gives: [{ item: "item.dune_fang", count: 1 }] },
     xp: COMBAT(13),
-    sprite: "creature.shellbug@sandclaw",
+    sprite: "creature.old_sandclaw",
     tags: ["dune", "champion"],
   }),
   defineCreature({
@@ -120,7 +120,7 @@ export const duneCreatures = [
     drops: drop("item.cactus_spine", 1),
     champion: { gives: [{ item: "item.desert_veil", count: 1 }] },
     xp: COMBAT(14),
-    sprite: "creature.thistle_imp@captain",
+    sprite: "creature.cactus_captain",
     tags: ["dune", "champion"],
   }),
   // The Observatory's mini-boss: an old prickle of the sands, who keeps the lens.
@@ -168,7 +168,7 @@ export const duneCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.sun_lens", count: 1 }], stays: false },
     xp: COMBAT(36),
-    sprite: "creature.old_prickle@scarab",
+    sprite: "creature.sun_scarab",
     tags: ["dune", "mini_boss"],
   }),
   // The Keeper of the Atoll (5.6, D-183): she dives under the sand and comes up

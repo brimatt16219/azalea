@@ -135,7 +135,7 @@ export const eddyCreatures = [
     // It blows itself out in a puff of tokens.
     soothed: { gives: [{ item: TOKEN, count: 5 }], stays: false },
     xp: COMBAT(15),
-    sprite: "creature.old_prickle@gust",
+    sprite: "creature.gustling",
     tags: ["eddy", "mini_boss"],
   }),
 ] as const;

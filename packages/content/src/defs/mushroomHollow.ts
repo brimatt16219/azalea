@@ -73,7 +73,7 @@ export const hollowCreatures = [
     drops: drop("item.spore_dust", 1),
     champion: { gives: [{ item: "item.spore_shiv", count: 1 }] },
     xp: COMBAT(12),
-    sprite: "creature.pollen_puff@champ",
+    sprite: "creature.big_puff",
     tags: ["hollow", "champion"],
   }),
   defineCreature({
@@ -99,7 +99,7 @@ export const hollowCreatures = [
     drops: drop("item.spore_silk", 1),
     champion: { gives: [{ item: "item.spore_mask", count: 1 }] },
     xp: COMBAT(14),
-    sprite: "creature.shellbug@gill",
+    sprite: "creature.old_gillback",
     tags: ["hollow", "champion"],
   }),
   // The Rootweb's mini-boss: an old weaver of spore silk, who keeps the puffer.
@@ -156,7 +156,7 @@ export const hollowCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.spore_puffer", count: 1 }], stays: false },
     xp: COMBAT(34),
-    sprite: "creature.old_prickle@weaver",
+    sprite: "creature.mycel_weaver",
     tags: ["hollow", "mini_boss"],
   }),
   // The Keeper of the Hollow (5.6, D-182): she hides in one of her five caps while the others puff.

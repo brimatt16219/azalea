@@ -22,42 +22,42 @@ const PLANK = "item.heartwood_planks";
 /** The goods, their sprites (ramp swaps), sell prices and what eating one does. */
 const GOODS = {
   wine: {
-    sprite: "item.poison_flask@wine",
+    sprite: "item.wine",
     price: a.prices.wine,
     food: { group: "fruit", flavors: { sweet: 1, fresh: 1 }, heal: 6, drink: true },
   },
   juice: {
-    sprite: "item.dish.glass@juice",
+    sprite: "item.juice",
     price: a.prices.juice,
     food: { group: "veg", flavors: { fresh: 2 }, heal: 12 },
   },
   mead: {
-    sprite: "item.poison_flask@mead",
+    sprite: "item.mead",
     price: a.prices.mead,
     food: { group: "sweet", flavors: { sweet: 2 }, heal: 8, drink: true },
   },
   jam: {
-    sprite: "item.honey@jam",
+    sprite: "item.jam",
     price: a.prices.jam,
     food: { group: "sweet", flavors: { sweet: 3 }, heal: 12 },
   },
   pickles: {
-    sprite: "item.honey@pickles",
+    sprite: "item.pickles",
     price: a.prices.pickles,
     food: { group: "veg", flavors: { fresh: 2, savory: 1 }, heal: 10 },
   },
   cheese: {
-    sprite: "item.butter@cheese",
+    sprite: "item.cheese",
     price: a.prices.cheese,
     food: { group: "dairy", flavors: { savory: 2 }, heal: 16 },
   },
   oil: {
-    sprite: "item.honey@oil",
+    sprite: "item.oil",
     price: a.prices.oil,
     food: { group: "grain", flavors: { savory: 1 }, heal: 2 },
   },
   smoked_fish: {
-    sprite: "item.fish@smoked",
+    sprite: "item.smoked_fish",
     price: a.prices.smoked_fish,
     food: { group: "protein", flavors: { savory: 3 }, heal: 20 },
   },
@@ -81,17 +81,17 @@ const goods = (Object.keys(GOODS) as Good[]).map((id) => {
 
 /** The machines: their station, slots, the drawing they are a look of, and Torque for the mill. */
 const MACHINES = {
-  keg: { sprite: "te.rain_barrel.empty@keg", working: undefined, torque: false },
-  preserves_jar: { sprite: "te.crucible.empty@jar", working: undefined, torque: false },
+  keg: { sprite: "te.keg", working: undefined, torque: false },
+  preserves_jar: { sprite: "te.preserves_jar", working: undefined, torque: false },
   cheese_press: {
-    sprite: "te.press.idle@cheese",
-    working: "te.press.working@cheese",
+    sprite: "te.cheese_press.idle",
+    working: "te.cheese_press.working",
     torque: false,
   },
-  oil_press: { sprite: "te.press.idle@oil", working: "te.press.working@oil", torque: false },
-  smoker: { sprite: "te.kiln.idle@smoker", working: "te.kiln.working@smoker", torque: false },
-  mill: { sprite: "te.crusher.idle@mill", working: "te.crusher.working@mill", torque: true },
-  aging_cask: { sprite: "te.rain_barrel.empty@cask", working: undefined, torque: false },
+  oil_press: { sprite: "te.oil_press.idle", working: "te.oil_press.working", torque: false },
+  smoker: { sprite: "te.smoker.idle", working: "te.smoker.working", torque: false },
+  mill: { sprite: "te.mill.idle", working: "te.mill.working", torque: true },
+  aging_cask: { sprite: "te.aging_cask", working: undefined, torque: false },
 } as const;
 type Machine = keyof typeof MACHINES;
 
@@ -149,7 +149,7 @@ export const artisanItems = [
     id: "item.tender_recipe_card",
     name: "item.tender_recipe_card.name",
     description: "item.tender_recipe_card.desc",
-    sprite: "item.chart@recipecard",
+    sprite: "item.tender_recipe_card",
     maxStack: 1,
     tags: tagged("keepsake"),
     sellPrice: balance.economy.prices.keepsake,
@@ -169,7 +169,7 @@ export const artisanItems = [
     id: "item.hoop",
     name: "item.hoop.name",
     description: "item.hoop.desc",
-    sprite: "item.ingot@hoop",
+    sprite: "item.hoop",
     maxStack: 64,
     tags: tagged("artisan"),
   }),

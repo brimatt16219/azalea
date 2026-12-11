@@ -193,7 +193,7 @@ export const silentCreatures = [
     drops: drop("item.tenders_brass", 1),
     champion: { gives: [{ item: "item.foremans_wrench", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.thistle_imp@foreman",
+    sprite: "creature.foreman",
     tags: ["machine", "champion"],
   }),
   defineCreature({
@@ -228,7 +228,7 @@ export const silentCreatures = [
     drops: drop("item.spark_dust", 1),
     champion: { gives: [{ item: "item.static_shawl", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.firefly@mother",
+    sprite: "creature.static_mother",
     tags: ["spark", "champion"],
   }),
   defineCreature({
@@ -246,7 +246,7 @@ export const silentCreatures = [
     drops: drop("item.copper_nugget", 1),
     champion: { gives: [{ item: "item.heap_plating", count: 24 }] },
     xp: COMBAT(15),
-    sprite: "creature.shellbug@heap",
+    sprite: "creature.scrap_heap",
     tags: ["machine", "champion"],
   }),
   // The Furnace Deep's mini-boss (5.8): a serpent of conveyor plates, who keeps the Charge Glove.
@@ -295,7 +295,7 @@ export const silentCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.charge_glove", count: 1 }], stays: false },
     xp: COMBAT(40),
-    sprite: "creature.old_prickle@wyrm",
+    sprite: "creature.belt_wyrm",
     tags: ["machine", "mini_boss"],
   }),
   // The Keeper of the works (5.8, D-224): no hit lands while fewer than two of
@@ -401,7 +401,7 @@ export const silentCreatures = [
       stays: true,
     },
     xp: COMBAT(120),
-    sprite: "creature.ruin_sentinel@overseer",
+    sprite: "creature.overseer",
     tags: ["machine", "keeper"],
   }),
 ] as const;

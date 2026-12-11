@@ -109,7 +109,7 @@ export const frostCreatures = [
     drops: drop("item.frost_crystal", 1),
     champion: { gives: [{ item: "item.frost_brand", count: 1 }] },
     xp: COMBAT(14),
-    sprite: "creature.woolie@elder",
+    sprite: "creature.elder_stag",
     tags: ["frost", "champion"],
   }),
   defineCreature({
@@ -143,7 +143,7 @@ export const frostCreatures = [
     drops: drop("item.frost_crystal", 1),
     champion: { gives: [{ item: "item.frost_bow", count: 1 }] },
     xp: COMBAT(13),
-    sprite: "creature.puffbun@queen",
+    sprite: "creature.puff_queen",
     tags: ["frost", "champion"],
   }),
   // The Halls' mini-boss: the Icewright, who keeps the snowball sling.
@@ -200,7 +200,7 @@ export const frostCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.snowball_sling", count: 1 }], stays: false },
     xp: COMBAT(36),
-    sprite: "creature.old_prickle@frost",
+    sprite: "creature.icewright",
     tags: ["frost", "mini_boss"],
   }),
   // The Keeper of Frost Spire (5.6, D-187): he charges in a line across his

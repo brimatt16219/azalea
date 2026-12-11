@@ -52,6 +52,7 @@ export function App() {
   if (route.screen === "sprites") return <SpriteGallery />;
   // So is the renderer check: a filled island with nobody behind it.
   if (route.screen === "terrain") return <TerrainCheck />;
+  if (route.screen === "fight") return <TerrainCheck busy />;
 
   // Offline worlds need no account and no network (call 47).
   if (route.screen === "local") return <LocalWorldsScreen />;

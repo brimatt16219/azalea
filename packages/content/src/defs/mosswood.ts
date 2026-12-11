@@ -160,7 +160,7 @@ export const mosswoodCreatures = [
     // It hands the lantern back with a sheepish look and slinks off to the surface.
     soothed: { gives: [{ item: "item.ember_lantern", count: 1 }], stays: false },
     xp: COMBAT(30),
-    sprite: "creature.old_prickle@thief",
+    sprite: "creature.pantry_thief",
     tags: ["mosswood", "mini_boss"],
   }),
   // The Keeper of the Hearth Keystone Seed (D-107): the household's old tortoise.

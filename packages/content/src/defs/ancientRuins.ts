@@ -123,7 +123,7 @@ export const ruinsCreatures = [
     drops: drop("item.old_gear", 1),
     champion: { gives: [{ item: "item.ruin_greatsword", count: 1 }] },
     xp: COMBAT(14),
-    sprite: "creature.shellbug@sentry",
+    sprite: "creature.great_sentry",
     tags: ["ruins", "champion"],
   }),
   defineCreature({
@@ -148,7 +148,7 @@ export const ruinsCreatures = [
     drops: drop("item.old_oak", 1),
     champion: { gives: [{ item: "item.ruin_seal", count: 1 }] },
     xp: COMBAT(13),
-    sprite: "creature.thistle_imp@matron",
+    sprite: "creature.ivy_matron",
     tags: ["ruins", "champion"],
   }),
   // The Vault's mini-boss: the Archivist, who keeps the clockwork sling.
@@ -189,7 +189,7 @@ export const ruinsCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.clockwork_sling", count: 1 }], stays: false },
     xp: COMBAT(36),
-    sprite: "creature.old_prickle@archive",
+    sprite: "creature.archivist",
     tags: ["ruins", "mini_boss"],
   }),
   // The Keeper of the Ruins (5.6, D-184): its beam sweeps a line of the floor,

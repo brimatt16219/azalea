@@ -11,13 +11,16 @@ export type Route =
   | { screen: "localWorld"; worldId: string }
   | { screen: "join"; code: string }
   | { screen: "sprites" }
-  | { screen: "terrain" };
+  | { screen: "terrain" }
+  /** The terrain with a fight that never ends, for the draw-call check (v0.9 test 371). */
+  | { screen: "fight" };
 
 /** Maps a URL path to a screen. Unknown paths go to the title screen, never to an error page. */
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/dev/sprites") return { screen: "sprites" };
   if (path === "/dev/terrain") return { screen: "terrain" };
+  if (path === "/dev/fight") return { screen: "fight" };
   if (path === "/worlds") return { screen: "worlds" };
   if (path === "/name") return { screen: "name" };
   if (path === "/local") return { screen: "local" };
@@ -51,6 +54,8 @@ export function pathOf(route: Route): string {
       return "/dev/sprites";
     case "terrain":
       return "/dev/terrain";
+    case "fight":
+      return "/dev/fight";
   }
 }
 

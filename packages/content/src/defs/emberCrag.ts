@@ -115,7 +115,7 @@ export const emberCreatures = [
     drops: drop("item.ember_coal", 1),
     champion: { gives: [{ item: "item.cinder_blade", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.pup@hound",
+    sprite: "creature.cinder_hound",
     tags: ["ember", "champion"],
   }),
   defineCreature({
@@ -149,7 +149,7 @@ export const emberCreatures = [
     drops: drop("item.ember_coal", 1),
     champion: { gives: [{ item: "item.ember_flask", count: 1 }] },
     xp: COMBAT(15),
-    sprite: "creature.shellbug@matriarch",
+    sprite: "creature.slag_matriarch",
     tags: ["ember", "champion"],
   }),
   // The Deep's mini-boss: the Ashback, an old hedgehog of ash who keeps the cinder torch.
@@ -206,7 +206,7 @@ export const emberCreatures = [
     drops: { rolls: [] },
     soothed: { gives: [{ item: "item.cinder_torch", count: 1 }], stays: false },
     xp: COMBAT(38),
-    sprite: "creature.old_prickle@ash",
+    sprite: "creature.ashback",
     tags: ["ember", "mini_boss"],
   }),
   // The Keeper of Ember Crag (5.6, D-193): rings of fire burst from the vents
