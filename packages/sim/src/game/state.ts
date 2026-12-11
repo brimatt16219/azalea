@@ -1113,6 +1113,22 @@ export interface Player {
   readonly ward?: { readonly hp: number; readonly hitAt: number };
   /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
   readonly research?: ResearchState;
+  /** v0.9: constellations traced, the one attuned to, star XP and perks (5.3). Saved. Absent is none. */
+  readonly stars?: StarsState;
+  /** v0.9: the tick of the last hit taken, for the Shield's keystone (5.3). Never saved. */
+  readonly guardAt?: number;
+}
+
+/** A character's stargazing (v0.9, 5.3, D-355). */
+export interface StarsState {
+  /** Constellations traced, each once, in the order found. */
+  readonly traced: readonly string[];
+  /** The bright constellation attuned to. */
+  readonly attuned?: string;
+  /** Star XP while attuned: a tenth of all XP earned. */
+  readonly xp: number;
+  /** Perks of the web taken, the keystone among them. */
+  readonly perks: readonly string[];
 }
 
 /** A character's research (v0.7, 5.6, 6.5). */
@@ -1619,6 +1635,23 @@ export type GameAction =
   | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
   /** A Master Stone begins its rite or ends it (v0.9, 5.2). */
   | ({ readonly type: "rite"; readonly profileId: string; readonly start: boolean } & Cell)
+  /**
+   * A constellation traced: the pairs of its stars joined, with the Looking
+   * Glass carried, or at an observatory's telescope at the cell (v0.9, 5.3).
+   */
+  | {
+      readonly type: "trace";
+      readonly profileId: string;
+      readonly constellation: string;
+      readonly pairs: readonly (readonly [number, number])[];
+      readonly x?: number | undefined;
+      readonly y?: number | undefined;
+      readonly z?: number | undefined;
+    }
+  /** Attuned at an attunement altar to a bright constellation traced (v0.9, 5.3). */
+  | ({ readonly type: "attune"; readonly profileId: string; readonly constellation: string } & Cell)
+  /** A perk of the web taken (v0.9, 5.3). */
+  | { readonly type: "perk"; readonly profileId: string; readonly perk: string }
   /** A charm into the pouch or out, on or off, or used, at a cell for some (v0.9, 5.2). */
   | {
       readonly type: "charm";
@@ -2159,7 +2192,13 @@ export type GameReject =
   /** A Font holds too little Vitality for the craft (v0.9, 7.4). */
   | "no_vitality"
   /** A heart would leave its giver below two hearts (v0.9, 7.4). */
-  | "min_hearts";
+  | "min_hearts"
+  /** Tracing or attuning by day (v0.9, 7.4). */
+  | "not_night"
+  /** A constellation that is not up tonight, or one the glass cannot see (v0.9, 7.4). */
+  | "not_up"
+  /** A trace with a wrong line, or one missing (v0.9, 7.4). */
+  | "wrong_trace";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2800,6 +2839,8 @@ export type GameEvent =
   /** A character's Vitality changed: the Wellspring or a heart given (v0.9, 5.2). */
   | { readonly type: "vitality"; readonly profileId: string }
   | { readonly type: "charms"; readonly profileId: string }
+  /** A character's stargazing changed (v0.9, 5.3): sent to them alone. */
+  | { readonly type: "stars"; readonly profileId: string }
   | { readonly type: "rites" }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }

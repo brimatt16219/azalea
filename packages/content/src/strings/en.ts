@@ -9795,6 +9795,33 @@ export const en = {
   "rite.fair_weather.name": "Rite of Fair Weather",
   "rite.open_sky.name": "Rite of the Open Sky",
   "refuse.riteIncomplete": "The stones round it don't make a rite yet.",
+  "refuse.notNight": "The stars come out at six in the evening.",
+  "refuse.notUp": "That one isn't in tonight's sky, or not for this glass.",
+  "refuse.wrongTrace": "Those lines don't make its shape. Take one back and try again.",
+  "block.starstone.name": "Starstone",
+  "item.starstone.name": "Starstone",
+  "item.starstone.desc":
+    "Cobblestone set with a chip of rock crystal. It hums a little under the night sky.",
+  "item.looking_glass.name": "Looking Glass",
+  "item.looking_glass.desc":
+    "A little brass telescope. Carried by night, it lets you trace the bright constellations.",
+  "item.rock_crystal.name": "Rock crystal",
+  "item.rock_crystal.desc": "A clear crystal sieved from gravel. Starlight likes it.",
+  "item.shifting_star.name": "Shifting star",
+  "item.shifting_star.desc":
+    "A star that won't sit still. At the attunement altar it lets you attune anew, every point given back.",
+  "item.attunement_altar.name": "Attunement altar",
+  "item.attunement_altar.desc":
+    "Set it on a 3 by 3 of starstone with a lens pillar at each far corner. By night, attune here to a bright constellation you traced.",
+  "te.attunement_altar.name": "Attunement altar",
+  "item.lens_pillar.name": "Lens pillar",
+  "item.lens_pillar.desc":
+    "A starstone pillar holding a lens to the sky. The attunement altar wants four.",
+  "te.lens_pillar.name": "Lens pillar",
+  "item.brass_telescope.name": "Brass telescope",
+  "item.brass_telescope.desc":
+    "Set it on a 5 by 5 of starstone for an observatory, which sees the dim constellations and, in a star shower, the faint.",
+  "te.brass_telescope.name": "Brass telescope",
   "item.thorn_charm.name": "Thorn Charm",
   "item.thorn_charm.desc": "Hold it near a Font to give a heart. The heart grows back in a minute.",
   "item.vitality_font.name": "Vitality Font",

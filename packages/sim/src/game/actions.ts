@@ -1,5 +1,6 @@
 import { livingEarn } from "./living";
 import { riteAction } from "./rites";
+import { attune as attuneStars, takePerk, trace } from "./stars";
 import { bridgeStep, charmAction } from "./charms";
 import {
   bindOrbs,
@@ -455,13 +456,15 @@ export function place(
   const restored = restoreMachine(owned, stack.inst);
   // A seed planted keeps its genome on the crop (v0.8, 5.1).
   const genome = genomeOf(stack);
-  const entity =
+  const seeded =
     genome && restored.state.growable
       ? {
           ...restored,
           state: { ...restored.state, growable: { ...restored.state.growable, genome } },
         }
       : restored;
+  // The Plough's keystone (v0.9, 5.3): a crop starts one stage in, never ripe at once.
+  const entity = aheadOneStage(draft, player, def, seeded);
   zone.putEntity(entity);
   startGrowth(draft, zone, entity);
   if (def.tags.includes(STICKS_TAG)) startSticks(draft, zone, a);
@@ -1565,6 +1568,23 @@ function equip(draft: Draft, player: Player, from: EquipSlot, to: EquipSlot): Ou
 }
 
 /** Applies one player intent to the draft. Returns why it was refused, if it was. */
+/** A crop planted by a character with the Plough's keystone starts one stage in (v0.9, 5.3). */
+function aheadOneStage(
+  draft: Draft,
+  player: Player,
+  def: ReturnType<Draft["lookups"]["tileEntityDef"]>,
+  entity: TileEntity,
+): TileEntity {
+  const growable = entity.state.growable;
+  const component = componentOf(def, "growable");
+  const species = component ? draft.lookups.species(component.species) : undefined;
+  if (!growable || species?.kind !== "crop" || species.stages <= 2 || growable.stage > 1) {
+    return entity;
+  }
+  if (statOf(draft, player, ["plantStage"]).add < 1) return entity;
+  return { ...entity, state: { ...entity.state, growable: { ...growable, stage: 2 } } };
+}
+
 export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
   const player = draft.player(action.profileId);
   const zone = player ? draft.zone(player.zoneId) : undefined;
@@ -1738,6 +1758,27 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return thorn(draft, player, zone, action);
     case "charm":
       return charmAction(draft, player, action);
+    case "trace":
+      return trace(
+        draft,
+        player,
+        zone,
+        action.constellation,
+        action.pairs,
+        action.x !== undefined && action.y !== undefined && action.z !== undefined
+          ? { x: action.x, y: action.y, z: action.z }
+          : undefined,
+      );
+    case "attune":
+      return attuneStars(
+        draft,
+        player,
+        zone,
+        { x: action.x, y: action.y, z: action.z },
+        action.constellation,
+      );
+    case "perk":
+      return takePerk(draft, player, action.perk);
     case "rite":
       return riteAction(
         draft,

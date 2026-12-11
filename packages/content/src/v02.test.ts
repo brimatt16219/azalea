@@ -1,6 +1,7 @@
 import { heartcraftItems, heartcraftRecipes } from "./defs/heartcraft";
 import { charmItems, charmRecipes } from "./defs/charms";
 import { riteItems, riteRecipes } from "./defs/rites";
+import { stargazingItems, stargazingRecipes } from "./defs/stargazing";
 import { artisanItems, artisanRecipes } from "./defs/artisan";
 import { decorItems, decorRecipes } from "./defs/decor";
 import { beeItems, beeRecipes } from "./defs/bees";
@@ -714,6 +715,9 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         ...charmRecipes,
         ...riteItems,
         ...riteRecipes,
+        // So does Stargazing (v0.9, 5.3).
+        ...stargazingItems,
+        ...stargazingRecipes,
       ].map((one) => one.id),
     );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });

@@ -3,7 +3,7 @@ import type { Stars } from "../world/tileEntities";
 import { deliverCraft } from "./actions";
 import { ticks, type Draft } from "./draft";
 import { markerAt, maxSlackTicks } from "./fishing";
-import { reaches } from "./skills";
+import { reaches, statOf } from "./skills";
 import type { Cell, CraftGame, CraftPattern, GameReject, MinigameNews, Player } from "./state";
 
 /**
@@ -117,7 +117,11 @@ export function endCraftGame(draft: Draft, player: Player, skipped: boolean): vo
   if (!game) return;
   draft.setPlayer({ ...player, craftGame: null });
   const recipe = draft.lookups.recipe(game.recipe);
-  const quality = (skipped ? 1 : Math.max(1, game.good)) as Stars;
+  const made = skipped ? 1 : Math.max(1, game.good);
+  // The Anvil's keystone (v0.9, 5.3): a hammered craft a star more, now and then. Rolled
+  // only for a character with it, so no other roll moves.
+  const forged = game.kind === "hammer" ? statOf(draft, player, ["forgeStar"]).add : 0;
+  const quality = (forged > 0 && made < 3 && draft.rng.chance(forged) ? made + 1 : made) as Stars;
   if (recipe) deliverCraft(draft, player.profileId, recipe, game.count, quality);
   tell(draft, player.profileId, {
     state: "done",

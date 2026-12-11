@@ -117,6 +117,9 @@ const END: Record<ConnectionEnd, StringKey> = {
   no_vitality: "refuse.noVitality",
   min_hearts: "refuse.minHearts",
   rite_incomplete: "refuse.riteIncomplete",
+  not_night: "refuse.notNight",
+  not_up: "refuse.notUp",
+  wrong_trace: "refuse.wrongTrace",
   left: "error.generic",
   lost: "error.offline",
 };

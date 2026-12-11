@@ -147,6 +147,8 @@ export const balance = {
     salt: 0.08,
     /** A gem from gravel through an iron or a skysilver mesh (v0.7, 5.11), shared by the six. */
     gemIron: 0.005,
+    /** Rock crystal from gravel through an iron or a skysilver mesh, from the third Blooming (v0.9, 5.3). */
+    rockCrystal: 0.005,
     gemSkysilver: 0.01,
   },
   // v0.3 "Forge and Kitchen" stage A (docs/24-milestone-v0.3-spec.md, 5.11).
@@ -2072,6 +2074,16 @@ export const balance = {
     winterShower: 5,
     /** Of a bright constellation's 14 nights in its seasons, this many it is not up. */
     brightOffNights: 2,
+    /** Star XP is this share of every XP earned while attuned (5.3). */
+    xpShare: 0.1,
+    /** A level on the web every this much star XP, up to `maxLevel`: a point each. */
+    levelXp: 1000,
+    maxLevel: 13,
+    /** A web's ring of perks, and the perks taken before its keystone opens. */
+    webPerks: 12,
+    keystoneAfter: 6,
+    /** The Shield's keystone: a hit after this long with none ignores it. */
+    guardSec: 10,
   },
   fx: {
     max: 48,

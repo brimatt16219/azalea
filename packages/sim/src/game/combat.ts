@@ -1665,15 +1665,22 @@ function hitPlayer(
   const defense = statOf(draft, player, ["defense"]).add;
   const damage = attackDamage(draft, def, attack);
   const landed = damage > 0 ? Math.max(1, Math.round(damage - defense * rules.defenseMul)) : 0;
-  // The ward charm's shield takes what it can of the hit (v0.9, 5.2).
-  const warded = wardTakes(draft, player, landed);
+  // The Shield's keystone ignores the first hit after a quiet spell (v0.9, 5.3); the ward
+  // charm's shield takes what it can of the rest (5.2).
+  const firstHit =
+    landed > 0 &&
+    (player.guardAt === undefined ||
+      draft.tick >= player.guardAt + ticks(draft.balance.stars.guardSec)) &&
+    statOf(draft, player, ["firstGuard"]).add >= 1;
+  const warded = firstHit ? { amount: 0 } : wardTakes(draft, player, landed);
   const amount = warded.amount;
   let next: Player = {
+    guardAt: draft.tick,
     // Living armor learns a tough hide from hits taken (v0.9, 5.2).
     ...(amount > 0 ? learn(draft, player, "tough", 1) : player),
     health: Math.max(0, player.health - amount),
     combat: { ...player.combat, safeUntilTick: draft.tick + ticks(rules.iframesSec) },
-    ...(warded.ward ? { ward: warded.ward } : {}),
+    ...("ward" in warded && warded.ward ? { ward: warded.ward } : {}),
   };
   // The thorns charm pricks a close hitter back (v0.9, 5.2).
   if (CLOSE_ATTACKS.has(attack.kind)) thornsBack(draft, zone, creature, player, landed);

@@ -596,6 +596,10 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
       if (item.use?.kind === "fill") add(haveItems, item.use.becomes);
       // The ember charm sparks an ember mote into a machine (v0.9, 5.2).
       if (item.charm?.use === "ember") add(haveItems, "item.ember_mote");
+      // A faint constellation traced at an observatory gives a shifting star (v0.9, 5.3).
+      if (id === "item.brass_telescope" && haveItems.has("item.starstone")) {
+        add(haveItems, "item.shifting_star");
+      }
       if (item.charges) add(haveItems, item.charges.emptyItem);
       if (item.holds) add(fluids, item.holds);
       for (const [fluid, filled] of Object.entries(item.fills ?? {})) {

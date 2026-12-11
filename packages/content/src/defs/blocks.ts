@@ -1,4 +1,5 @@
 import { heartcraftBlocks } from "./heartcraft";
+import { stargazingBlocks } from "./stargazing";
 import { charmBlocks } from "./charms";
 import { riteBlocks } from "./rites";
 import { defineBlock } from "../define";
@@ -494,6 +495,7 @@ export const blocks = [
   ...reachBlocks,
   ...arkBlocks,
   ...heartcraftBlocks,
+  ...stargazingBlocks,
   ...charmBlocks,
   ...riteBlocks,
   // v0.3 stage B, Fields in Season.

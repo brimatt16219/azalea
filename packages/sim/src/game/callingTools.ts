@@ -3,7 +3,7 @@ import { facedBlockId } from "../world/grid";
 import type { Draft, ZoneDraft } from "./draft";
 import { addStack, takeFromSlot } from "./inventory";
 import { masonPlaced } from "./callings";
-import { reaches, reachOf } from "./skills";
+import { factorOf, reaches, reachOf } from "./skills";
 import { buildRefused } from "./sky";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -41,7 +41,11 @@ export function holding(draft: Draft, player: Player, tool: Tool): boolean {
  */
 export function trowelReaches(draft: Draft, player: Player, cells: readonly Cell[]): boolean {
   const first = cells[0];
-  if (!first || cells.length > draft.balance.callings.trowelCells) return false;
+  // The Loom's keystone lays strokes half again as long (v0.9, 5.3).
+  const most = Math.floor(
+    draft.balance.callings.trowelCells * factorOf(draft, player, "strokeCells"),
+  );
+  if (!first || cells.length > most) return false;
   if (!carries(draft, player, "trowel")) return false;
   const reach = reachOf(draft, player, true);
   const dx = first.x + 0.5 - player.body.x;

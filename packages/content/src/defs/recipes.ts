@@ -6,6 +6,7 @@ import { bugRecipes } from "./bugs";
 import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { heartcraftRecipes } from "./heartcraft";
+import { stargazingRecipes } from "./stargazing";
 import { charmRecipes } from "./charms";
 import { riteRecipes } from "./rites";
 import { resourceRecipes } from "./resourceCrops";
@@ -484,6 +485,8 @@ export const recipes = [
     oreRoll("iron", 0.1),
     // Gems (v0.7, 5.11), one chance shared by the six.
     ...GEM_KEYS.map((gem) => roll(gem, balance.sieve.gemIron / GEM_KEYS.length)),
+    // Rock crystal (v0.9, 5.3), only once the third petal opens, so no earlier roll moves.
+    { ...roll("rock_crystal", balance.sieve.rockCrystal), requires: { flag: "bloom.3" } },
   ]),
   sieving("recipe.sieve_sand_iron", "item.sand", "item.iron_mesh", [
     roll("pebble", 0.3),
@@ -524,6 +527,7 @@ export const recipes = [
     oreRoll("tin", 0.14),
     oreRoll("iron", 0.12),
     ...GEM_KEYS.map((gem) => roll(gem, balance.sieve.gemSkysilver / GEM_KEYS.length)),
+    { ...roll("rock_crystal", balance.sieve.rockCrystal * 1.5), requires: { flag: "bloom.3" } },
   ]),
   sieving("recipe.sieve_sand_skysilver", "item.sand", "item.skysilver_mesh", [
     roll("pebble", 0.3),
@@ -1029,6 +1033,7 @@ export const recipes = [
   ...resourceRecipes,
   ...beeRecipes,
   ...heartcraftRecipes,
+  ...stargazingRecipes,
   ...charmRecipes,
   ...riteRecipes,
   ...artisanRecipes,
