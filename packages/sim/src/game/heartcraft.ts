@@ -32,7 +32,7 @@ export function fontAt(zone: ZoneDraft, cell: Cell): TileEntity | undefined {
   return entity && componentOf(zone.entityDef(entity), "font") ? entity : undefined;
 }
 
-function stateOf(entity: TileEntity): { vt: number; tier: number; lastCraft?: number } {
+function stateOf(entity: TileEntity): NonNullable<TileEntity["state"]["font"]> {
   return entity.state.font ?? { vt: 0, tier: 1 };
 }
 
@@ -107,8 +107,15 @@ function putFont(
 export function refreshFont(draft: Draft, zone: ZoneDraft, entity: TileEntity): void {
   const tier = fontTier(draft, zone, entity);
   const state = stateOf(entity);
-  if (entity.state.font && state.tier === tier) return;
-  putFont(zone, entity, { ...state, tier });
+  // Its tank and what its next tier lacks, kept for its screen (11.1).
+  const cap = fontCapacity(draft, zone, {
+    ...entity,
+    state: { ...entity.state, font: { ...state, tier } },
+  });
+  const lacks = fontLacks(draft, zone, entity);
+  if (entity.state.font && state.tier === tier && state.cap === cap && state.lacks === lacks)
+    return;
+  putFont(zone, entity, { ...state, tier, cap, lacks });
   const best = draft.counters["font_tier"] ?? 0;
   if (tier > best) draft.tally("font_tier", tier - best);
 }
@@ -187,7 +194,8 @@ function within(player: Player, cell: Cell, tiles: number): boolean {
  */
 export function thorn(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell): Outcome {
   const rules = draft.balance.vitality;
-  if (player.inventory[player.selected]?.item !== THORN_CHARM) return "missing";
+  // Carried, so it is given from the Font's screen on every device (11.1).
+  if (!player.inventory.some((stack) => stack?.item === THORN_CHARM)) return "missing";
   if (zone.fights) return "not_allowed";
   const entity = fontAt(zone, cell);
   if (!entity) return "wrong_target";

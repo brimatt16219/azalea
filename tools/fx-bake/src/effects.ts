@@ -191,6 +191,10 @@ const SET_PIECES: readonly (readonly [string, string, string, string, number])[]
   ["district_formed", "glow", "stars", "banner", 1],
   ["museum_set", "glow", "stars", "eye", 0],
   ["hive_mother_calm", "wood", "bees", "crown", 1],
+  // Heartcraft (v0.9, 10.4): warm rose.
+  ["font_tier", "petal", "runes", "none", 1],
+  ["vitality_give", "petal", "petals", "heart", 0],
+  ["rite_begin", "warm", "runes", "none", 1],
 ];
 
 const OURS: EffectSpec[] = [

@@ -27,7 +27,9 @@ export function pointsOf(stack: ItemStack | null | undefined) {
  */
 export function livingEarn(draft: Draft, profileId: string, trait: LivingTrait, amount = 1): void {
   const player = draft.player(profileId);
-  if (player) draft.setPlayer(learn(draft, player, trait, amount));
+  if (!player) return;
+  const learned = learn(draft, player, trait, amount);
+  if (learned !== player) draft.setPlayer(learned);
 }
 
 /** The same, on a player not yet set back: what they are after learning it. */

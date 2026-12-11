@@ -2,6 +2,8 @@ export interface PackInput {
   name: string;
   width: number;
   height: number;
+  /** The sprite a frame belongs to: a sprite's frames are kept on one page (packPages). */
+  sprite?: string;
 }
 export interface Placement extends PackInput {
   x: number;
@@ -81,6 +83,7 @@ export function packPages(
       throw new Error(`${input.name} is larger than one ${maxSize}x${maxSize} atlas page`);
     }
   }
+  const order = new Map(sorted.map((input, i) => [input.name, i]));
   const pages: PackedPage[] = [];
   let rest = sorted;
   while (rest.length > 0 || pages.length === 0) {
@@ -110,6 +113,22 @@ export function packPages(
       placements.push({ ...input, x: x + padding, y: y + padding });
       x += w;
       shelf = Math.max(shelf, h);
+    }
+    // The frames of one sprite stay on one page: any of a sprite that did not all fit go on
+    // with it to the next (the client reads a sprite's frames from one page).
+    const split = new Set(left.flatMap((input) => (input.sprite ? [input.sprite] : [])));
+    if (split.size > 0) {
+      for (let i = placements.length - 1; i >= 0; i--) {
+        const placed = placements[i];
+        if (placed?.sprite && split.has(placed.sprite)) {
+          placements.splice(i, 1);
+          const { x, y, ...input } = placed;
+          void x;
+          void y;
+          left.push(input);
+        }
+      }
+      left.sort((a, b) => (order.get(a.name) ?? 0) - (order.get(b.name) ?? 0));
     }
     // A page that fits in a smaller square is packed again at that size, as `pack` would.
     const name = pages.length === 0 ? group : `${group}-${pages.length + 1}`;

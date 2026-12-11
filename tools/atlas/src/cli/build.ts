@@ -43,7 +43,7 @@ if (!reportProblems("art:build", project.errors)) {
     const byName = new Map(images.map((i) => [i.name, i]));
     const pages = packPages(
       group,
-      images.map(({ name, image }) => ({ name, ...sizeOf(image) })),
+      images.map(({ name, sprite, image }) => ({ name, sprite, ...sizeOf(image) })),
     );
     for (const packed of pages) {
       pageNames.push(packed.name);

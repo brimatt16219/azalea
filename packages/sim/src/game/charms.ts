@@ -150,10 +150,11 @@ export function charmAction(draft: Draft, player: Player, action: CharmAction): 
       if ((player.vitality?.stored ?? 0) < cost) return "no_vitality";
       const zone = draft.zone(player.zoneId);
       if (!zone) return "not_allowed";
+      // With no cell named (used from the bag), the ground the character faces (11.1).
       const cell =
         action.x !== undefined && action.y !== undefined && action.z !== undefined
           ? { x: action.x, y: action.y, z: action.z }
-          : undefined;
+          : facedCell(player);
       const outcome =
         charm.use === "water"
           ? useWater(draft, player, zone, cell)
@@ -329,6 +330,8 @@ function useHome(draft: Draft, player: Player, zone: ZoneDraft): Outcome {
  */
 export function bridgeStep(draft: Draft, player: Player, input: MoveInput): void {
   if (input.dx === 0 && input.dy === 0) return;
+  // Only a modifier gives `bridge` (the bridge charm): with none held, nothing to read.
+  if (player.modifiers.length === 0) return;
   if (statOf(draft, player, ["bridge"]).add <= 0) return;
   const zone = draft.zone(player.zoneId);
   const body = player.body;
@@ -395,4 +398,16 @@ export function wardTakes(
   const left = rested ? most : (player.ward?.hp ?? most);
   const taken = Math.min(left, amount);
   return { amount: amount - taken, ward: { hp: left - taken, hitAt: draft.tick } };
+}
+
+/** The ground cell a character faces: one step the way they aim, under their feet's layer. */
+function facedCell(player: Player): Cell {
+  const { body, aim } = player;
+  const dx = Math.abs(aim.dx) >= Math.abs(aim.dy) ? Math.sign(aim.dx) : 0;
+  const dy = dx === 0 ? Math.sign(aim.dy) : 0;
+  return {
+    x: Math.floor(body.x) + dx,
+    y: Math.floor(body.y) + dy,
+    z: Math.floor(body.h / 2) - 1,
+  };
 }

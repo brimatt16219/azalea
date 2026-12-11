@@ -547,6 +547,8 @@ export const RitesSchema = z.strictObject({
     .max(64),
 });
 
+export type Rites = z.infer<typeof RitesSchema>;
+
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
   known: z.array(ResearchIdSchema).max(64),
@@ -1305,6 +1307,9 @@ export const PublicTileEntitySchema = z.strictObject({
       .strictObject({
         vt: z.number().int().min(0),
         tier: z.number().int().min(1).max(5),
+        /** Its tank, and the cells its next tier still lacks (11.1). */
+        cap: z.number().int().min(0).optional(),
+        lacks: z.number().int().min(0).optional(),
       })
       .optional(),
     /** An aspect jar (v0.7, 5.6): its aspect and how many phials. */

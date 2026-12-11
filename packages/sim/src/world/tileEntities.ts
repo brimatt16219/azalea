@@ -506,7 +506,14 @@ export interface TileEntityState {
    * as last read from its rings, and the tick of its last craft, from which
    * charging runes bank.
    */
-  readonly font?: { readonly vt: number; readonly tier: number; readonly lastCraft?: number };
+  readonly font?: {
+    readonly vt: number;
+    readonly tier: number;
+    readonly lastCraft?: number;
+    /** Its tank and the cells its next tier lacks, as last read, for its screen (v0.9, 11.1). */
+    readonly cap?: number;
+    readonly lacks?: number;
+  };
   /** An aspect jar (v0.7, 5.6, D-256): the aspect it keeps and how many phials. */
   readonly jar?: { readonly aspect: string; readonly count: number };
   /** A museum display's one thing (v0.8, 5.10): its item id, also in the world's museum list. */

@@ -13661,5 +13661,23 @@
         "wood_5": "glow_3"
       }
     }
+  },
+  "fx.font_tier": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.vitality_give": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.rite_begin": {
+    "anchor": [
+      26,
+      55
+    ]
   }
 }

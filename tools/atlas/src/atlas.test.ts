@@ -722,3 +722,24 @@ describe("packing onto pages (D-318)", () => {
     expect(() => packPages("fx", box(1, 300), 256)).toThrow();
   });
 });
+
+describe("a sprite's frames on one page", () => {
+  test("frames of a sprite that would split go on together to the next page", () => {
+    const inputs = Array.from({ length: 20 }, (_, i) => ({
+      name: `s${Math.floor(i / 4)}.${i % 4}`,
+      sprite: `s${Math.floor(i / 4)}`,
+      width: 60,
+      height: 60,
+    }));
+    const pages = packPages("fx", inputs, 256);
+    const pageOf = new Map<string, string>();
+    for (const page of pages) {
+      for (const one of page.placements) {
+        const before = pageOf.get(one.sprite ?? "");
+        expect(before === undefined || before === page.name).toBe(true);
+        pageOf.set(one.sprite ?? "", page.name);
+      }
+    }
+    expect(pages.flatMap((page) => page.placements)).toHaveLength(20);
+  });
+});

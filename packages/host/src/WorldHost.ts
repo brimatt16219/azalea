@@ -841,7 +841,14 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
       ...(entity.state.display ? { display: { item: entity.state.display.item as ItemId } } : {}),
       // A Vitality Font (v0.9, 5.2).
       ...(entity.state.font
-        ? { font: { vt: Math.floor(entity.state.font.vt), tier: entity.state.font.tier } }
+        ? {
+            font: {
+              vt: Math.floor(entity.state.font.vt),
+              tier: entity.state.font.tier,
+              ...(entity.state.font.cap !== undefined ? { cap: entity.state.font.cap } : {}),
+              ...(entity.state.font.lacks !== undefined ? { lacks: entity.state.font.lacks } : {}),
+            },
+          }
         : {}),
       // An aspect jar (v0.7, 5.6).
       ...(entity.state.jar && entity.state.jar.count > 0

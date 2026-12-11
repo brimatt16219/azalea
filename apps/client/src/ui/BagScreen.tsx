@@ -14,7 +14,7 @@ import { CodexTab } from "./CodexTab";
 import { CookbookTab } from "./CookbookTab";
 import { FightTab } from "./FightTab";
 import { CraftList, itemDescription } from "./CraftList";
-import { ItemSlot } from "./ItemSlot";
+import { ItemSlot, itemName } from "./ItemSlot";
 import { PetSection } from "./PetScreens";
 import { MeritTab } from "./MeritTab";
 import { stackLabel } from "./quality";
@@ -33,6 +33,7 @@ function useLabel(kind: string | undefined) {
   if (kind === "lantern") return "ui.prompt.lantern";
   if (kind === "treasure_map") return "ui.bag.readMap";
   if (kind === "note") return "ui.bag.readNote";
+  if (kind === "pouch") return "ui.bag.openPouch";
   return "ui.bag.open";
 }
 
@@ -58,6 +59,8 @@ export function BagScreen() {
   const accessories = usePlay((state) => state.accessories);
   const armor = usePlay((state) => state.armor);
   const socket = usePlay((state) => state.socket);
+  const charms = usePlay((state) => state.charms);
+  const charm = usePlay((state) => state.charm);
   const [tab, setTab] = useState<
     "things" | "fight" | "cookbook" | "catches" | "codex" | "skills" | "villagers" | "merit"
   >("things");
@@ -111,6 +114,7 @@ export function BagScreen() {
               "lantern",
               "treasure_map",
               "note",
+              "pouch",
             ].includes(lookups.item(pickedStack.item)?.use?.kind ?? "") && (
               <Button
                 onClick={() => {
@@ -130,6 +134,17 @@ export function BagScreen() {
                 }}
               >
                 {t(isSplash(pickedStack.item) ? "ui.bag.throw" : "ui.bag.drink")}
+              </Button>
+            )}
+            {/* A charm goes into the pouch's first free slot (v0.9, 11.1). */}
+            {lookups.item(pickedStack.item)?.charm !== undefined && charmRoom(charms) >= 0 && (
+              <Button
+                onClick={() => {
+                  charm("put", charmRoom(charms), picked);
+                  setPicked(null);
+                }}
+              >
+                {t("ui.bag.intoPouch")}
               </Button>
             )}
             {/* The Font key asks a circle from anywhere in the zone (D-254). */}
@@ -183,6 +198,8 @@ export function BagScreen() {
         onPut={() => card("backpack", true, firstCard(inventory, "backpack"))}
         onTake={(slot) => card("backpack", false, slot)}
       />
+
+      <CharmPouch />
 
       <h2 className="mt-4 text-lg font-bold">{t("ui.bag.recipes")}</h2>
       <CraftList station="hand" />
@@ -252,6 +269,57 @@ export function BagScreen() {
         things
       )}
     </Sheet>
+  );
+}
+
+/** The pouch's first free slot, or -1 when it is full or there is no pouch. */
+function charmRoom(charms: { slots: readonly unknown[] }): number {
+  return charms.slots.findIndex((stack) => stack === null);
+}
+
+/**
+ * The charm pouch (v0.9, 11.1): each slot with its charm, on or off (a used
+ * charm has Use instead), and a way back to the bag. A charm that is on
+ * drains the Wellspring; at an empty one every charm turns off.
+ */
+function CharmPouch() {
+  const charms = usePlay((state) => state.charms);
+  const charm = usePlay((state) => state.charm);
+  if (charms.slots.length === 0) return null;
+  return (
+    <section aria-label={t("ui.bag.pouch")} className="mt-4" data-testid="pouch">
+      <h2 className="text-lg font-bold">{t("ui.bag.pouch")}</h2>
+      <ul className="mt-1 flex flex-col gap-1">
+        {charms.slots.map((stack, slot) => {
+          const def = stack ? lookups.item(stack.item)?.charm : undefined;
+          const on = charms.on[slot] === true;
+          return (
+            <li key={slot} className="flex flex-wrap items-center gap-2">
+              <ItemSlot index={slot + 1} scale={2} stack={stack} />
+              {!stack || !def ? (
+                <span className="text-sm text-ink-2">{t("ui.bag.pouchEmpty")}</span>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 text-sm">{itemName(stack.item)}</span>
+                  {def.use !== undefined ? (
+                    <Button quiet onClick={() => charm("use", slot)}>
+                      {t("ui.bag.useCharm")}
+                    </Button>
+                  ) : (
+                    <Button quiet active={on} onClick={() => charm(on ? "off" : "on", slot)}>
+                      {t(on ? "ui.bag.charmOn" : "ui.bag.charmOff")}
+                    </Button>
+                  )}
+                  <Button quiet onClick={() => charm("take", slot)}>
+                    {t("ui.bag.takeOut")}
+                  </Button>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

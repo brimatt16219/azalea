@@ -11,6 +11,7 @@ import { itemName } from "./ItemSlot";
 import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 import { ToolBench } from "./ToolBench";
+import { FontPanel } from "./FontPanel";
 
 /** Stations that mend tools: the workbench, and the anvil from the Forge on (6.3). */
 const MENDS = new Set(["station.workbench", "station.anvil"]);
@@ -41,6 +42,7 @@ export function WorkbenchScreen() {
   return (
     <Sheet title={titleOf(station)} onClose={close} wallet={sellsFor(station)}>
       {station === "station.tool_bench" && <ToolBench />}
+      {station === "station.font" && panel?.kind === "workbench" && <FontPanel cell={panel.cell} />}
       {/* The anvil forges and mends (11.1). Reworking comes with the hammer minigame (stage D). */}
       {anvil && (
         <div role="group" className="mb-3 flex gap-2">

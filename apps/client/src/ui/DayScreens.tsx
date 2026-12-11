@@ -111,6 +111,30 @@ function VitalsLine() {
           return <Sprite key={i} id={`ui.mark.heart_${look}`} scale={big ? 2 : 1} />;
         })}
       </span>
+      <WellspringBar />
+    </div>
+  );
+}
+
+/**
+ * The Wellspring beside the hearts (v0.9, 11.1): shown once an orb has poured
+ * into it, filled by what it holds of its cap, in Heartcraft's warm rose.
+ */
+function WellspringBar() {
+  const vitality = usePlay((state) => state.vitality);
+  if (vitality.cap <= 0) return null;
+  const share = Math.round((Math.min(vitality.stored, vitality.cap) / vitality.cap) * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label={t("ui.hud.wellspring", { vt: vitality.stored, cap: vitality.cap })}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={share}
+      data-testid="wellspring"
+      className="h-2 w-12 bg-ink-1"
+    >
+      <div className="h-full bg-petal-3" style={{ width: `${share}%` }} />
     </div>
   );
 }

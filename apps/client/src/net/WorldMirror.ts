@@ -6,6 +6,9 @@ import type {
   Callings,
   Research,
   Mastery,
+  Vitality,
+  Charms,
+  Rites,
   DistrictView,
   AwaySummary,
   CaravanView,
@@ -182,6 +185,10 @@ export type MirrorChange =
   | { kind: "research" }
   /** Our cooking mastery changed: a star or a signature name (v0.8, 5.6). */
   | { kind: "mastery" }
+  /** Our Wellspring, our charm pouch or the island's rites changed (v0.9, 5.2). */
+  | { kind: "vitality" }
+  | { kind: "charms" }
+  | { kind: "rites" }
   /** Home's districts changed (v0.8, 5.8). */
   | { kind: "districts"; before: readonly DistrictView[] }
   /** An entry's puzzle came, perhaps with Quill's hint (v0.7, 6.5). */
@@ -379,6 +386,12 @@ export interface WorldMirror {
   readonly research: Research;
   /** Our cooking mastery (v0.8, 5.6): cooks per named recipe and signature names. */
   readonly mastery: Mastery;
+  /** Our Wellspring and the hearts we gave still growing back (v0.9, 5.2). */
+  readonly vitality: Vitality;
+  /** Our charm pouch (v0.9, 5.2): empty until a pouch is used. */
+  readonly charms: Charms;
+  /** The lasting rites standing in the world (v0.9, 5.2). */
+  readonly rites: Rites["list"];
   /** Home's districts (v0.8, 5.8). */
   readonly districts: readonly DistrictView[];
   /** The last puzzle the host made for us (v0.7, 6.5). */
@@ -490,6 +503,9 @@ export function createWorldMirror(): WorldMirror {
   let callings: Callings = { active: null, ranks: [] };
   let research: Research = { points: {}, known: [], scanned: [] };
   let mastery: Mastery = { cooks: {}, signatures: {} };
+  let vitality: Vitality = { stored: 0, cap: 0, heartsGiven: 0 };
+  let charms: Charms = { slots: [], on: [] };
+  let rites: Rites["list"] = [];
   let districts: readonly DistrictView[] = [];
   let researchPuzzle: ResearchPuzzle | null = null;
   let projects: Readonly<Record<string, ProjectState>> = {};
@@ -1022,6 +1038,18 @@ export function createWorldMirror(): WorldMirror {
         mastery = message.payload;
         emit({ kind: "mastery" });
         return;
+      case "vitality":
+        vitality = message.payload;
+        emit({ kind: "vitality" });
+        return;
+      case "charms":
+        charms = message.payload;
+        emit({ kind: "charms" });
+        return;
+      case "rites":
+        rites = message.payload.list;
+        emit({ kind: "rites" });
+        return;
       case "districts": {
         const before = districts;
         districts = message.payload.list;
@@ -1304,6 +1332,15 @@ export function createWorldMirror(): WorldMirror {
     },
     get mastery() {
       return mastery;
+    },
+    get vitality() {
+      return vitality;
+    },
+    get charms() {
+      return charms;
+    },
+    get rites() {
+      return rites;
     },
     get research() {
       return research;

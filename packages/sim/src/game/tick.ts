@@ -618,6 +618,8 @@ function drops(draft: Draft, zone: ZoneDraft): void {
   let changed = false;
   const next: Drop[] = [];
   const hungry = hungryLooks(draft);
+  // How far each player pulls, worked out once a step (the stats walk every source).
+  const pulls = new Map<string, number>();
 
   for (const original of zone.drops) {
     if (draft.tick >= original.despawnAtTick) {
@@ -640,17 +642,20 @@ function drops(draft: Draft, zone: ZoneDraft): void {
       if (player.body.fallMs > 0) continue;
       if (Math.abs(player.body.h - drop.h) > heightWindow) continue;
       const distance = Math.hypot(player.body.x - drop.x, player.body.y - drop.y);
-      // A magnet card in the backpack pulls from farther (v0.6, call 45).
-      const carded = backpackHas(draft, player, "magnet")
-        ? Math.max(rules.magnetRadius, draft.balance.cards.magnetTiles)
-        : rules.magnetRadius;
-      // A Hoarder quirk on worn gear pulls from farther too (v0.7, 5.11).
-      const radius = Math.max(
-        carded,
-        quirkMagnet(draft, player),
-        // The magnet charm (v0.9, 5.2).
-        statOf(draft, player, ["magnetTiles"]).add,
-      );
+      let radius = pulls.get(player.profileId);
+      if (radius === undefined) {
+        // A magnet card in the backpack pulls from farther (v0.6, call 45).
+        const carded = backpackHas(draft, player, "magnet")
+          ? Math.max(rules.magnetRadius, draft.balance.cards.magnetTiles)
+          : rules.magnetRadius;
+        // A Hoarder quirk on worn gear, and the magnet charm (v0.9, 5.2), pull from farther too.
+        radius = Math.max(
+          carded,
+          quirkMagnet(draft, player),
+          statOf(draft, player, ["magnetTiles"]).add,
+        );
+        pulls.set(player.profileId, radius);
+      }
       if (distance > radius || distance >= nearestDistance) continue;
       if (!hasRoomFor(player.inventory, drop.stack, draft.lookups.item)) continue;
       nearest = player;

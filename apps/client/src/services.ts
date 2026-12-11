@@ -290,6 +290,7 @@ globalThis.addEventListener?.("keydown", (event: KeyboardEvent) => {
 gameBus.on("world:mirror", ({ cell }) => play().open({ kind: "mirror", cell }));
 gameBus.on("world:draughts", ({ cell }) => play().open({ kind: "draughts", cell }));
 gameBus.on("world:helm", ({ cell }) => play().open({ kind: "helm", cell }));
+gameBus.on("world:masterStone", (rite) => play().open({ kind: "rite", ...rite }));
 gameBus.on("world:callingStone", ({ cell }) => play().open({ kind: "callingStone", cell }));
 gameBus.on("world:desk", ({ cell }) =>
   play().open({ kind: "desk", cell, entry: null, aspect: null, placements: [] }),
