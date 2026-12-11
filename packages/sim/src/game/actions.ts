@@ -1,3 +1,4 @@
+import { riteAction } from "./rites";
 import { bridgeStep, charmAction } from "./charms";
 import {
   bindOrbs,
@@ -1730,6 +1731,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return thorn(draft, player, zone, action);
     case "charm":
       return charmAction(draft, player, action);
+    case "rite":
+      return riteAction(
+        draft,
+        player,
+        zone,
+        { x: action.x, y: action.y, z: action.z },
+        action.start,
+      );
     case "signature":
       return setSignature(draft, player, action.recipe, action.name);
     case "jobGive":

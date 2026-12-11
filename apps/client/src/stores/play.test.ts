@@ -750,6 +750,8 @@ describe("the recipe lookup (11.1)", () => {
       // The Petal Apothecary is a basin with a bucket of water in it (v0.7, 5.3).
       // The water charm is made at the Font with a bucket of water (v0.9, 5.2).
       { kind: "recipe", recipe: recipe("recipe.charm_water") },
+      // And the water ritual stone at the altar (v0.9, 5.2).
+      { kind: "recipe", recipe: recipe("recipe.ritual_stone_water") },
       { kind: "recipe", recipe: recipe("recipe.petal_apothecary") },
       { kind: "pours", entity: "te.rain_barrel" },
       { kind: "pours", entity: "te.trough" },

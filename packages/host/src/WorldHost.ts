@@ -529,6 +529,21 @@ function vitalityView(player: Player) {
   };
 }
 
+/** The lasting rites as everyone is told of them (v0.9, 5.2). */
+function ritesView(game: GameState) {
+  return {
+    list: (game.rites ?? []).map((one) => ({
+      zoneId: one.zone,
+      x: one.at.x,
+      y: one.at.y,
+      z: one.at.z,
+      rite: one.kind,
+      by: one.by,
+      paused: one.paused,
+    })),
+  };
+}
+
 /** A character's charm pouch as they are told of it (v0.9, 5.2). */
 function charmsView(player: Player) {
   return {
@@ -1300,7 +1315,13 @@ export class WorldHost {
       type: "museum",
       payload: { items: [...(this.game.museum ?? [])], sets: [] },
     });
-    // Heartcraft's Vitality (v0.9, 5.2).
+    // Heartcraft's Vitality, and the lasting rites (v0.9, 5.2).
+    if (this.game.rites?.length) {
+      this.options.transport.send(request.sessionId, {
+        type: "rites",
+        payload: ritesView(this.game),
+      });
+    }
     if (joined) {
       this.options.transport.send(request.sessionId, {
         type: "vitality",
@@ -1728,6 +1749,7 @@ export class WorldHost {
     const masteryChanged = new Set<string>();
     const vitalityChanged = new Set<string>();
     const charmsChanged = new Set<string>();
+    let ritesChanged = false;
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
@@ -2178,6 +2200,9 @@ export class WorldHost {
           break;
         case "charms":
           charmsChanged.add(event.profileId);
+          break;
+        case "rites":
+          ritesChanged = true;
           break;
         case "mastery":
           masteryChanged.add(event.profileId);
@@ -2751,6 +2776,7 @@ export class WorldHost {
         payload: vitalityView(player),
       });
     }
+    if (ritesChanged) this.broadcast({ type: "rites", payload: ritesView(this.game) });
     for (const profileId of charmsChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3231,6 +3257,11 @@ export class WorldHost {
       case "thorn": {
         const { seq, ...rest } = message.payload;
         act({ type: "thorn", profileId, ...rest }, seq);
+        return;
+      }
+      case "rite": {
+        const { seq, x, y, z, start } = message.payload;
+        act({ type: "rite", profileId, x, y, z, start }, seq);
         return;
       }
       case "charm": {

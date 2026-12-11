@@ -1,4 +1,4 @@
-import { balance } from "@azalea/content";
+import { balance, riteDef } from "@azalea/content";
 import { World, stacks } from "@azalea/sim/testing";
 import { describe, expect, test } from "vitest";
 import { Rig } from "./testing/rig";
@@ -102,5 +102,39 @@ describe("taps and the totem (5.2, acceptance 378)", () => {
     const back = await rig.join("a");
     expect(back.got("charms").at(-1)?.slots[2]?.item).toBe("item.charm_swiftness");
     expect(back.got("charms").at(-1)?.on).toEqual([false, false, false, false]);
+  });
+
+  test("a rite begun at a Master Stone is told to everyone, and saved", async () => {
+    const def = riteDef("rite.deep_well");
+    if (!def) throw new Error("no rite");
+    const at = { x: 6, y: 2, z: 9 };
+    const stones = def.stones.map((one) => {
+      const cell = [at.x + one.dx, at.y + one.dy, 9] as const;
+      return { block: `block.ritual_stone_${one.stone}`, from: cell, to: cell };
+    });
+    const world = World.of(
+      [{ block: "block.grass", from: [0, 0, 8], to: [12, 8, 8] }, ...stones],
+      [{ def: "te.master_stone", at: [at.x, at.y, at.z] }],
+    );
+    const rig = await Rig.ofGame(world.state, {
+      a: {
+        at: [at.x - 0.5, at.y + 1.5],
+        items: stacks("item.activation_crystal"),
+        more: { vitality: { stored: def.start, orb: 1 } },
+      },
+      b: { at: [2.5, 6.5] },
+    });
+    const back = await rig.join("a");
+    const b = await rig.join("b");
+    expect(back.send("rite", { ...at, start: true })).toBeUndefined();
+    rig.run(1);
+    expect(b.got("rites").at(-1)?.list).toEqual([
+      { zoneId: "home", ...at, rite: "rite.deep_well", by: "a", paused: false },
+    ]);
+    back.leave();
+    await rig.host.settled();
+    await rig.restart();
+    const again = await rig.join("b");
+    expect(again.got("rites").at(-1)?.list).toHaveLength(1);
   });
 });

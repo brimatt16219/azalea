@@ -13247,6 +13247,36 @@
         "petal_3": "leaf_3",
         "petal_4": "leaf_4",
         "petal_5": "leaf_4"
+      },
+      "water": {
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "water_4"
+      },
+      "fire": {
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "earth": {
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "air": {
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3",
+        "petal_5": "glow_3"
+      },
+      "dusk": {
+        "petal_2": "ink_2",
+        "petal_3": "ink_3",
+        "petal_4": "petal_1",
+        "petal_5": "petal_2"
       }
     }
   },
@@ -13302,6 +13332,36 @@
         "petal_3": "leaf_3",
         "petal_4": "leaf_4",
         "petal_5": "leaf_4"
+      },
+      "water": {
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "water_4"
+      },
+      "fire": {
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "earth": {
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "air": {
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3",
+        "petal_5": "glow_3"
+      },
+      "dusk": {
+        "petal_2": "ink_2",
+        "petal_3": "ink_3",
+        "petal_4": "petal_1",
+        "petal_5": "petal_2"
       }
     },
     "edges": "straight"
@@ -13358,6 +13418,36 @@
         "petal_3": "leaf_3",
         "petal_4": "leaf_4",
         "petal_5": "leaf_4"
+      },
+      "water": {
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "water_4"
+      },
+      "fire": {
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "earth": {
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "air": {
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3",
+        "petal_5": "glow_3"
+      },
+      "dusk": {
+        "petal_2": "ink_2",
+        "petal_3": "ink_3",
+        "petal_4": "petal_1",
+        "petal_5": "petal_2"
       }
     }
   },

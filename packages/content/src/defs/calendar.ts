@@ -7,6 +7,7 @@ import { eddyModifiers } from "./eddy";
 import { festivalModifiers } from "./festivals";
 import { museumModifiers } from "./museum";
 import { charmModifiers } from "./charms";
+import { riteModifiers } from "./rites";
 import { defineModifier, defineSeason, defineWeather } from "../define";
 
 /**
@@ -44,6 +45,7 @@ export const modifiers = [
   ...festivalModifiers,
   ...museumModifiers,
   ...charmModifiers,
+  ...riteModifiers,
 ] as const;
 
 export const weathers = [

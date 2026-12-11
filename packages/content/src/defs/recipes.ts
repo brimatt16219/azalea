@@ -7,6 +7,7 @@ import { artisanRecipes } from "./artisan";
 import { beeRecipes } from "./bees";
 import { heartcraftRecipes } from "./heartcraft";
 import { charmRecipes } from "./charms";
+import { riteRecipes } from "./rites";
 import { resourceRecipes } from "./resourceCrops";
 import { geneticsRecipes } from "./genetics";
 import { magicGearRecipes } from "./magicGear";
@@ -1029,6 +1030,7 @@ export const recipes = [
   ...beeRecipes,
   ...heartcraftRecipes,
   ...charmRecipes,
+  ...riteRecipes,
   ...artisanRecipes,
   ...districtRecipes,
   ...workshopRecipes,

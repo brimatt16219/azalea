@@ -809,6 +809,8 @@ export const StatIdSchema = z.enum([
   "ward",
   "thorns",
   "charmDrain",
+  /** What lasting rites and Vitality rituals cost, a factor (the Heartwright, 5.1). */
+  "riteCost",
   /** At home the Phial Sling draws its phials from jars this close, in tiles (the phial belt, v0.7, D-268). */
   "phialDraw",
   /** How skittish bugs are, a world stat (v0.8, 5.10): a museum bug set. */
@@ -1085,7 +1087,9 @@ export const RecipeDefSchema = z
      */
     ritual: z
       .strictObject({
-        effect: z.enum(["blossoming", "gentle_rain", "seasons", "mending"]).optional(),
+        effect: z.enum(["blossoming", "gentle_rain", "seasons", "mending", "rebind"]).optional(),
+        /** VT from the starter's Wellspring as it begins (v0.9, 5.2). */
+        vitality: z.number().int().positive().optional(),
         livingstone: z.literal(true).optional(),
         livingPool: z.literal(true).optional(),
         /** Phials taken from the jars near the altar (v0.7, 5.6): an infusion. */
@@ -1275,6 +1279,8 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("sapTap") }),
   /** A Hearth Totem (5.2): Vitality into the Font beside it each game hour, by animals and pets near. */
   z.strictObject({ kind: z.literal("totem") }),
+  /** A Master Stone (5.2): the middle of a lasting rite's pattern of ritual stones. */
+  z.strictObject({ kind: z.literal("masterStone") }),
   /**
    * Rolls its loot into the `container` of the same tile entity every
    * `everySec`, and stops while that is full (a stone spring).
@@ -2115,6 +2121,7 @@ export const COUNTER_KINDS = [
   "spark_stored",
   /** Vitality given as hearts at a Font (v0.9, 5.2). */
   "vitality_given",
+  "rites",
   /** The highest tier a Font has stood at (5.2). */
   "font_tier",
   "crafted",

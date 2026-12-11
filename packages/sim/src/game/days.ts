@@ -1,3 +1,4 @@
+import { ritesHour, ritesMorning } from "./rites";
 import { workshopsMorning } from "./workshops";
 import { hivesMorning } from "./bees";
 import { budsMorning } from "./buds";
@@ -184,6 +185,8 @@ export function morning(draft: Draft, woozy: boolean): void {
   const rolled = rollWeather(draft, told ? day + ahead.length : day);
   const today = told ? told.weather : rolled;
   setWeather(draft, today, draft.rng.int(0, 3));
+  // The Rite of Fair Weather turns the day clear (v0.9, 5.2).
+  if (ritesMorning(draft) && today !== "weather.clear") setWeather(draft, "weather.clear", 0);
   if (vaneStands(draft)) {
     const kept = told
       ? [...ahead.slice(1), { weather: rolled, wind: windFor(draft, day + ahead.length, rolled) }]
@@ -254,6 +257,8 @@ export function advanceClock(draft: Draft): void {
   const hour = tickOfDay % draft.balance.time.ticksPerHour === 0;
   // An hour that passes fills Tally's purses (5.18).
   if (hour) fillPurses(draft, 1);
+  // Lasting rites take their upkeep at each hour of play (v0.9, 6.2).
+  if (hour) ritesHour(draft);
   huntTick(draft);
   if (tickOfDay >= dayTicks(draft)) {
     morning(draft, true);
@@ -341,7 +346,10 @@ export function catchUpDraft(draft: Draft, count: number, calendar: boolean): Ca
     // The hours a night skip passes fill Tally's purses; banked time never does (5.18).
     const perHour = draft.balance.time.ticksPerHour;
     const from = draft.clock.tickOfDay;
-    fillPurses(draft, Math.floor((from + count) / perHour) - Math.floor(from / perHour));
+    const hours = Math.floor((from + count) / perHour) - Math.floor(from / perHour);
+    fillPurses(draft, hours);
+    // A night skip passes hours of play, so rites take their upkeep for each (v0.9, 6.2).
+    for (let i = 0; i < hours; i++) ritesHour(draft);
     draft.clock = { ...draft.clock, tickOfDay: from + count };
   }
   return summary;

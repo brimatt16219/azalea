@@ -7,6 +7,7 @@ import { artisanItems } from "./artisan";
 import { beeItems } from "./bees";
 import { heartcraftItems } from "./heartcraft";
 import { charmItems } from "./charms";
+import { riteItems } from "./rites";
 import { resourceItems } from "./resourceCrops";
 import { geneticsItems } from "./genetics";
 import { magicGearItems } from "./magicGear";
@@ -406,6 +407,7 @@ export const items = priced([
   ...beeItems,
   ...heartcraftItems,
   ...charmItems,
+  ...riteItems,
   ...artisanItems,
   ...districtItems,
   ...workshopItems,

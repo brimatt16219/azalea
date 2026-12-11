@@ -29,6 +29,7 @@ import type {
   GameEvent,
   GameState,
   Player,
+  Rite,
   PlotState,
   QuestDone,
   ScheduledEvent,
@@ -966,6 +967,8 @@ export class Draft {
   pins: GameState["pins"];
   /** Blueprints placed as ghosts (v0.6, 6.7). */
   ghosts: readonly Ghost[];
+  /** Lasting rites (v0.9, 5.2). */
+  rites: readonly Rite[];
   /** The world's brew book (v0.7, 3.1). */
   brewBook: BrewBook;
   /** Everything donated to the museum, by item id (v0.8, 3.1). */
@@ -1043,6 +1046,7 @@ export class Draft {
     this.drifting = base.drifting;
     this.pins = base.pins;
     this.ghosts = base.ghosts ?? [];
+    this.rites = base.rites ?? [];
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
     this.museum = base.museum ?? [];
     this.eclipseDay = base.eclipseDay;
@@ -1281,6 +1285,7 @@ export class Draft {
       drifting: this.drifting,
       pins: this.pins,
       ...(this.ghosts.length > 0 ? { ghosts: this.ghosts } : {}),
+      ...(this.rites.length > 0 ? { rites: this.rites } : {}),
       ...(this.brewBook.known.length > 0 || this.brewBook.hints.length > 0
         ? { brewBook: this.brewBook }
         : {}),
