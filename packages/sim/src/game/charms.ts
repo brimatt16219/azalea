@@ -330,6 +330,8 @@ function useHome(draft: Draft, player: Player, zone: ZoneDraft): Outcome {
  */
 export function bridgeStep(draft: Draft, player: Player, input: MoveInput): void {
   if (input.dx === 0 && input.dy === 0) return;
+  // Only a modifier gives `bridge` (the bridge charm): with none held, nothing to read.
+  if (player.modifiers.length === 0) return;
   if (statOf(draft, player, ["bridge"]).add <= 0) return;
   const zone = draft.zone(player.zoneId);
   const body = player.body;
