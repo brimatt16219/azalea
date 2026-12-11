@@ -529,6 +529,14 @@ function vitalityView(player: Player) {
   };
 }
 
+/** A character's charm pouch as they are told of it (v0.9, 5.2). */
+function charmsView(player: Player) {
+  return {
+    slots: [...(player.charms?.slots ?? [])],
+    on: [...(player.charms?.on ?? [])],
+  };
+}
+
 /** A character's cooking mastery as they are told of it (v0.8, 5.6). */
 function masteryView(player: Player) {
   const known = ([id]: [string, unknown]) => LOOKUPS.cookRecipe(id) !== undefined;
@@ -1298,6 +1306,12 @@ export class WorldHost {
         type: "vitality",
         payload: vitalityView(joined),
       });
+      if (joined.charms) {
+        this.options.transport.send(request.sessionId, {
+          type: "charms",
+          payload: charmsView(joined),
+        });
+      }
     }
     // Blueprints: the world's ghosts and the character's own list (v0.6, 6.7).
     this.options.transport.send(request.sessionId, {
@@ -1495,6 +1509,17 @@ export class WorldHost {
       ...(saved.codex?.length ? { codex: saved.codex } : {}),
       ...(saved.vitality ? { vitality: saved.vitality } : {}),
       ...(saved.heartsGiven ? { heartsGiven: saved.heartsGiven, heartBackAt: 0 } : {}),
+      // A charm no longer in the game is left out; charms come back off (v0.9, 5.2).
+      ...(saved.charms
+        ? {
+            charms: {
+              slots: saved.charms.slots.map((stack) =>
+                stack && LOOKUPS.item(stack.item)?.charm ? stack : null,
+              ),
+              on: saved.charms.slots.map(() => false),
+            },
+          }
+        : {}),
     };
   }
 
@@ -1549,6 +1574,7 @@ export class WorldHost {
       ...(player.codex?.length ? { codex: player.codex } : {}),
       ...(player.vitality ? { vitality: player.vitality } : {}),
       ...(player.heartsGiven ? { heartsGiven: player.heartsGiven } : {}),
+      ...(player.charms ? { charms: { slots: player.charms.slots } } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -1701,6 +1727,7 @@ export class WorldHost {
     const researchChanged = new Set<string>();
     const masteryChanged = new Set<string>();
     const vitalityChanged = new Set<string>();
+    const charmsChanged = new Set<string>();
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
@@ -2148,6 +2175,9 @@ export class WorldHost {
           break;
         case "vitality":
           vitalityChanged.add(event.profileId);
+          break;
+        case "charms":
+          charmsChanged.add(event.profileId);
           break;
         case "mastery":
           masteryChanged.add(event.profileId);
@@ -2721,6 +2751,11 @@ export class WorldHost {
         payload: vitalityView(player),
       });
     }
+    for (const profileId of charmsChanged) {
+      const player = this.game.players.get(profileId);
+      if (!player) continue;
+      this.send(this.sessionOf.get(profileId), { type: "charms", payload: charmsView(player) });
+    }
     for (const profileId of masteryChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3196,6 +3231,21 @@ export class WorldHost {
       case "thorn": {
         const { seq, ...rest } = message.payload;
         act({ type: "thorn", profileId, ...rest }, seq);
+        return;
+      }
+      case "charm": {
+        const { seq, op, slot, from, x, y, z } = message.payload;
+        act(
+          {
+            type: "charm",
+            profileId,
+            op,
+            slot,
+            ...(from !== undefined ? { from } : {}),
+            ...(x !== undefined && y !== undefined && z !== undefined ? { x, y, z } : {}),
+          },
+          seq,
+        );
         return;
       }
       case "signature": {

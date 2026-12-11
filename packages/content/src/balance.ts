@@ -1908,6 +1908,17 @@ export const balance = {
   /** Crop genetics (v0.8, 5.1, D-276). */
   /** Bees (v0.8, 5.3, D-275, D-292). */
   /** Heartcraft's Vitality (v0.9, 5.2, 5.13, D-350). */
+  /** Heartcraft's charms (v0.9, 5.2, D-351). */
+  charms: {
+    /** Slots in a charm pouch. */
+    pouch: 4,
+    /** Seconds a phantom plank stays once nobody stands on it. */
+    plankSec: 10,
+    /** Seconds after the last hit before the ward's shield is whole again. */
+    wardRefillSec: 10,
+    /** How close to an edge a step lays a plank, in tiles. */
+    bridgeEdge: 0.45,
+  },
   vitality: {
     /** A heart given at a Font gives this much, and costs this much health. */
     heart: 200,

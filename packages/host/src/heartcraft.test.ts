@@ -78,4 +78,29 @@ describe("taps and the totem (5.2, acceptance 378)", () => {
     expect(a.got("vitality").at(-1)).toEqual({ stored: 0, cap: 0, heartsGiven: 1 });
     expect(rig.entity(FONT.x, FONT.y, FONT.z)?.state.font?.vt).toBe(v.heart);
   });
+
+  test("a charm put in the pouch is told to its character, saved, and comes back off", async () => {
+    const rig = await Rig.ofGame(island(), {
+      a: {
+        at: [5.5, 5.5],
+        items: [...stacks("item.charm_pouch"), ...stacks("item.charm_swiftness")],
+      },
+    });
+    const a = await rig.join("a");
+    expect(a.send("interact", { verb: "use", slot: 0 })).toBeUndefined();
+    rig.run(1);
+    expect(a.got("charms").at(-1)).toEqual({
+      slots: [null, null, null, null],
+      on: [false, false, false, false],
+    });
+    expect(a.send("charm", { op: "put", slot: 2, from: 1 })).toBeUndefined();
+    rig.run(1);
+    expect(a.got("charms").at(-1)?.slots[2]?.item).toBe("item.charm_swiftness");
+    a.leave();
+    await rig.host.settled();
+    await rig.restart();
+    const back = await rig.join("a");
+    expect(back.got("charms").at(-1)?.slots[2]?.item).toBe("item.charm_swiftness");
+    expect(back.got("charms").at(-1)?.on).toEqual([false, false, false, false]);
+  });
 });

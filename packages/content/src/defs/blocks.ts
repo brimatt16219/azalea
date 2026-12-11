@@ -1,4 +1,5 @@
 import { heartcraftBlocks } from "./heartcraft";
+import { charmBlocks } from "./charms";
 import { defineBlock } from "../define";
 import { fieldsBlocks } from "./fields";
 import { homeBlocks } from "./home";
@@ -492,6 +493,7 @@ export const blocks = [
   ...reachBlocks,
   ...arkBlocks,
   ...heartcraftBlocks,
+  ...charmBlocks,
   // v0.3 stage B, Fields in Season.
   ...fieldsBlocks,
   // v0.4 stage E, Home.

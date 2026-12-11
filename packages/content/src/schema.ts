@@ -409,6 +409,8 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
    * clear line, it binds the spreader to it. Never used up.
    */
   z.strictObject({ kind: z.literal("wand") }),
+  /** A charm pouch (v0.9, 5.2): used, it gives its character 4 charm slots for good. */
+  z.strictObject({ kind: z.literal("pouch") }),
   /**
    * A lens (v0.7, 5.6): with it in hand `scan` reads the aspects of a block,
    * a piece, a creature or a drop within `reach` tiles.
@@ -800,6 +802,13 @@ export const StatIdSchema = z.enum([
   "thrifty",
   /** Crops near the wearer grow faster by this share, read when a stage is scheduled (the ring of the garden, v0.7, 5.11). */
   "gardenGrowth",
+  // Heartcraft's charms (v0.9, 5.2): a farther magnet, phantom planks, a ward that
+  // takes hits, thorns that prick back and a share off every charm's drain.
+  "magnetTiles",
+  "bridge",
+  "ward",
+  "thorns",
+  "charmDrain",
   /** At home the Phial Sling draws its phials from jars this close, in tiles (the phial belt, v0.7, D-268). */
   "phialDraw",
   /** How skittish bugs are, a world stat (v0.8, 5.10): a museum bug set. */
@@ -931,6 +940,20 @@ export const ItemDefSchema = z.strictObject({
           z.strictObject({ stat: StatIdSchema, op: z.enum(["add", "mul"]), value: z.number() }),
         )
         .min(1),
+    })
+    .optional(),
+  /**
+   * A charm (v0.9, 5.2): kept in the pouch. One with a `modifier` toggles and
+   * drains `drain` VT a second while `when` holds (a bridge a plank); one with
+   * a `use` drains `drain` a use.
+   */
+  charm: z
+    .strictObject({
+      kind: z.enum(["utility", "movement", "growth", "combat"]),
+      drain: z.number().positive(),
+      when: z.enum(["always", "gliding", "fight", "healing", "plank"]).optional(),
+      modifier: otherId.optional(),
+      use: z.enum(["water", "ember", "home"]).optional(),
     })
     .optional(),
   /** Effects held while it is the held item (the glider, D-197). */

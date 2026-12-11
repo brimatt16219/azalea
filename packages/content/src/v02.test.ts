@@ -1,4 +1,5 @@
 import { heartcraftItems, heartcraftRecipes } from "./defs/heartcraft";
+import { charmItems, charmRecipes } from "./defs/charms";
 import { artisanItems, artisanRecipes } from "./defs/artisan";
 import { decorItems, decorRecipes } from "./defs/decor";
 import { beeItems, beeRecipes } from "./defs/bees";
@@ -623,6 +624,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
       "item.ashwood",
       "item.ember_coal",
       "item.oil_shale",
+      // The ember charm's mote comes from a charm (v0.9, 5.2).
+      "item.ember_mote",
     ];
     const fuel = allItems.filter((i) => i.tags.includes("fuel") && !islandWoods.includes(i.id));
     expect(fuel.map((i) => i.id)).toEqual([
@@ -706,6 +709,8 @@ describe("v0.2 stage B content, water and fire (5.1 to 5.5, 5.9)", () => {
         // Heartcraft waits for the third Blooming (v0.9, 5.2).
         ...heartcraftItems,
         ...heartcraftRecipes,
+        ...charmItems,
+        ...charmRecipes,
       ].map((one) => one.id),
     );
     const noFire = reach({ recipes: allRecipes.filter((r) => r.id !== "recipe.campfire") });

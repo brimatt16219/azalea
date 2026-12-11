@@ -1,3 +1,5 @@
+import { statOf } from "./skills";
+import { charmsTick, phantomEvent } from "./charms";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
 import { bugsTick } from "./bugs";
 import { hiveEvent, scoopHive } from "./bees";
@@ -367,6 +369,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return sticksEvent(draft, zone, cell);
     case "vitality":
       return vitalityHour(draft, zone, cell);
+    case "phantom":
+      return phantomEvent(draft, zone, cell);
     case "font":
       return fontPour(draft, zone, cell);
     case "belt":
@@ -639,7 +643,12 @@ function drops(draft: Draft, zone: ZoneDraft): void {
         ? Math.max(rules.magnetRadius, draft.balance.cards.magnetTiles)
         : rules.magnetRadius;
       // A Hoarder quirk on worn gear pulls from farther too (v0.7, 5.11).
-      const radius = Math.max(carded, quirkMagnet(draft, player));
+      const radius = Math.max(
+        carded,
+        quirkMagnet(draft, player),
+        // The magnet charm (v0.9, 5.2).
+        statOf(draft, player, ["magnetTiles"]).add,
+      );
       if (distance > radius || distance >= nearestDistance) continue;
       if (!hasRoomFor(player.inventory, drop.stack, draft.lookups.item)) continue;
       nearest = player;
@@ -730,6 +739,8 @@ export function runTick(draft: Draft): void {
   mendBloomsteel(draft);
   // Given hearts grow back (v0.9, 5.2).
   heartsTick(draft);
+  // Charms drain while on (v0.9, 6.2).
+  charmsTick(draft);
   ridersTick(draft);
   cartsTick(draft);
   // Sky-boats sail on; islands note landmarks and relics (v0.5, 6.5).

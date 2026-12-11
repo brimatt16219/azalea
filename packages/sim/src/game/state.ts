@@ -618,7 +618,7 @@ export interface HeldModifier {
   readonly id: string;
   readonly untilTick: number;
   /** Set on a buff from food: a new meal replaces every meal buff, a drink every drink buff. */
-  readonly from?: "meal" | "drink" | "dessert" | "feast" | "eddy" | "potion" | "elixir";
+  readonly from?: "meal" | "drink" | "dessert" | "feast" | "eddy" | "potion" | "elixir" | "charm";
 }
 
 /**
@@ -872,6 +872,7 @@ export type EventKind =
   | "ward"
   /** Crop sticks look at their ripe neighbors (v0.8, 6.1). */
   | "sticks"
+  | "phantom"
   | "hive"
   /** A sap tap drips or a Hearth Totem gives, each game hour (v0.9, 5.2). */
   | "vitality"
@@ -1084,6 +1085,13 @@ export interface Player {
   /** v0.9: hearts given at a Font still growing back, and the tick the next comes back (5.2). */
   readonly heartsGiven?: number;
   readonly heartBackAt?: number;
+  /** v0.9: the charm pouch, its charms and which are on (5.2). Saved. Absent is no pouch. */
+  readonly charms?: {
+    readonly slots: readonly (ItemStack | null)[];
+    readonly on: readonly boolean[];
+  };
+  /** v0.9: what is left of the ward charm's shield and when it last took a hit (5.2). Never saved. */
+  readonly ward?: { readonly hp: number; readonly hitAt: number };
   /** v0.7: research points by aspect, entries known and things scanned (5.6). Saved. Absent is none. */
   readonly research?: ResearchState;
 }
@@ -1590,6 +1598,17 @@ export type GameAction =
     } & Cell)
   /** Gives a heart at a Font, with the Thorn Charm in hand (v0.9, 5.2). */
   | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
+  /** A charm into the pouch or out, on or off, or used, at a cell for some (v0.9, 5.2). */
+  | {
+      readonly type: "charm";
+      readonly profileId: string;
+      readonly op: "put" | "take" | "on" | "off" | "use";
+      readonly slot: number;
+      readonly from?: number;
+      readonly x?: number;
+      readonly y?: number;
+      readonly z?: number;
+    }
   /** Names a recipe mastered at three stars, or clears its name (v0.8, 5.6). */
   | {
       readonly type: "signature";
@@ -2758,6 +2777,7 @@ export type GameEvent =
     }
   /** A character's Vitality changed: the Wellspring or a heart given (v0.9, 5.2). */
   | { readonly type: "vitality"; readonly profileId: string }
+  | { readonly type: "charms"; readonly profileId: string }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */

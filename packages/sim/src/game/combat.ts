@@ -1,3 +1,4 @@
+import { wardTakes } from "./charms";
 import { foundGear } from "./gear";
 import type {
   AttackDef,
@@ -1613,6 +1614,33 @@ function resists(draft: Draft, player: Player, status: string): boolean {
   return statOf(draft, player, [`resist.${name}`]).add > 0;
 }
 
+/** A creature's attacks that land from up close, which thorns prick back (v0.9, 5.2). */
+const CLOSE_ATTACKS: ReadonlySet<string> = new Set([
+  "bump",
+  "lunge",
+  "slam",
+  "leap",
+  "roll",
+  "charge",
+]);
+
+/** The thorns charm: a share of a close hit back at the creature that landed it. */
+function thornsBack(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  player: Player,
+  hit: number,
+): void {
+  const share = statOf(draft, player, ["thorns"]).add;
+  if (share <= 0 || hit <= 0) return;
+  const found = creatureById(zone, creature.id);
+  if (!found || found.health <= 0 || hidden(found)) return;
+  const back = Math.max(1, Math.round(hit * share));
+  updateCreature(zone, { ...found, health: Math.max(0, found.health - back) });
+  emitHit(draft, zone, { kind: "creature", id: found.id }, back, found);
+}
+
 /** A creature's hit on a player: missed while they roll or just after a hit, blocked by a shield. */
 function hitPlayer(
   draft: Draft,
@@ -1633,12 +1661,18 @@ function hitPlayer(
   }
   const defense = statOf(draft, player, ["defense"]).add;
   const damage = attackDamage(draft, def, attack);
-  const amount = damage > 0 ? Math.max(1, Math.round(damage - defense * rules.defenseMul)) : 0;
+  const landed = damage > 0 ? Math.max(1, Math.round(damage - defense * rules.defenseMul)) : 0;
+  // The ward charm's shield takes what it can of the hit (v0.9, 5.2).
+  const warded = wardTakes(draft, player, landed);
+  const amount = warded.amount;
   let next: Player = {
     ...player,
     health: Math.max(0, player.health - amount),
     combat: { ...player.combat, safeUntilTick: draft.tick + ticks(rules.iframesSec) },
+    ...(warded.ward ? { ward: warded.ward } : {}),
   };
+  // The thorns charm pricks a close hitter back (v0.9, 5.2).
+  if (CLOSE_ATTACKS.has(attack.kind)) thornsBack(draft, zone, creature, player, landed);
   const effect = attack.effect;
   if (effect === "knockback" || effect === "push" || effect === "pull") {
     // It walks the body as far as fits, and never over an edge (D-195).

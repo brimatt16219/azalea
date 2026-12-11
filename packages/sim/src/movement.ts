@@ -152,7 +152,7 @@ function ladderRun(
  * (the highest walkable top it can step up to, with room above), a wall, or
  * nothing at all.
  */
-function readColumn(
+export function readColumn(
   view: ZoneView,
   cx: number,
   cy: number,

@@ -7862,6 +7862,11 @@
         "wood_2": "stone_1",
         "wood_3": "stone_2",
         "wood_4": "metal_3"
+      },
+      "phantom": {
+        "wood_2": "sky_2",
+        "wood_3": "sky_3",
+        "wood_4": "sky_4"
       }
     }
   },
@@ -9208,6 +9213,11 @@
       "shale": {
         "ink_2": "soil_1",
         "ink_3": "soil_2"
+      },
+      "mote": {
+        "ink_1": "warm_3",
+        "ink_2": "warm_5",
+        "ink_3": "glow_3"
       }
     }
   },
@@ -13348,6 +13358,90 @@
         "petal_3": "leaf_3",
         "petal_4": "leaf_4",
         "petal_5": "leaf_4"
+      }
+    }
+  },
+  "item.charm": {
+    "variants": {
+      "water": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "sky_4"
+      },
+      "ember": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "magnet": {
+        "petal_1": "metal_1",
+        "petal_2": "metal_2",
+        "petal_3": "metal_3",
+        "petal_4": "metal_4",
+        "petal_5": "metal_5"
+      },
+      "drift": {
+        "petal_1": "sky_1",
+        "petal_2": "sky_2",
+        "petal_3": "sky_3",
+        "petal_4": "sky_4",
+        "petal_5": "glow_3"
+      },
+      "swiftness": {
+        "petal_1": "grass_1",
+        "petal_2": "grass_2",
+        "petal_3": "grass_3",
+        "petal_4": "grass_4",
+        "petal_5": "grass_5"
+      },
+      "bridge": {
+        "petal_1": "wood_1",
+        "petal_2": "wood_2",
+        "petal_3": "wood_3",
+        "petal_4": "wood_4",
+        "petal_5": "wood_5"
+      },
+      "growth": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "homecoming": {
+        "petal_1": "soil_1",
+        "petal_2": "soil_2",
+        "petal_3": "soil_3",
+        "petal_4": "soil_4",
+        "petal_5": "warm_5"
+      },
+      "ward": {
+        "petal_1": "stone_1",
+        "petal_2": "stone_2",
+        "petal_3": "stone_3",
+        "petal_4": "stone_4",
+        "petal_5": "stone_5"
+      },
+      "thorns": {
+        "petal_1": "ink_1",
+        "petal_2": "ink_2",
+        "petal_3": "ink_3",
+        "petal_4": "petal_3",
+        "petal_5": "petal_4"
+      }
+    }
+  },
+  "block.heartwood_planks.top": {
+    "variants": {
+      "phantom": {
+        "wood_2": "sky_2",
+        "wood_3": "sky_3",
+        "wood_4": "sky_4",
+        "wood_5": "glow_3"
       }
     }
   }

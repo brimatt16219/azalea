@@ -1,3 +1,4 @@
+import { takePouch } from "./charms";
 import { readNote } from "./research";
 import { ringBell } from "./ranch";
 import { useBrew } from "./brewing";
@@ -455,6 +456,8 @@ export function useItem(draft: Draft, player: Player, slot: number): GameReject 
   const held = player.inventory[slot];
   const use = held ? draft.lookups.item(held.item)?.use : undefined;
   if (use?.kind === "backpack") return wearBackpack(draft, player, slot);
+  // A charm pouch is taken up for good (v0.9, 5.2).
+  if (use?.kind === "pouch") return takePouch(draft, player, slot);
   // A brew is drunk or thrown (v0.7, 5.4).
   if (use?.kind === "brew") return useBrew(draft, player, slot);
   const zone = draft.zone(player.zoneId);

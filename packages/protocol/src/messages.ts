@@ -510,6 +510,14 @@ export const VitalitySchema = z.strictObject({
 
 export type Vitality = z.infer<typeof VitalitySchema>;
 
+/** A character's charm pouch: its charms and which are on (v0.9, 5.2). */
+export const CharmsSchema = z.strictObject({
+  slots: z.array(ItemStackSchema.nullable()).max(8),
+  on: z.array(z.boolean()).max(8),
+});
+
+export type Charms = z.infer<typeof CharmsSchema>;
+
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
   known: z.array(ResearchIdSchema).max(64),
@@ -1023,7 +1031,9 @@ export const HeldModifierSchema = z.strictObject({
   id: ModifierIdSchema,
   untilTick: tick,
   /** A buff from food: a new meal replaces the meal's, a drink the drink's, a feast the feast's. */
-  from: z.enum(["meal", "drink", "dessert", "feast", "eddy", "potion", "elixir"]).optional(),
+  from: z
+    .enum(["meal", "drink", "dessert", "feast", "eddy", "potion", "elixir", "charm"])
+    .optional(),
 });
 export type HeldModifier = z.infer<typeof HeldModifierSchema>;
 
@@ -1834,6 +1844,16 @@ export const clientMessages = {
   }),
   /** Gives a heart at the Font in this cell, with the Thorn Charm in hand (v0.9, 5.2). */
   thorn: z.strictObject({ seq, ...CellSchema.shape }),
+  /** A charm into the pouch or out, on or off, or used at a cell (v0.9, 5.2). */
+  charm: z.strictObject({
+    seq,
+    op: z.enum(["put", "take", "on", "off", "use"]),
+    slot: z.number().int().min(0).max(7),
+    from: z.number().int().min(0).max(63).optional(),
+    x: CellSchema.shape.x.optional(),
+    y: CellSchema.shape.y.optional(),
+    z: CellSchema.shape.z.optional(),
+  }),
   /** Names a recipe mastered at three stars; an empty name clears it (v0.8, 5.6). */
   signature: z.strictObject({
     seq,
@@ -1992,6 +2012,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   petAdopt: "action",
   signature: "action",
   thorn: "action",
+  charm: "action",
   jobGive: "action",
   banner: "action",
   workshopSign: "action",
@@ -2705,6 +2726,7 @@ export const serverMessages = {
   mastery: MasterySchema,
   /** Our Vitality, to us alone, when it changes (v0.9, 5.2). */
   vitality: VitalitySchema,
+  charms: CharmsSchema,
   /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
   districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */

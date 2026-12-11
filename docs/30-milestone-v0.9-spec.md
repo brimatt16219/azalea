@@ -260,7 +260,7 @@ Unmarked runes count toward the tier only.
 
 **Orbs** set the Wellspring's cap: weak 5,000, apprentice 25,000, adept 150,000, master 1,000,000, radiant 5,000,000. An orb is bound to its maker. While it sits in a Font, the tank pours into its Wellspring at 100 VT a second.
 
-**Charms** are carried in a **charm pouch** of 4 slots and turned on from the bag. They drain the Wellspring while on, or per use:
+**Charms** are carried in a **charm pouch** of 4 slots and turned on from the bag. They drain the Wellspring while on, or per use (D-351: a charm that toggles holds a modifier `from: "charm"`; the water, ember and homecoming charms are used from the pouch at a cell; the ember charm sparks an ember mote of fuel into the machine):
 
 | Charm | Kind | Effect | Drain |
 |---|---|---|---|
@@ -270,7 +270,7 @@ Unmarked runes count toward the tier only.
 | Drift charm | Movement | `glide` 3 off any edge, as the Gust Cloak | 10 a second while gliding |
 | Swiftness charm | Movement | Walking 20 percent faster | 4 a second |
 | Bridge charm | Movement | Phantom planks under the feet over the void, gone 10 s after leaving them | 20 a plank |
-| Growth charm | Growth and home | Crops and flowers within 3 grow 25 percent faster | 6 a second |
+| Growth charm | Growth and home | Crops and flowers within 4 (the ring of the garden's reach, D-351) grow 25 percent faster | 6 a second |
 | Homecoming charm | Growth and home | Home's spawn, once a day | 500 |
 | Ward charm | Combat | A shield of 20 that refills 10 s after the last hit | 8 a second in a fight |
 | Thorns charm | Combat | 20 percent of a melee hit back at the hitter | 6 a second in a fight |
