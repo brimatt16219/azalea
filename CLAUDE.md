@@ -34,6 +34,7 @@ The docs in `docs/` are the source of truth. Read the relevant chapter before wr
 | The sixth milestone (Spark and Signals) | `docs/27-milestone-v0.6-spec.md` |
 | The seventh milestone (First Magic) | `docs/28-milestone-v0.7-spec.md` |
 | The eighth milestone (Living Things) | `docs/29-milestone-v0.8-spec.md` |
+| The ninth milestone (Deep Magic) | `docs/30-milestone-v0.9-spec.md` |
 | M0 Foundation plan, pinned versions | `docs/21-milestone-m0-plan.md` |
 | Deploying, environments, rolling back | `docs/22-deploy-runbook.md` |
 

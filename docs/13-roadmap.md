@@ -143,7 +143,7 @@ Build-ready spec: `25-milestone-v0.4-spec.md`.
 
 ### v0.9 Deep Magic
 
-- Heartcraft, Stargazing, Spellweaving, Golemcraft and familiars.
+- Light and Life first: pixelfx effects on everything built since v0.1, the night sky, and every owed drawing (D-316 to D-318). Then Heartcraft, Stargazing, Spellweaving, Golemcraft and familiars, the Nectar Dynamo, the island Starwatch, Starfall and Hollow Eve, and the second Canopy bud (`30-milestone-v0.9-spec.md`).
 - **Done when:** a player has an attunement and a custom spell they use daily, and a golem crew maintains a farm.
 
 ### v0.10 Grand Works

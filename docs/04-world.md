@@ -67,7 +67,7 @@ A **room** is an enclosed region found by flood fill at floor level:
 
 ## Time and calendar
 
-- 1 in-game day = 20 real minutes by default (world setting 0.5x to 2x). Day runs 6:00 to 2:00. At 2:00 everyone still awake gets the woozy debuff until they sleep.
+- 1 in-game day = 20 real minutes by default (world setting 0.5x to 2x). Day runs 6:00 to 4:00 (22 game hours, D-324; it ran 6:00 to 2:00 until v0.9), with night from 18:00. At 4:00 everyone still awake gets the woozy debuff until they sleep.
 - If all online players are in bed, the night skips.
 - 4 seasons of 14 days: Spring, Summer, Autumn, Winter. A year is 56 days (D-302).
 - The world only advances while live. See Banked time in the netcode chapter for the offline rules.
