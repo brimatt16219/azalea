@@ -1,3 +1,4 @@
+import { SPRITES } from "@azalea/art";
 import {
   content,
   checkPuzzle,
@@ -41,10 +42,12 @@ export function phialOf(aspect: string): string | undefined {
   )?.id;
 }
 
-/** The icon of an aspect: its phial's sprite (D-257). */
+/** The icon of an aspect: its own 10 by 10 drawing (v0.9 row 6d), else its phial's sprite (D-257). */
 export function aspectSprite(aspect: string): string {
+  const icon = `ui.aspect.${aspect.replace(/^aspect\./, "")}`;
+  if (Object.hasOwn(SPRITES, icon)) return icon;
   const phial = phialOf(aspect);
-  return (phial ? lookups.item(phial)?.sprite : undefined) ?? "item.poison_flask";
+  return (phial ? lookups.item(phial)?.sprite : undefined) ?? "item.phial";
 }
 
 /** The aspect's name. */

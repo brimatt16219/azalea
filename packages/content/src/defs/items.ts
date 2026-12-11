@@ -342,7 +342,7 @@ export const items = priced([
   // A radiant satchel (v0.7, 6.10, D-270): each member's gift when Canopy's first bud opens.
   defineItem({
     ...basic("item.satchel_radiant", ["satchel"]),
-    sprite: "item.satchel_fine@radiant",
+    sprite: "item.radiant_satchel",
     use: {
       kind: "open",
       picks: 3,

@@ -48,7 +48,7 @@ export const gearTileEntities = [
       { kind: "lectern" },
       { kind: "light", value: 3, color: "glow" },
     ],
-    sprite: "te.menu_board.idle@lectern",
+    sprite: "te.lectern.idle",
     tags: ["magic"],
   }),
   defineTileEntity({
@@ -58,7 +58,7 @@ export const gearTileEntities = [
     blocksMovement: true,
     breakable: piece("item.bookshelf"),
     components: [{ kind: "shelf" }],
-    sprite: "te.rustic_shelf.idle@books",
+    sprite: "te.bookshelf",
     tags: ["furniture"],
   }),
   defineTileEntity({
@@ -72,7 +72,7 @@ export const gearTileEntities = [
       { kind: "shelf", essence: true },
       { kind: "light", value: 2, color: "petal" },
     ],
-    sprite: "te.cloud_shelf.idle@essence",
+    sprite: "te.essence_shelf",
     tags: ["magic"],
   }),
 ] as const;
@@ -116,14 +116,22 @@ const SLOTS: readonly Slot[] = ["hat", "top", "boots"];
 /** What a piece of each slot takes of its material, and the sprite it is a look of. */
 const SLOT_COST: Record<Slot, number> = { hat: 3, top: 5, boots: 3 };
 const SLOT_SPRITE: Record<Slot, string> = {
-  hat: "item.flower_crown",
-  top: "item.moth_silk_wrap",
-  boots: "item.cloud_boots",
+  hat: "item.armor_hat",
+  top: "item.armor_top",
+  boots: "item.armor_boots",
 };
 
 /** The id of a piece of armor. Thaumium's boots are the travel boots (5.8). */
 export const armorId = (material: string, slot: Slot) =>
   material === "thaumium" && slot === "boots" ? "item.travel_boots" : `item.${material}_${slot}`;
+
+/** Each piece is one drawing in iron, recolored per material; the travel boots are their own. */
+const armorSprite = (id: string, material: string, slot: Slot): string =>
+  id === "item.travel_boots"
+    ? id
+    : material === "iron"
+      ? SLOT_SPRITE[slot]
+      : `${SLOT_SPRITE[slot]}@${material}`;
 
 const armorItems = ARMOR.flatMap((one) =>
   SLOTS.map((slot, at) => {
@@ -134,7 +142,7 @@ const armorItems = ARMOR.flatMap((one) =>
       effects.push({ stat: "moveSpeed", op: "mul", value: 1 + balance.armor.travelBoots });
     }
     return defineItem({
-      ...basic(id, `${SLOT_SPRITE[slot]}@${one.material}`, ["armor", `armor_${slot}`]),
+      ...basic(id, armorSprite(id, one.material, slot), ["armor", `armor_${slot}`]),
       maxStack: 1,
       armor: {
         slot,
@@ -147,15 +155,15 @@ const armorItems = ARMOR.flatMap((one) =>
 
 export const gearItems = [
   defineItem({
-    ...basic("item.enchanting_lectern", "te.menu_board.idle@lectern", ["magic"]),
+    ...basic("item.enchanting_lectern", "te.lectern.idle", ["magic"]),
     places: "te.enchanting_lectern",
   }),
   defineItem({
-    ...basic("item.bookshelf", "te.rustic_shelf.idle@books", ["magic", "furniture"]),
+    ...basic("item.bookshelf", "te.bookshelf", ["magic", "furniture"]),
     places: "te.bookshelf",
   }),
   defineItem({
-    ...basic("item.essence_shelf", "te.cloud_shelf.idle@essence", ["magic"]),
+    ...basic("item.essence_shelf", "te.essence_shelf", ["magic"]),
     places: "te.essence_shelf",
   }),
   ...armorItems,
@@ -300,7 +308,7 @@ export const GEM_IDS = GEMS.map(([key]) => `item.${key}` as const);
 
 export const gemItems = GEMS.map(([key, effect]) =>
   defineItem({
-    ...basic(`item.${key}`, `item.ember_crystal@${key}`, ["gem"]),
+    ...basic(`item.${key}`, key === "ruby" ? "item.gem" : `item.gem@${key}`, ["gem"]),
     gem: { effects: [effect] },
   }),
 );

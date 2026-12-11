@@ -3243,13 +3243,6 @@
         "warm_4": "petal_4",
         "warm_5": "petal_5"
       },
-      "thaumium": {
-        "warm_1": "petal_1",
-        "warm_2": "petal_2",
-        "warm_3": "petal_3",
-        "warm_4": "petal_4",
-        "warm_5": "petal_5"
-      },
       "hoop": {
         "warm_1": "ink_1",
         "warm_2": "stone_1",
@@ -3556,13 +3549,6 @@
         "stone_3": "leaf_3",
         "stone_4": "leaf_4",
         "stone_5": "grass_5"
-      },
-      "mace": {
-        "stone_1": "warm_1",
-        "stone_2": "warm_2",
-        "stone_3": "warm_3",
-        "stone_4": "warm_4",
-        "stone_5": "warm_5"
       },
       "thaumium": {
         "stone_1": "petal_1",
@@ -7401,12 +7387,6 @@
         "petal_2": "water_2",
         "petal_3": "water_3",
         "petal_4": "water_4"
-      },
-      "radiant": {
-        "petal_1": "warm_4",
-        "petal_2": "glow_1",
-        "petal_3": "glow_2",
-        "petal_4": "glow_3"
       }
     }
   },
@@ -7698,11 +7678,6 @@
         "petal_1": "water_1",
         "petal_3": "water_3",
         "petal_4": "water_4"
-      },
-      "garden": {
-        "petal_1": "leaf_1",
-        "petal_3": "leaf_3",
-        "petal_4": "leaf_4"
       },
       "briar": {
         "petal_1": "leaf_1",
@@ -9067,29 +9042,6 @@
         "leaf_3": "warm_3",
         "leaf_4": "warm_4"
       },
-      "bouquet": {
-        "leaf_1": "grass_1",
-        "leaf_3": "grass_3",
-        "leaf_4": "grass_5"
-      },
-      "prism": {
-        "petal_1": "metal_1",
-        "petal_2": "metal_2",
-        "petal_3": "metal_3",
-        "petal_4": "metal_4",
-        "petal_5": "metal_5",
-        "leaf_1": "sky_1",
-        "leaf_3": "sky_3",
-        "leaf_4": "sky_4"
-      },
-      "thaumium": {
-        "wood_1": "ink_1",
-        "wood_3": "ink_2",
-        "wood_4": "ink_3",
-        "leaf_1": "sky_1",
-        "leaf_3": "sky_3",
-        "leaf_4": "sky_4"
-      },
       "comb": {
         "leaf_1": "glow_1",
         "leaf_3": "glow_2",
@@ -9259,12 +9211,6 @@
         "sky_4": "glow_2",
         "water_2": "warm_2",
         "water_3": "warm_3"
-      },
-      "inquiry": {
-        "metal_1": "petal_1",
-        "metal_2": "petal_2",
-        "metal_3": "petal_3",
-        "metal_4": "petal_4"
       },
       "cracked": {
         "sky_1": "stone_1",
@@ -9638,10 +9584,6 @@
   },
   "item.chart": {
     "variants": {
-      "page": {
-        "grass_3": "glow_2",
-        "grass_4": "glow_3"
-      },
       "treasure": {
         "grass_3": "warm_1",
         "grass_4": "warm_2"
@@ -9654,15 +9596,6 @@
         "grass_4": "sky_4",
         "warm_2": "glow_2",
         "wood_1": "water_1"
-      },
-      "note": {
-        "grass_3": "ink_2",
-        "grass_4": "ink_3"
-      },
-      "notebook": {
-        "grass_3": "petal_2",
-        "grass_4": "petal_3",
-        "wood_1": "soil_1"
       },
       "catalogue": {
         "grass_3": "ink_2",
@@ -9771,50 +9704,6 @@
         "glow_1": "glow_2",
         "glow_2": "glow_3"
       },
-      "ruby": {
-        "warm_3": "petal_3",
-        "warm_4": "petal_4",
-        "warm_5": "petal_5"
-      },
-      "sapphire": {
-        "warm_1": "water_1",
-        "warm_2": "water_2",
-        "warm_3": "water_3",
-        "warm_4": "water_4",
-        "warm_5": "sky_3",
-        "glow_1": "sky_4",
-        "glow_2": "metal_5"
-      },
-      "amethyst": {
-        "warm_1": "ink_1",
-        "warm_2": "ink_2",
-        "warm_3": "petal_2",
-        "warm_4": "petal_3",
-        "warm_5": "petal_4"
-      },
-      "emerald": {
-        "warm_1": "grass_1",
-        "warm_2": "grass_2",
-        "warm_3": "grass_3",
-        "warm_4": "grass_4",
-        "warm_5": "grass_5"
-      },
-      "topaz": {
-        "warm_1": "warm_3",
-        "warm_2": "warm_4",
-        "warm_3": "glow_1",
-        "warm_4": "glow_2",
-        "warm_5": "glow_3"
-      },
-      "opal": {
-        "warm_1": "water_1",
-        "warm_2": "water_2",
-        "warm_3": "sky_3",
-        "warm_4": "sky_4",
-        "warm_5": "glow_3",
-        "glow_1": "glow_2",
-        "glow_2": "glow_3"
-      },
       "spire": {
         "warm_1": "sky_1",
         "warm_2": "sky_2",
@@ -9823,15 +9712,6 @@
         "warm_5": "sky_4",
         "glow_1": "petal_1",
         "glow_2": "petal_2"
-      },
-      "thaumcore": {
-        "warm_1": "ink_1",
-        "warm_2": "petal_1",
-        "warm_3": "petal_2",
-        "warm_4": "petal_3",
-        "warm_5": "petal_4",
-        "glow_1": "petal_5",
-        "glow_2": "glow_3"
       }
     }
   },
@@ -10380,93 +10260,6 @@
         "petal_2": "warm_2",
         "petal_3": "warm_3",
         "petal_4": "warm_4"
-      },
-      "ink": {
-        "petal_1": "ink_1",
-        "petal_2": "ink_1",
-        "petal_3": "ink_2",
-        "petal_4": "ink_3"
-      },
-      "phialstone": {
-        "petal_1": "stone_1",
-        "petal_2": "stone_2",
-        "petal_3": "stone_3",
-        "petal_4": "stone_4"
-      },
-      "phialwater": {
-        "petal_1": "water_1",
-        "petal_2": "water_2",
-        "petal_3": "water_3",
-        "petal_4": "water_4"
-      },
-      "phialflame": {
-        "petal_1": "warm_1",
-        "petal_2": "warm_2",
-        "petal_3": "warm_3",
-        "petal_4": "warm_4"
-      },
-      "phialair": {
-        "petal_1": "sky_1",
-        "petal_2": "sky_2",
-        "petal_3": "sky_3",
-        "petal_4": "sky_4"
-      },
-      "phiallight": {
-        "petal_1": "glow_1",
-        "petal_2": "glow_1",
-        "petal_3": "glow_2",
-        "petal_4": "glow_3"
-      },
-      "phialshade": {
-        "petal_1": "ink_1",
-        "petal_2": "ink_1",
-        "petal_3": "ink_2",
-        "petal_4": "ink_3"
-      },
-      "phialgrowth": {
-        "petal_1": "leaf_1",
-        "petal_2": "leaf_2",
-        "petal_3": "leaf_3",
-        "petal_4": "leaf_4"
-      },
-      "phiallife": {
-        "petal_1": "grass_1",
-        "petal_2": "grass_2",
-        "petal_3": "grass_3",
-        "petal_4": "grass_4"
-      },
-      "phialorder": {
-        "petal_1": "metal_1",
-        "petal_2": "metal_2",
-        "petal_3": "metal_3",
-        "petal_4": "metal_4"
-      },
-      "phialchange": {
-        "petal_1": "soil_1",
-        "petal_2": "soil_2",
-        "petal_3": "soil_3",
-        "petal_4": "soil_4"
-      },
-      "phialcraft": {
-        "petal_1": "skin_2",
-        "petal_2": "skin_3",
-        "petal_3": "skin_4",
-        "petal_4": "skin_5"
-      },
-      "phialdream": {
-        "petal_1": "petal_2",
-        "petal_2": "petal_3",
-        "petal_3": "petal_4",
-        "petal_4": "petal_5"
-      },
-      "pepper": {
-        "petal_1": "warm_1",
-        "petal_2": "warm_2",
-        "petal_3": "warm_3",
-        "petal_4": "warm_4",
-        "wood_2": "soil_1",
-        "wood_3": "soil_2",
-        "wood_4": "soil_3"
       },
       "tendersink": {
         "petal_1": "ink_1",
@@ -11063,12 +10856,6 @@
         "stone_3": "soil_3",
         "stone_4": "soil_4"
       },
-      "alembic": {
-        "stone_1": "metal_1",
-        "stone_2": "metal_2",
-        "stone_3": "metal_3",
-        "stone_4": "metal_4"
-      },
       "smoker": {
         "stone_1": "wood_1",
         "stone_2": "wood_2",
@@ -11103,12 +10890,6 @@
         "warm_3": "warm_4",
         "warm_4": "warm_5",
         "warm_5": "glow_3"
-      },
-      "alembic": {
-        "stone_1": "metal_1",
-        "stone_2": "metal_2",
-        "stone_3": "metal_3",
-        "stone_4": "metal_4"
       },
       "smoker": {
         "stone_1": "wood_1",
@@ -11758,13 +11539,6 @@
         "wood_3": "metal_3",
         "wood_4": "metal_4",
         "wood_5": "metal_5"
-      },
-      "warded": {
-        "wood_1": "stone_1",
-        "wood_2": "stone_2",
-        "wood_3": "stone_3",
-        "wood_4": "stone_4",
-        "wood_5": "stone_5"
       }
     }
   },
@@ -11775,12 +11549,6 @@
         "wood_2": "metal_2",
         "wood_3": "metal_3",
         "wood_4": "metal_4"
-      },
-      "warded": {
-        "wood_1": "stone_1",
-        "wood_2": "stone_2",
-        "wood_3": "stone_3",
-        "wood_4": "stone_4"
       }
     }
   },
@@ -12040,11 +11808,6 @@
         "sky_3": "glow_2",
         "sky_4": "glow_3"
       },
-      "phial": {
-        "sky_1": "petal_1",
-        "sky_3": "petal_3",
-        "sky_4": "petal_4"
-      },
       "veil": {
         "sky_1": "metal_1",
         "sky_3": "metal_4",
@@ -12067,63 +11830,6 @@
         "sky_3": "ink_3",
         "sky_4": "stone_3",
         "water_4": "glow_2"
-      },
-      "wool": {
-        "petal_1": "stone_2",
-        "petal_2": "stone_3",
-        "petal_3": "stone_4",
-        "sky_1": "stone_2",
-        "sky_2": "stone_3",
-        "sky_3": "stone_4",
-        "sky_4": "stone_5",
-        "water_4": "stone_5"
-      },
-      "copper": {
-        "petal_1": "warm_1",
-        "petal_2": "warm_2",
-        "petal_3": "warm_3",
-        "sky_1": "warm_1",
-        "sky_2": "warm_2",
-        "sky_3": "warm_3",
-        "sky_4": "warm_4",
-        "water_4": "warm_5"
-      },
-      "iron": {
-        "petal_1": "ink_1",
-        "petal_2": "stone_1",
-        "petal_3": "metal_2",
-        "sky_1": "ink_1",
-        "sky_2": "stone_1",
-        "sky_3": "metal_2",
-        "sky_4": "metal_3",
-        "water_4": "metal_4"
-      },
-      "skysilver": {
-        "petal_1": "water_1",
-        "petal_2": "sky_1",
-        "petal_3": "sky_2",
-        "sky_1": "water_1",
-        "sky_2": "sky_1",
-        "sky_3": "sky_2",
-        "sky_4": "sky_3",
-        "water_4": "sky_4"
-      },
-      "bloomsteel": {
-        "petal_1": "leaf_1",
-        "petal_2": "leaf_2",
-        "petal_3": "leaf_3",
-        "sky_1": "leaf_1",
-        "sky_2": "leaf_2",
-        "sky_3": "leaf_3",
-        "sky_4": "leaf_4",
-        "water_4": "grass_5"
-      },
-      "thaumium": {
-        "sky_1": "petal_1",
-        "sky_2": "petal_2",
-        "sky_3": "petal_3",
-        "sky_4": "petal_4",
-        "water_4": "petal_5"
       }
     }
   },
@@ -12134,24 +11840,6 @@
         "sky_2": "warm_2",
         "sky_3": "warm_3",
         "water_1": "soil_1"
-      },
-      "thorn": {
-        "sky_1": "leaf_1",
-        "sky_2": "leaf_2",
-        "sky_3": "leaf_3",
-        "water_1": "soil_1"
-      },
-      "cleaver": {
-        "sky_1": "stone_1",
-        "sky_2": "stone_2",
-        "sky_3": "stone_3",
-        "water_1": "wood_1"
-      },
-      "bloomsteel": {
-        "sky_1": "grass_1",
-        "sky_2": "grass_2",
-        "sky_3": "grass_3",
-        "water_1": "petal_1"
       },
       "whip": {
         "metal_1": "petal_1",
@@ -12182,19 +11870,6 @@
         "sky_1": "glow_1",
         "sky_2": "glow_2",
         "sky_4": "glow_3"
-      },
-      "kindred": {
-        "sky_1": "petal_1",
-        "sky_2": "petal_2",
-        "sky_4": "petal_4"
-      },
-      "nectar": {
-        "sky_1": "glow_1",
-        "sky_2": "glow_2",
-        "sky_4": "glow_3",
-        "wood_1": "leaf_1",
-        "wood_3": "leaf_3",
-        "wood_4": "leaf_4"
       },
       "mosshorn": {
         "sky_1": "grass_1",
@@ -12290,15 +11965,6 @@
       }
     }
   },
-  "te.grafting_bench.idle": {
-    "variants": {
-      "desk": {
-        "leaf_1": "ink_1",
-        "leaf_2": "ink_2",
-        "leaf_3": "ink_3"
-      }
-    }
-  },
   "te.pot.idle": {
     "variants": {
       "steamer": {
@@ -12331,16 +11997,6 @@
       }
     }
   },
-  "item.linen": {
-    "variants": {
-      "paper": {
-        "skin_3": "stone_3",
-        "skin_4": "stone_4",
-        "skin_5": "sky_3",
-        "skin_6": "sky_4"
-      }
-    }
-  },
   "te.crucible.empty": {
     "variants": {
       "jar": {
@@ -12351,34 +12007,8 @@
       }
     }
   },
-  "te.torch.idle": {
-    "variants": {
-      "candle": {
-        "wood_1": "skin_3",
-        "wood_2": "skin_4",
-        "wood_3": "skin_5",
-        "wood_4": "skin_6"
-      }
-    }
-  },
-  "te.menu_board.idle": {
-    "variants": {
-      "lectern": {
-        "ink_1": "wood_2",
-        "ink_2": "petal_2",
-        "sky_4": "glow_3"
-      }
-    }
-  },
   "te.rustic_shelf.idle": {
     "variants": {
-      "books": {
-        "warm_1": "petal_1",
-        "warm_2": "petal_2",
-        "warm_3": "water_2",
-        "warm_4": "leaf_3",
-        "warm_5": "glow_2"
-      },
       "wall": {
         "warm_1": "soil_1",
         "warm_2": "soil_2",
@@ -12392,141 +12022,16 @@
       }
     }
   },
-  "te.cloud_shelf.idle": {
-    "variants": {
-      "essence": {
-        "sky_1": "wood_1",
-        "sky_4": "wood_4",
-        "water_1": "leaf_1",
-        "water_3": "petal_4",
-        "petal_1": "glow_2"
-      }
-    }
-  },
-  "item.flower_crown": {
-    "variants": {
-      "wool": {
-        "leaf_1": "ink_1",
-        "leaf_3": "ink_2",
-        "petal_1": "stone_3",
-        "petal_4": "stone_4",
-        "petal_5": "stone_5",
-        "warm_4": "soil_4"
-      },
-      "copper": {
-        "leaf_1": "soil_1",
-        "leaf_3": "soil_2",
-        "petal_1": "warm_2",
-        "petal_4": "warm_4",
-        "petal_5": "warm_5",
-        "warm_4": "metal_4"
-      },
-      "iron": {
-        "leaf_1": "ink_1",
-        "leaf_3": "stone_1",
-        "petal_1": "stone_1",
-        "petal_4": "metal_3",
-        "petal_5": "metal_4",
-        "warm_4": "metal_2"
-      },
-      "skysilver": {
-        "leaf_1": "water_1",
-        "leaf_3": "water_2",
-        "petal_1": "sky_1",
-        "petal_4": "sky_3",
-        "petal_5": "sky_4",
-        "warm_4": "metal_4"
-      },
-      "bloomsteel": {
-        "petal_1": "grass_3",
-        "petal_4": "grass_4",
-        "petal_5": "grass_5",
-        "warm_4": "metal_4"
-      },
-      "thaumium": {
-        "leaf_1": "ink_1",
-        "leaf_3": "ink_2",
-        "warm_4": "sky_3"
-      }
-    }
-  },
-  "item.cloud_boots": {
-    "variants": {
-      "wool": {
-        "sky_1": "stone_2",
-        "sky_2": "stone_3",
-        "sky_3": "stone_4",
-        "sky_4": "stone_5"
-      },
-      "copper": {
-        "sky_1": "warm_1",
-        "sky_2": "warm_2",
-        "sky_3": "warm_3",
-        "sky_4": "warm_4"
-      },
-      "iron": {
-        "sky_1": "ink_1",
-        "sky_2": "stone_1",
-        "sky_3": "metal_2",
-        "sky_4": "metal_3"
-      },
-      "skysilver": {
-        "sky_1": "water_1",
-        "sky_2": "sky_1",
-        "sky_3": "sky_2",
-        "sky_4": "sky_3"
-      },
-      "bloomsteel": {
-        "sky_1": "leaf_1",
-        "sky_2": "leaf_2",
-        "sky_3": "leaf_3",
-        "sky_4": "leaf_4"
-      },
-      "thaumium": {
-        "sky_1": "petal_1",
-        "sky_2": "petal_2",
-        "sky_3": "petal_3",
-        "sky_4": "petal_4"
-      }
-    }
-  },
   "item.ivy_stiletto": {
     "variants": {
-      "ink": {
-        "leaf_1": "ink_1",
-        "leaf_3": "ink_3",
-        "soil_3": "wood_1"
-      },
-      "chisel": {
-        "leaf_1": "stone_1",
-        "leaf_3": "stone_3",
-        "soil_3": "wood_1"
-      },
       "wax": {
         "leaf_1": "glow_1",
         "leaf_3": "glow_2"
       }
     }
   },
-  "item.door": {
-    "variants": {
-      "warded": {
-        "wood_1": "stone_1",
-        "wood_2": "stone_2",
-        "wood_3": "stone_3",
-        "wood_4": "stone_4",
-        "wood_5": "stone_5"
-      }
-    }
-  },
   "te.wood_chest.closed": {
     "variants": {
-      "hungry": {
-        "wood_1": "petal_1",
-        "wood_3": "petal_3",
-        "wood_4": "petal_4",
-        "wood_5": "petal_5"
-      },
       "store": {
         "wood_1": "metal_1",
         "wood_3": "metal_3",
@@ -12537,47 +12042,11 @@
   },
   "te.wood_chest.open": {
     "variants": {
-      "hungry": {
-        "wood_1": "petal_1",
-        "wood_3": "petal_3",
-        "wood_4": "petal_4",
-        "wood_5": "petal_5"
-      },
       "store": {
         "wood_1": "metal_1",
         "wood_3": "metal_3",
         "wood_4": "metal_4",
         "wood_5": "metal_5"
-      }
-    }
-  },
-  "item.wood_chest": {
-    "variants": {
-      "hungry": {
-        "wood_1": "petal_1",
-        "wood_2": "petal_2",
-        "wood_3": "petal_3",
-        "wood_4": "petal_4",
-        "wood_5": "petal_5"
-      }
-    }
-  },
-  "ui.hotbar_highlight": {
-    "variants": {
-      "fine": {
-        "petal_2": "leaf_2",
-        "petal_3": "leaf_3",
-        "petal_4": "leaf_4"
-      },
-      "rare": {
-        "petal_2": "water_2",
-        "petal_3": "water_3",
-        "petal_4": "water_4"
-      },
-      "wondrous": {
-        "petal_2": "glow_1",
-        "petal_3": "glow_2",
-        "petal_4": "glow_3"
       }
     }
   },
@@ -12814,13 +12283,6 @@
         "stone_3": "wood_3",
         "stone_4": "wood_4",
         "stone_5": "wood_5"
-      }
-    }
-  },
-  "te.azalea.petal3": {
-    "variants": {
-      "bud": {
-        "wood_1": "petal_3"
       }
     }
   },
@@ -15045,5 +14507,221 @@
     "looks": [
       "mutation"
     ]
+  },
+  "item.phial": {
+    "variants": {
+      "stone": {
+        "petal_1": "stone_1",
+        "petal_2": "stone_2",
+        "petal_3": "stone_3",
+        "petal_4": "stone_4"
+      },
+      "water": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4"
+      },
+      "flame": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4"
+      },
+      "air": {
+        "petal_1": "sky_1",
+        "petal_2": "sky_2",
+        "petal_3": "sky_3",
+        "petal_4": "sky_4"
+      },
+      "light": {
+        "petal_1": "glow_1",
+        "petal_2": "glow_1",
+        "petal_3": "glow_2",
+        "petal_4": "glow_3"
+      },
+      "shade": {
+        "petal_1": "ink_1",
+        "petal_2": "ink_1",
+        "petal_3": "ink_2",
+        "petal_4": "ink_3"
+      },
+      "growth": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4"
+      },
+      "life": {
+        "petal_1": "grass_1",
+        "petal_2": "grass_2",
+        "petal_3": "grass_3",
+        "petal_4": "grass_4"
+      },
+      "order": {
+        "petal_1": "metal_1",
+        "petal_2": "metal_2",
+        "petal_3": "metal_3",
+        "petal_4": "metal_4"
+      },
+      "change": {
+        "petal_1": "soil_1",
+        "petal_2": "soil_2",
+        "petal_3": "soil_3",
+        "petal_4": "soil_4"
+      },
+      "craft": {
+        "petal_1": "skin_2",
+        "petal_2": "skin_3",
+        "petal_3": "skin_4",
+        "petal_4": "skin_5"
+      },
+      "dream": {
+        "petal_1": "petal_2",
+        "petal_2": "petal_3",
+        "petal_3": "petal_4",
+        "petal_4": "petal_5"
+      }
+    }
+  },
+  "item.armor_hat": {
+    "variants": {
+      "wool": {
+        "metal_1": "soil_1",
+        "metal_2": "skin_4",
+        "metal_3": "skin_5",
+        "metal_4": "skin_6"
+      },
+      "copper": {
+        "metal_1": "warm_1",
+        "metal_2": "warm_2",
+        "metal_3": "warm_3",
+        "metal_4": "warm_4"
+      },
+      "skysilver": {
+        "metal_1": "water_1",
+        "metal_2": "sky_1",
+        "metal_3": "sky_2",
+        "metal_4": "sky_3"
+      },
+      "bloomsteel": {
+        "metal_1": "leaf_1",
+        "metal_2": "leaf_2",
+        "metal_3": "leaf_3",
+        "metal_4": "leaf_4"
+      },
+      "thaumium": {
+        "metal_1": "petal_1",
+        "metal_2": "petal_2",
+        "metal_3": "petal_3",
+        "metal_4": "petal_4"
+      }
+    }
+  },
+  "item.armor_top": {
+    "variants": {
+      "wool": {
+        "metal_1": "soil_1",
+        "metal_2": "skin_4",
+        "metal_3": "skin_5",
+        "metal_4": "skin_6",
+        "metal_5": "skin_6"
+      },
+      "copper": {
+        "metal_1": "warm_1",
+        "metal_2": "warm_2",
+        "metal_3": "warm_3",
+        "metal_4": "warm_4",
+        "metal_5": "warm_5"
+      },
+      "skysilver": {
+        "metal_1": "water_1",
+        "metal_2": "sky_1",
+        "metal_3": "sky_2",
+        "metal_4": "sky_3",
+        "metal_5": "sky_4"
+      },
+      "bloomsteel": {
+        "metal_1": "leaf_1",
+        "metal_2": "leaf_2",
+        "metal_3": "leaf_3",
+        "metal_4": "leaf_4",
+        "metal_5": "glow_2"
+      },
+      "thaumium": {
+        "metal_1": "petal_1",
+        "metal_2": "petal_2",
+        "metal_3": "petal_3",
+        "metal_4": "petal_4",
+        "metal_5": "petal_5"
+      }
+    }
+  },
+  "item.armor_boots": {
+    "variants": {
+      "wool": {
+        "metal_1": "soil_1",
+        "metal_2": "skin_4",
+        "metal_3": "skin_5",
+        "metal_4": "skin_6"
+      },
+      "copper": {
+        "metal_1": "warm_1",
+        "metal_2": "warm_2",
+        "metal_3": "warm_3",
+        "metal_4": "warm_4"
+      },
+      "skysilver": {
+        "metal_1": "water_1",
+        "metal_2": "sky_1",
+        "metal_3": "sky_2",
+        "metal_4": "sky_3"
+      },
+      "bloomsteel": {
+        "metal_1": "leaf_1",
+        "metal_2": "leaf_2",
+        "metal_3": "leaf_3",
+        "metal_4": "leaf_4"
+      }
+    }
+  },
+  "item.gem": {
+    "variants": {
+      "sapphire": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "water_3",
+        "warm_4": "water_4",
+        "warm_5": "sky_3"
+      },
+      "amethyst": {
+        "warm_1": "ink_1",
+        "warm_2": "ink_2",
+        "warm_3": "petal_2",
+        "warm_4": "petal_3",
+        "warm_5": "petal_4"
+      },
+      "emerald": {
+        "warm_1": "grass_1",
+        "warm_2": "grass_2",
+        "warm_3": "grass_3",
+        "warm_4": "grass_4",
+        "warm_5": "grass_5"
+      },
+      "topaz": {
+        "warm_1": "warm_3",
+        "warm_2": "warm_4",
+        "warm_3": "glow_1",
+        "warm_4": "glow_2",
+        "warm_5": "glow_3"
+      },
+      "opal": {
+        "warm_1": "water_1",
+        "warm_2": "water_2",
+        "warm_3": "sky_3",
+        "warm_4": "sky_4",
+        "warm_5": "glow_3"
+      }
+    }
   }
 }

@@ -41,12 +41,11 @@ const LINE = [
 ];
 
 describe("aspects on screen (v0.7, 11.1, D-257)", () => {
-  test("every aspect has a phial whose sprite is its icon", () => {
+  test("every aspect has a phial, and an icon of its own drawn for it", () => {
     expect(ASPECT_ORDER).toHaveLength(12);
     for (const aspect of ASPECT_ORDER) {
-      const phial = phialOf(aspect);
-      expect(phial, aspect).toBeDefined();
-      expect(aspectSprite(aspect)).toBe(lookups.item(phial as string)?.sprite);
+      expect(phialOf(aspect), aspect).toBeDefined();
+      expect(aspectSprite(aspect)).toBe(`ui.aspect.${aspect.replace("aspect.", "")}`);
     }
   });
   test("a scan gives its aspects at the points per aspect", () => {

@@ -46,14 +46,14 @@ describe("Wisteria Reach on screen (v0.7, row 12, D-268)", () => {
     expect(strandSpot(0, 3, 1200, false)).toEqual(strandSpot(0, 3, 0, false));
   });
 
-  test("every lock and well of the Study shows its aspect's phial, and every shelf its reagent", () => {
+  test("every lock and well of the Study shows its aspect's icon, and every shelf its reagent", () => {
     const marks = pieceMarks({ dungeon: "dungeon.reach_study" } as Parameters<
       typeof pieceMarks
     >[0]);
     const kinds = new Set(marks.map((one) => one.kind));
     expect(kinds).toEqual(new Set(["lock", "well", "shelf"]));
     for (const mark of marks.filter((one) => one.kind !== "shelf")) {
-      expect(mark.sprite).toMatch(/^item\.poison_flask@phial/);
+      expect(mark.sprite).toMatch(/^ui\.aspect\./);
     }
     expect(marks.some((one) => one.kind === "shelf" && one.sprite.length > 0)).toBe(true);
     expect(pieceMarks(null)).toEqual([]);

@@ -113,8 +113,8 @@ export const magicGearTileEntities = [
       { kind: "container", slots: balance.storage.chestWood },
       { kind: "light", value: 1, color: "petal" },
     ],
-    sprite: "te.wood_chest.closed@hungry",
-    looks: { open: "te.wood_chest.open@hungry" },
+    sprite: "te.hungry_chest.closed",
+    looks: { open: "te.hungry_chest.open" },
     tags: ["magic", "hungry"],
   }),
   defineTileEntity({
@@ -129,8 +129,8 @@ export const magicGearTileEntities = [
       drops: { rolls: [{ item: "item.warded_door", min: 1, max: 1, chance: 1 }] },
     },
     components: [{ kind: "door" }, { kind: "light", value: 1, color: "sky" }],
-    sprite: "te.door.closed@warded",
-    looks: { open: "te.door.open@warded" },
+    sprite: "te.warded_door.closed",
+    looks: { open: "te.warded_door.open" },
     tags: ["magic", "warded"],
   }),
 ] as const;
@@ -139,12 +139,12 @@ export const magicGearTileEntities = [
 const accessories = [
   // The Phial Sling draws from it: at home its phials come from the jars near the wearer (D-268).
   defineItem({
-    ...basic("item.phial_belt", "item.feather_sash@phial", ["accessory", "magic"]),
+    ...basic("item.phial_belt", "item.phial_belt", ["accessory", "magic"]),
     maxStack: 1,
     accessory: { effects: [{ stat: "phialDraw", op: "add", value: balance.gear.phialBelt }] },
   }),
   defineItem({
-    ...basic("item.ring_of_the_garden", "item.thistle_ring@garden", ["accessory", "magic"]),
+    ...basic("item.ring_of_the_garden", "item.garden_ring", ["accessory", "magic"]),
     maxStack: 1,
     accessory: { effects: [{ stat: "gardenGrowth", op: "add", value: balance.gear.gardenRing }] },
   }),
@@ -154,11 +154,11 @@ export const magicGearItems = [
   ...thaumiumItems,
   ...accessories,
   defineItem({
-    ...basic("item.hungry_chest", "item.wood_chest@hungry", ["magic"]),
+    ...basic("item.hungry_chest", "item.hungry_chest", ["magic"]),
     places: "te.hungry_chest",
   }),
   defineItem({
-    ...basic("item.warded_door", "item.door@warded", ["magic"]),
+    ...basic("item.warded_door", "item.warded_door", ["magic"]),
     places: "te.warded_door",
   }),
 ] as const;

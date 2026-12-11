@@ -504,7 +504,7 @@ export const aspectryTileEntities = [
     blocksMovement: true,
     breakable: { hardness: 1, tool: "axe", minTier: 0, drops: one("item.research_desk") },
     components: [{ kind: "light", value: 2, color: "petal" }],
-    sprite: "te.grafting_bench.idle@desk",
+    sprite: "te.research_desk",
     tags: ["magic", "research_desk"],
   }),
   // The Alembic (5.6, D-256): one item at a time to its aspects as phials, over a fire.
@@ -531,8 +531,8 @@ export const aspectryTileEntities = [
       },
       { kind: "light", value: 2, color: "petal", when: "working" },
     ],
-    sprite: "te.kiln.idle@alembic",
-    looks: { working: "te.kiln.working@alembic" },
+    sprite: "te.alembic.idle",
+    looks: { working: "te.alembic.working" },
     tags: ["magic"],
   }),
   // A jar keeps up to 256 phials of one aspect (5.6).
@@ -552,7 +552,7 @@ export const aspectryTileEntities = [
       { kind: "jar", capacity: balance.alembic.jar },
       { kind: "light", value: 1, color: "sky" },
     ],
-    sprite: "te.crucible.empty@jar",
+    sprite: "te.aspect_jar",
     tags: ["magic", "jar"],
   }),
   // A lamp the Phial Sling leaves where a shot of Light lands at home (5.10, D-268): it
@@ -575,59 +575,59 @@ export const aspectryTileEntities = [
     blocksMovement: false,
     breakable: { hardness: 0.1, tool: "any", minTier: 0, drops: one("item.candle") },
     components: [{ kind: "candle" }, { kind: "light", value: 3, color: "warm" }],
-    sprite: "te.torch.idle@candle",
+    sprite: "te.candle",
     tags: ["magic", "candle"],
   }),
 ] as const;
 
 export const aspectryItems = [
   defineItem({
-    ...basic("item.lens_of_inquiry", "item.glass_lens@inquiry", ["magic"]),
+    ...basic("item.lens_of_inquiry", "item.lens_of_inquiry", ["magic"]),
     maxStack: 1,
     light: { value: 1, color: "petal" },
     use: { kind: "lens", reach: balance.research.lensReach },
   }),
   defineItem({
-    ...basic("item.research_desk", "te.grafting_bench.idle@desk", ["magic"]),
+    ...basic("item.research_desk", "te.research_desk", ["magic"]),
     places: "te.research_desk",
   }),
-  defineItem(basic("item.paper", "item.linen@paper", ["paper"])),
-  defineItem(basic("item.ink", "item.poison_flask@ink", ["reagent"])),
+  defineItem(basic("item.paper", "item.paper", ["paper"])),
+  defineItem(basic("item.ink", "item.ink", ["reagent"])),
   // Quill's keepsake (5.2): how the Tender read aspects in Wisteria Reach.
   defineItem({
-    ...basic("item.tender_notebook", "item.chart@notebook", ["keepsake"]),
+    ...basic("item.tender_notebook", "item.tender_notebook", ["keepsake"]),
     maxStack: 1,
   }),
   // Copied from a known entry, it teaches the entry on its stack to whoever reads it.
   defineItem({
-    ...basic("item.shared_note", "item.chart@note", ["magic", "keepsake"]),
+    ...basic("item.shared_note", "item.shared_note", ["magic", "keepsake"]),
     maxStack: 1,
     instanceSchema: "note",
     use: { kind: "note" },
   }),
   // Wick lifts an enchant onto one; the lectern puts it on another piece (5.7, D-267).
   defineItem({
-    ...basic("item.enchanted_page", "item.chart@page", ["magic", "enchanted_page"]),
+    ...basic("item.enchanted_page", "item.enchanted_page", ["magic", "enchanted_page"]),
     maxStack: 1,
     instanceSchema: "page",
   }),
-  defineItem({ ...basic("item.alembic", "te.kiln.idle@alembic", ["magic"]), places: "te.alembic" }),
+  defineItem({ ...basic("item.alembic", "te.alembic.idle", ["magic"]), places: "te.alembic" }),
   defineItem({
-    ...basic("item.aspect_jar", "te.crucible.empty@jar", ["magic"]),
+    ...basic("item.aspect_jar", "te.aspect_jar", ["magic"]),
     places: "te.aspect_jar",
   }),
-  defineItem({ ...basic("item.candle", "te.torch.idle@candle", ["magic"]), places: "te.candle" }),
+  defineItem({ ...basic("item.candle", "te.candle", ["magic"]), places: "te.candle" }),
   // A phial of each aspect, what the Alembic makes and an infusion spends (5.6).
   ...ASPECT_KEYS.map((key) =>
     defineItem({
-      ...basic(`item.phial_${key}`, `item.poison_flask@phial${key}`, ["magic", "phial"]),
+      ...basic(`item.phial_${key}`, `item.phial@${key}`, ["magic", "phial"]),
       maxStack: 64,
       aspects: [{ aspect: `aspect.${key}`, amount: 1 }],
     }),
   ),
   // Thaumium (5.6): an iron ingot infused with Craft and Change.
   defineItem({
-    ...basic("item.thaumium_ingot", "item.ingot@thaumium", ["magic", "ingot"]),
+    ...basic("item.thaumium_ingot", "item.thaumium_ingot", ["magic", "ingot"]),
     aspects: [
       { aspect: "aspect.craft", amount: 4 },
       { aspect: "aspect.change", amount: 4 },
@@ -636,7 +636,7 @@ export const aspectryItems = [
   }),
   // The Thaum Core (5.6, 5.13, D-270): the Aspectry chapter's capstone, every aspect bound in one.
   defineItem({
-    ...basic("item.thaum_core", "item.ember_crystal@thaumcore", ["magic"]),
+    ...basic("item.thaum_core", "item.thaum_core", ["magic"]),
     maxStack: 1,
     aspects: ASPECT_KEYS.map((key) => ({ aspect: `aspect.${key}`, amount: 2 })),
   }),
