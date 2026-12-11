@@ -481,7 +481,7 @@ export function AltarsScreen() {
             key={`${cell.x},${cell.y},${cell.z}`}
             className={`${frame} flex flex-wrap items-center gap-3 px-2 py-1`}
           >
-            <Sprite id="te.birdbath.idle@altar" scale={2} />
+            <Sprite id="te.ritual_altar.idle" scale={2} />
             <p className="min-w-0 flex-1">{t("ui.altars.at", { x: cell.x, y: cell.y })}</p>
             <Button onClick={() => ask(cell)}>{t("ui.altars.ask")}</Button>
           </li>

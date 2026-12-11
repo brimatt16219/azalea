@@ -728,7 +728,7 @@ export const reachPieces = [
   // A shelf of reagents for the room's brew: it gives one at a time and never runs out.
   piece("reagent_shelf", "reagent", true, "te.pantry.idle@reagent"),
   // A brew room's cauldron (5.10): a cauldron like any other, but part of the map.
-  piece("reach_cauldron", "brew", true, "te.pot.idle@cauldron", {}, [
+  piece("reach_cauldron", "brew", true, "te.cauldron.idle", {}, [
     { kind: "container", slots: 7 },
     { kind: "cauldron", station: "station.cauldron", cloudy: "item.cloudy_brew" },
     { kind: "light", value: 2, color: "petal" },
@@ -2420,11 +2420,7 @@ function lookOfRoom(id: string): Pick<RoomDef, "ground" | "look"> {
         dim: 0.35,
         air: "glints",
         decor: {
-          sprites: [
-            "item.poison_flask@bottle",
-            "item.poison_flask@cloudy",
-            "item.poison_flask@essencesolar",
-          ],
+          sprites: ["item.potion@bottle", "item.potion@cloudy", "item.essence_vial@essencesolar"],
           density: 0.05,
         },
       },

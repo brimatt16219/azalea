@@ -58,7 +58,8 @@ export const ritualTileEntities = [
       { kind: "altar", station: ALTAR },
       { kind: "light", value: 3, color: "petal" },
     ],
-    sprite: "te.birdbath.idle@altar",
+    sprite: "te.ritual_altar.idle",
+    looks: { working: "te.ritual_altar.working" },
     tags: ["magic"],
   }),
   defineTileEntity({
@@ -72,24 +73,24 @@ export const ritualTileEntities = [
       { kind: "pedestal" },
       { kind: "light", value: 1, color: "glow" },
     ],
-    sprite: "te.birdbath.idle@pedestal",
+    sprite: "te.pedestal",
     tags: ["magic"],
   }),
 ] as const;
 
 export const ritualItems = [
   defineItem({
-    ...basic("item.ritual_altar", "te.birdbath.idle@altar", ["magic"]),
+    ...basic("item.ritual_altar", "te.ritual_altar.idle", ["magic"]),
     places: "te.ritual_altar",
   }),
   defineItem({
-    ...basic("item.pedestal", "te.birdbath.idle@pedestal", ["magic"]),
+    ...basic("item.pedestal", "te.pedestal", ["magic"]),
     places: "te.pedestal",
   }),
   // The twelve essences pressed into one, for the Verdant Conclave's pedestal.
-  defineItem(basic("item.verdant_blend", "item.poison_flask@verdant", ["magic", "essence"])),
+  defineItem(basic("item.verdant_blend", "item.verdant_blend", ["magic", "essence"])),
   // The school's capstone product, a Full Bloom ingredient.
-  defineItem(basic("item.verdant_ingot", "item.ingot@verdant", ["magic", "metal"])),
+  defineItem(basic("item.verdant_ingot", "item.verdant_ingot", ["magic", "metal"])),
 ] as const;
 
 const ritual = (

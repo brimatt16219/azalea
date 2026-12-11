@@ -105,6 +105,9 @@ export function tileEntityLook(
     sprite = looks[level] ?? sprite;
   }
   if (state.foundry?.working) sprite = looks["working"] ?? sprite;
+  // A cauldron while it is stirred, and an altar while its ritual runs (v0.7, 10.1).
+  if ((state.brew?.stirs ?? 0) > 0) sprite = looks["working"] ?? sprite;
+  if (state.ritual && !state.ritual.paused) sprite = looks["working"] ?? sprite;
   // A turbine or the Storm Engine turns while it stands (v0.6, 5.6).
   if (state.formed) sprite = looks["formed"] ?? sprite;
   // A shut valve, and a pump while it fills (v0.6, 6.4).

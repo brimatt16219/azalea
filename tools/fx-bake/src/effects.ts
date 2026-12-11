@@ -281,6 +281,27 @@ const OURS: EffectSpec[] = [
   ours("fx.sky.moon", "sky/moon", { fps: 10, lightK: 0, dither: false }),
   ours("fx.sky.meteor", "sky/meteor", { fps: 15, lightK: 0.3 }),
   ours("fx.sky.aurora", "sky/aurora", { fps: 8, lightK: 0, dither: false }),
+  // The small motes v0.7 owed (v0.9 row 6c): kind and the three tones of its ramp.
+  ...(
+    [
+      ["petal", ["petal_3", "petal_4", "petal_5"]],
+      ["fleck", ["stone_3", "stone_4", "stone_5"]],
+      ["sun", ["warm_3", "warm_4", "glow_3"]],
+      ["drop", ["water_2", "water_3", "water_4"]],
+      ["chime", ["sky_2", "sky_3", "sky_4"]],
+      ["bubble", ["water_2", "water_3", "sky_4"]],
+      ["steam", ["stone_4", "stone_5", "sky_4"]],
+      ["page", ["wood_4", "metal_4", "metal_5"]],
+    ] as const
+  ).map(([kind, palette]) =>
+    ours(`fx.mote.${kind}`, "particle/mote", {
+      fps: 10,
+      lightK: 0,
+      dither: false,
+      options: { kind },
+      colors: { palette: [...palette] },
+    }),
+  ),
   // A bee for working hives (v0.8, 10.4).
   ours("fx.bee", "creature/bee", { fps: 10, lightK: 0, dither: false }),
   // The owed set pieces (v0.9 row 6).

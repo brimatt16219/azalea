@@ -190,11 +190,11 @@ export function decorOf(dungeonId: string | null): Decor[] {
 
 /** The sprite each air drifts as (10.2), engine particles until Dotquill draws its motes. */
 export const AIR_SPRITES: Readonly<Record<RoomAir, readonly string[]>> = {
-  petals: ["fx.glint@nectar"],
-  fireflies: ["fx.glint@sun", "fx.glint"],
-  glints: ["fx.glint", "fx.glint@chime"],
-  pages: ["fx.glint@ash"],
-  threads: ["fx.glint@nectar", "fx.glint@dew", "fx.glint@sun"],
+  petals: ["fx.mote.petal"],
+  fireflies: ["fx.mote.sun", "fx.glint"],
+  glints: ["fx.glint", "fx.mote.chime"],
+  pages: ["fx.mote.page"],
+  threads: ["fx.mote.petal", "fx.mote.drop", "fx.mote.sun"],
 };
 
 /** How many motes of air are in view at once: fewer on a low lighting setting. */

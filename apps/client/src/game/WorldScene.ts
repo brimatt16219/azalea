@@ -460,8 +460,8 @@ const MACHINE_WORK_MAX = 10;
 const isWorkPiece = (component: { kind: string }): boolean =>
   component.kind === "processor" || component.kind === "foundry" || component.kind === "cooking";
 const GLINT = "fx.glint";
-/** A page of the Bookwyrm's shelves, until the page particle of 10.4 is drawn (D-268). */
-const PAGE_MOTE = "fx.glint@ash";
+/** A page of the Bookwyrm's shelves (10.4). */
+const PAGE_MOTE = "fx.mote.page";
 /** How often the bells a boss hides in rustle, and how far from it. */
 const BELL_RUSTLE_MS = 1100;
 const BELL_RUSTLE_TILES = 16;
@@ -565,11 +565,11 @@ function weaponSprite(weapon: string, cls: string): string | null {
 const ROLL_PUFF_MS = 70;
 /** How often the sprinklers in view are asked whether it is their moment to spray. */
 const SPRAY_CHECK_MS = 250;
-/** The bubbles and steam of a brew (10.4): the dew and ash glints stand in until it has its own. */
-const BUBBLE = "fx.glint@dew";
+/** The bubbles and steam of a brew (10.4). */
+const BUBBLE = "fx.mote.bubble";
 /** How far apart a scan's aspects rise, one after another (10.4). */
 const SCAN_RISE_MS = 260;
-const STEAM = "fx.glint@ash";
+const STEAM = "fx.mote.steam";
 /** How far above the floor a sprinkler's head is, where its drops leave from. */
 const SPRAY_HEAD_PX = 10;
 
@@ -1789,7 +1789,7 @@ export class WorldScene extends Phaser.Scene {
       this.playEffect("fx.shock", px, py)?.setScale(burstScale(2));
       const seed = Math.round(this.frameAtMs);
       this.particleRing(GLINT, px, py - TILE / 2, seed, 60);
-      this.particleRing("fx.glint@nectar", px, py - TILE / 2, seed + 1, 35);
+      this.particleRing("fx.mote.petal", px, py - TILE / 2, seed + 1, 35);
     }
     if (swayAllowed()) this.cameras.main.flash(500, 247, 195, 214);
   }
@@ -3844,7 +3844,7 @@ export class WorldScene extends Phaser.Scene {
           : "fx.museum_set";
     if (this.setPiece(piece, px, py)) return;
     this.playEffect("fx.shock", px, py)?.setScale(burstScale(1));
-    const glint = ring === "petal" ? "fx.glint@nectar" : GLINT;
+    const glint = ring === "petal" ? "fx.mote.petal" : GLINT;
     this.particleRing(glint, px, py - TILE / 2, Math.round(this.frameAtMs), 40);
   }
 

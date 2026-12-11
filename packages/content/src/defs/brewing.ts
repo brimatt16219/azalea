@@ -39,7 +39,7 @@ function basic<const Id extends string>(id: Id, sprite: string, tags: readonly s
 export const essenceOf = (type: FlowerType) => `item.essence_${type}`;
 
 const essences = FLOWER_TYPES.map((type) =>
-  defineItem(basic(essenceOf(type), `item.poison_flask@essence${type}`, ["essence", "magic"])),
+  defineItem(basic(essenceOf(type), `item.essence_vial@essence${type}`, ["essence", "magic"])),
 );
 
 // Potions, tonics and elixirs (5.4): what each holds, does and is made of.
@@ -243,11 +243,19 @@ export const BREW_LOOKS: Readonly<Record<BrewName, string>> = {
   eclipse_tonic: "eclipse",
 };
 
+/** The bottle each kind of brew comes in, recolored per brew (v0.9 row 6c). */
+const BREW_BOTTLES: Readonly<Record<Brew["kind"], string>> = {
+  potion: "item.potion",
+  splash: "item.splash_flask",
+  elixir: "item.elixir_phial",
+  eclipse: "item.elixir_phial",
+};
+
 const brewItems = BREW_NAMES.map((name) => {
   const brew: Brew = BREWS[name];
   const modifier = brew.effects ? { modifier: `modifier.${name}` } : {};
   return defineItem({
-    ...basic(`item.${name}`, `item.poison_flask@${BREW_LOOKS[name]}`, ["brew", brew.kind]),
+    ...basic(`item.${name}`, `${BREW_BOTTLES[brew.kind]}@${BREW_LOOKS[name]}`, ["brew", brew.kind]),
     maxStack: brew.kind === "elixir" ? 10 : 20,
     use: {
       kind: "brew" as const,
@@ -293,8 +301,8 @@ export const brewingTileEntities = [
       { kind: "processor", station: "station.essence_press", auto: { inSlots: 1, outSlots: 1 } },
       { kind: "light", value: 2, color: "petal" },
     ],
-    sprite: "te.press.idle@essence",
-    looks: { working: "te.press.working@essence" },
+    sprite: "te.essence_press.idle",
+    looks: { working: "te.essence_press.working" },
     tags: ["magic", "machine"],
   }),
   defineTileEntity({
@@ -309,7 +317,8 @@ export const brewingTileEntities = [
       { kind: "cauldron", station: "station.cauldron", cloudy: "item.cloudy_brew" },
       { kind: "light", value: 2, color: "petal" },
     ],
-    sprite: "te.pot.idle@cauldron",
+    sprite: "te.cauldron.idle",
+    looks: { working: "te.cauldron.working" },
     tags: ["magic"],
   }),
 ] as const;
@@ -318,20 +327,20 @@ export const brewingItems = [
   ...essences,
   ...brewItems,
   defineItem({
-    ...basic("item.essence_press", "te.press.idle@essence", ["magic"]),
+    ...basic("item.essence_press", "te.essence_press.idle", ["magic"]),
     places: "te.essence_press",
   }),
   defineItem({
-    ...basic("item.cauldron", "te.pot.idle@cauldron", ["magic"]),
+    ...basic("item.cauldron", "te.cauldron.idle", ["magic"]),
     places: "te.cauldron",
   }),
-  defineItem(basic("item.bottle", "item.poison_flask@bottle", ["bottle"])),
+  defineItem(basic("item.bottle", "item.potion@bottle", ["bottle"])),
   // Juniper's reagents (5.2): salt is the mixer's, sugar the kitchen's.
-  defineItem(basic("item.ash", "item.dust@ash", ["reagent"])),
-  defineItem(basic("item.glow_moss", "item.dust@glowmoss", ["reagent"])),
+  defineItem(basic("item.ash", "item.ash", ["reagent"])),
+  defineItem(basic("item.glow_moss", "item.glow_moss", ["reagent"])),
   // A brew that matched nothing (call 37): it heals a little, and sells for a little.
   defineItem({
-    ...basic("item.cloudy_brew", "item.poison_flask@cloudy", ["brew"]),
+    ...basic("item.cloudy_brew", "item.potion@cloudy", ["brew"]),
     maxStack: 20,
     use: { kind: "brew" as const, brew: "cloudy" as const, heal: b.cloudyHeal },
   }),

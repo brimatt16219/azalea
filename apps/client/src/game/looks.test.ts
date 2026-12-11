@@ -128,6 +128,18 @@ describe("looks", () => {
     expect(look(0, false, true)).toBe(barrel.looks?.["ready"]);
   });
 
+  test("a cauldron shows its stirring look while stirred, an altar its working look while a ritual runs", () => {
+    const cauldron = def("te.cauldron");
+    expect(tileEntityLook(cauldron, { brew: { stirs: 0 } }).sprite).toBe(cauldron.sprite);
+    expect(tileEntityLook(cauldron, { brew: { stirs: 2 } }).sprite).toBe("te.cauldron.working");
+    const altar = def("te.ritual_altar");
+    const ritual = (paused: boolean) =>
+      tileEntityLook(altar, { ritual: { recipe: "recipe.ritual_blossoming", left: 9, paused } })
+        .sprite;
+    expect(ritual(false)).toBe("te.ritual_altar.working");
+    expect(ritual(true)).toBe(altar.sprite);
+  });
+
   test("a machine shows that it works and that it is done, a tank how full it is, a door that it is open", () => {
     const kiln = def("te.kiln");
     const at = (working: boolean, hasOutput: boolean) =>

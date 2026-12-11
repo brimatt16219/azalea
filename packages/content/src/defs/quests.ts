@@ -2188,7 +2188,7 @@ export const quests = [
       needs: ["the_bookwyrm"],
       objectives: [{ count: "freed:villager.wick", atLeast: 1 }],
       items: { "item.candle": 4 },
-      icon: "te.pot.idle@cauldron",
+      icon: "te.cauldron.idle",
     }),
   ),
   // The chapter's last quest: the Unraveled soothed, and the Loose Thread for the Thaum Core.
@@ -2462,7 +2462,7 @@ export const quests = [
       needs: ["first_nectar"],
       objectives: [{ count: "nectar_bound", atLeast: 1 }],
       items: { "item.copper_ingot": 4 },
-      icon: "te.garden_lantern.idle@spreader",
+      icon: "te.spreader",
     }),
   ),
   defineQuest(
@@ -2470,7 +2470,7 @@ export const quests = [
       needs: ["first_nectar"],
       objectives: [{ standing: "te.stone_pool", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "te.fountain.idle@pool",
+      icon: "te.nectar_pool",
     }),
   ),
   defineQuest(
@@ -2502,7 +2502,7 @@ export const quests = [
       needs: ["the_purifying_daisy"],
       objectives: [{ standing: "te.runic_table", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "te.grafting_bench.idle@runic",
+      icon: "te.runic_table",
     }),
   ),
   defineQuest(
@@ -2510,7 +2510,7 @@ export const quests = [
       needs: ["the_runic_table", "a_pool"],
       objectives: [{ have: { tag: "rune" }, count: 1 }],
       items: { "item.livingstone": 8 },
-      icon: "item.ember_crystal@runespring",
+      icon: "item.rune@spring",
     }),
   ),
   // A flower-powered farm: Harvest Daisies with no Torque or Spark piece within 16 tiles.
@@ -2528,7 +2528,7 @@ export const quests = [
       needs: ["a_magic_flower"],
       objectives: [{ standing: "te.essence_press", atLeast: 1 }],
       items: { "item.bottle": 6 },
-      icon: "te.press.idle@essence",
+      icon: "te.essence_press.idle",
     }),
   ),
   defineQuest(
@@ -2536,7 +2536,7 @@ export const quests = [
       needs: ["the_essence_press"],
       objectives: [{ count: "brewed", atLeast: 1 }],
       items: { "item.sugar": 4, "item.salt": 4 },
-      icon: "te.pot.idle@cauldron",
+      icon: "te.cauldron.idle",
     }),
   ),
   defineQuest(
@@ -2544,7 +2544,7 @@ export const quests = [
       needs: ["a_first_brew"],
       objectives: [{ count: "hint_brewed", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.poison_flask@cloudy",
+      icon: "item.potion@cloudy",
     }),
   ),
   defineQuest(
@@ -2552,7 +2552,7 @@ export const quests = [
       needs: ["a_first_brew"],
       objectives: [{ count: "splashed", atLeast: 1 }],
       items: { "item.glow_moss": 4 },
-      icon: "item.poison_flask@mending",
+      icon: "item.splash_flask@mending",
     }),
   ),
   defineQuest(
@@ -2560,7 +2560,7 @@ export const quests = [
       needs: ["a_hint_followed"],
       objectives: [{ count: "elixirs", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.poison_flask@hearty",
+      icon: "item.elixir_phial@hearty",
     }),
   ),
   defineQuest(
@@ -2568,7 +2568,7 @@ export const quests = [
       needs: ["an_elixir"],
       objectives: [{ count: "eclipse", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "item.poison_flask@eclipse",
+      icon: "item.elixir_phial@eclipse",
     }),
   ),
   // v0.7 stage C (5.5, D-253): a ritual, and the chapter's capstone.
@@ -2577,7 +2577,7 @@ export const quests = [
       needs: ["a_rune"],
       objectives: [{ count: "rituals", atLeast: 1 }],
       items: { "item.livingstone": 9 },
-      icon: "te.birdbath.idle@altar",
+      icon: "te.ritual_altar.idle",
     }),
   ),
   // The chapter's capstone (5.3): the Verdant Conclave makes a verdant ingot.
@@ -2587,7 +2587,7 @@ export const quests = [
       needs: ["a_ritual", "bloomsteel", "a_flower_farm", "the_eclipse_tonic"],
       objectives: [{ count: "rituals:recipe.ritual_verdant_conclave", atLeast: 1 }],
       items: { "item.satchel_rare": 2 },
-      icon: "item.ingot@verdant",
+      icon: "item.verdant_ingot",
     }),
   ),
   // v0.7 stage D (5.13): the Aspectry chapter, from the lens to thaumium.
@@ -2644,7 +2644,7 @@ export const quests = [
       needs: ["a_jar_of_phials"],
       objectives: [{ count: "infusions", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "te.birdbath.idle@altar",
+      icon: "te.ritual_altar.idle",
     }),
   ),
   defineQuest(
