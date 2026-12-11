@@ -331,6 +331,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -635,6 +644,15 @@
         "leaf_2": "water_1",
         "leaf_3": "water_2",
         "leaf_4": "sky_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -945,6 +963,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1249,6 +1276,15 @@
         "leaf_2": "water_1",
         "leaf_3": "water_2",
         "leaf_4": "sky_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -1559,6 +1595,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -1863,6 +1908,15 @@
         "leaf_2": "water_1",
         "leaf_3": "water_2",
         "leaf_4": "sky_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -2173,6 +2227,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -2480,6 +2543,15 @@
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
       }
     }
   },
@@ -2784,6 +2856,15 @@
         "leaf_2": "water_1",
         "leaf_3": "water_2",
         "leaf_4": "sky_3",
+        "soil_1": "ink_1",
+        "soil_2": "ink_2",
+        "soil_3": "ink_3"
+      },
+      "sable": {
+        "leaf_1": "ink_1",
+        "leaf_2": "ink_2",
+        "leaf_3": "petal_2",
+        "leaf_4": "petal_3",
         "soil_1": "ink_1",
         "soil_2": "ink_2",
         "soil_3": "ink_3"
@@ -9038,6 +9119,11 @@
         "grass_3": "sky_2",
         "grass_4": "sky_4",
         "warm_2": "ink_2"
+      },
+      "grimoire": {
+        "grass_3": "petal_3",
+        "grass_4": "petal_4",
+        "warm_2": "ink_3"
       }
     }
   },
@@ -13991,6 +14077,67 @@
       },
       "crown": {
         "petal_5": "warm_5"
+      }
+    }
+  },
+  "item.focus": {
+    "variants": {
+      "apprentice": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "adept": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "sky_3"
+      },
+      "archmage": {
+        "petal_5": "glow_3"
+      }
+    }
+  },
+  "item.spellbook": {
+    "variants": {
+      "apprentice": {
+        "petal_1": "leaf_1",
+        "petal_2": "leaf_2",
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
+      },
+      "adept": {
+        "petal_1": "water_1",
+        "petal_2": "water_2",
+        "petal_3": "water_3",
+        "petal_4": "water_4",
+        "petal_5": "sky_3"
+      },
+      "archmage": {
+        "petal_5": "glow_3"
+      }
+    }
+  },
+  "item.glyph_scroll": {
+    "variants": {
+      "form": {
+        "petal_3": "water_2",
+        "petal_4": "water_3",
+        "petal_5": "sky_3"
+      },
+      "effect": {
+        "petal_3": "warm_2",
+        "petal_4": "warm_3",
+        "petal_5": "warm_5"
+      },
+      "augment": {
+        "petal_3": "leaf_3",
+        "petal_4": "leaf_4",
+        "petal_5": "grass_5"
       }
     }
   }

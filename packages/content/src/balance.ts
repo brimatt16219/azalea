@@ -2116,6 +2116,25 @@ export const balance = {
     /** A mantle of the Shield's charge comes back after this long. */
     chargeSec: 20,
   },
+  /** Spellweaving (v0.9, 5.4, D-359). */
+  spells: {
+    /** Glyphs a focus, a spellbook or a parchment of each tier holds. */
+    capacity: [3, 6, 10],
+    /** Spells a character keeps. */
+    kept: 8,
+    nameChars: 24,
+    colors: 8,
+    /** The Aether reserve: a start, more for each glyph learned and each tier of holder carried. */
+    aetherBase: 100,
+    perGlyph: 10,
+    perTier: 20,
+    /** A share more for each Arcana level. */
+    perArcana: 0.02,
+    /** Aether back each second, and near a Nectar pool or outdoors at night. */
+    regen: 2,
+    regenNear: 4,
+    poolTiles: 6,
+  },
   /** What each night ritual does within its pedestal's reach (5.3). */
   nightRituals: {
     herdStar: 0.2,

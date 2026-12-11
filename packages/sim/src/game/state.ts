@@ -1,5 +1,6 @@
 import type { BlueprintData, Ghost, OwnBlueprint } from "./blueprints";
 import type { ProbedPiece } from "./signals";
+import type { SpellOp } from "./spells";
 import type {
   CookNeed,
   ItemRef,
@@ -8,6 +9,7 @@ import type {
   Offer,
   Placement as HexPlacement,
   Puzzle,
+  Spell,
 } from "@azalea/content";
 import type { Body, MoveInput } from "../movement";
 import type { Grid } from "../world/grid";
@@ -1119,8 +1121,22 @@ export interface Player {
   readonly stars?: StarsState;
   /** v0.9: the tick of the last hit taken, for the Shield's keystone (5.3). Never saved. */
   readonly guardAt?: number;
+  /** v0.9: glyphs learned, spells kept and the Aether left (5.4). Saved. Absent is none. */
+  readonly spells?: SpellsState;
   /** A Shield mantle's charges left, and the tick they were last counted (never saved, D-357). */
   readonly charges?: { readonly n: number; readonly at: number };
+}
+
+/** A character's Spellweaving (v0.9, 5.4, D-359). */
+export interface SpellsState {
+  /** Aether left in the reserve. */
+  readonly aether: number;
+  /** The reserve, worked out each second (`aetherMax`). */
+  readonly max: number;
+  /** Glyphs learned, in the order learned. */
+  readonly glyphs: readonly string[];
+  /** Spells kept, up to 8. */
+  readonly kept: readonly Spell[];
 }
 
 /** A character's stargazing (v0.9, 5.3, D-355). */
@@ -1635,6 +1651,8 @@ export type GameAction =
       readonly profileId: string;
       readonly kind: string | null;
     } & Cell)
+  /** At a Scribe's Table: keep, forget or inscribe a spell (v0.9, 5.4). */
+  | ({ readonly type: "spell"; readonly profileId: string } & Cell & SpellOp)
   /** Gives a heart at a Font, with the Thorn Charm in hand (v0.9, 5.2). */
   | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
   /** A Master Stone begins its rite or ends it (v0.9, 5.2). */
@@ -2216,7 +2234,11 @@ export type GameReject =
   /** A trace with a wrong line, or one missing (v0.9, 7.4). */
   | "wrong_trace"
   /** The starlight altar holds too little Starlight for the craft (v0.9, 5.3). */
-  | "no_starlight";
+  | "no_starlight"
+  /** A spell longer than its focus, book or parchment holds (v0.9, 5.4). */
+  | "too_long"
+  /** Too little Aether for the spell (v0.9, 5.4). */
+  | "no_aether";
 
 /** What a hit landed on. */
 export type CombatTarget =
@@ -2859,6 +2881,7 @@ export type GameEvent =
   | { readonly type: "charms"; readonly profileId: string }
   /** A character's stargazing changed (v0.9, 5.3): sent to them alone. */
   | { readonly type: "stars"; readonly profileId: string }
+  | { readonly type: "spells"; readonly profileId: string }
   | { readonly type: "rites" }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }

@@ -84,6 +84,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   hollis: "seedkeepers_sling",
   rowan: "heartwood_staff",
   astra: "star_chart_bow",
+  sable: "ink_quill",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -903,6 +904,31 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [tag("crystal")], count: [1, 3] },
       { kind: "bring", refs: [item("glass")], count: [4, 8] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // Sable the spellwright arrives once three glyphs are learned (v0.9, 5.7).
+  villager("sable", {
+    jobs: ["machine"],
+    look: { hair: "braid", outfit: "sable" },
+    arrival: [{ flag: "bloom.3" }, { count: "glyphs", atLeast: 3 }],
+    buys: { refs: [tag("glyph_scroll"), item("stardust"), tag("crystal")], perDay: 20 },
+    birthday: ["autumn", 9],
+    loved: [item("ink"), item("tea_leaf"), item("stardust")],
+    liked: [tag("glyph_scroll"), item("paper"), item("honey")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.honey_cake"],
+    friends: ["villager.quill", "villager.wick"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 22, at: "work" },
+      { from: 22, to: 28, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("paper")], count: [4, 8] },
+      { kind: "bring", refs: [item("ink")], count: [2, 4] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

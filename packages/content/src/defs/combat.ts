@@ -1,4 +1,5 @@
 import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
+import { spellWeapons } from "./spells";
 import { roostStatuses, roostWeapons } from "./galeRoost";
 import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
@@ -336,6 +337,12 @@ const signatureWeapons = [
     villager: "villager.astra",
     attacks: [{ pattern: "volley", power: 0.7, count: 3 }],
   }),
+  // Sable, the spellwright (v0.9, 5.7): an ink quill, its stroke a line of ink.
+  weapon("ink_quill", {
+    class: "dagger",
+    villager: "villager.sable",
+    attacks: [{ pattern: "line", power: 0.9, count: 2 }],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",
@@ -560,6 +567,7 @@ export const weapons = [
   ...sparkWeapons,
   ...reachWeapons,
   ...arkWeapons,
+  ...spellWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

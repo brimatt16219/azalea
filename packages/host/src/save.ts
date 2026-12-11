@@ -1,4 +1,4 @@
-import { HOME_TEMPLATE, HOME_ZONE, content, type balance } from "@azalea/content";
+import { HOME_TEMPLATE, HOME_ZONE, content, type Spell, type balance } from "@azalea/content";
 import type { Appearance, ChatLine } from "@azalea/protocol";
 import {
   CHUNK_SIZE,
@@ -316,6 +316,12 @@ export interface CharacterV3 {
   readonly charms?: { readonly slots: readonly (ItemStack | null)[] };
   /** v0.9: constellations traced, the one attuned to, star XP and perks (5.3). Absent is none. */
   readonly stars?: StarsState;
+  /** v0.9: glyphs learned, spells kept and the Aether left (5.4). Absent is none. */
+  readonly spells?: {
+    readonly aether: number;
+    readonly glyphs: readonly string[];
+    readonly kept: readonly Spell[];
+  };
   /** v0.7: armor worn, hat, top and boots (5.8). Absent is none. */
   readonly armor?: readonly (ItemStack | null)[];
   /** v0.7: how many enchants the character has taken, which moves the lectern's seed (5.7). */

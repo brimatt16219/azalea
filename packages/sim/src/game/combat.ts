@@ -1,4 +1,5 @@
 import { learn, livingEarn } from "./living";
+import { castCost, focusWeapon, spendAether } from "./spells";
 import { wardTakes } from "./charms";
 import { foundGear } from "./gear";
 import type {
@@ -75,7 +76,10 @@ function stackIn(player: Player, slot: number): ItemStack | null {
 /** The weapon a stack is, if it is one. */
 export function weaponOf(draft: Draft, stack: ItemStack | null | undefined): WeaponDef | undefined {
   const id = stack ? draft.lookups.item(stack.item)?.weapon : undefined;
-  return id ? draft.lookups.weapon(id) : undefined;
+  const weapon = id ? draft.lookups.weapon(id) : undefined;
+  // A focus fights with the spell inscribed on it (v0.9, 5.4).
+  if (weapon && stack?.item.startsWith("item.focus_")) return focusWeapon(stack, weapon);
+  return weapon;
 }
 
 /** What one attack of a weapon does in a player's hands now: power, reach, cooldown and crit. */
@@ -949,7 +953,15 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
       const manual = player.combatMode === "manual";
       if (manual && AIMED_PATTERNS.has(attack.pattern) && !(player.drawn && player.attacking))
         return;
+      // A focus casts only while its holder has the Aether, and otherwise rests (v0.9, 5.4).
+      const cost = castCost(stackIn(player, slot));
+      if (cost > (player.spells?.aether ?? 0)) return;
       if (!fire(draft, zone, playerFighter(player), slot, index, manual)) return;
+      if (cost > 0) {
+        const caster = draft.player(profileId);
+        if (caster) spendAether(draft, caster, cost);
+        draft.count("spells_cast", "focus");
+      }
       const after = draft.player(profileId) ?? player;
       const numbers = attackNumbers(draft, after, weapon, attack, stackIn(after, slot));
       const ready = { ...after.combat.ready, [key]: draft.tick + numbers.cooldownTicks };

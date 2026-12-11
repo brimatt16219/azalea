@@ -50,6 +50,7 @@ import {
   ZONE_LAYERS,
   balance,
   zoneTemplates,
+  SpellSchema,
 } from "@azalea/content";
 import { z } from "zod";
 import { InputBindingsSchema } from "./bindings";
@@ -200,6 +201,9 @@ export const RejectReasonSchema = z.enum([
   "not_up",
   "wrong_trace",
   "no_starlight",
+  // v0.9 Spellweaving
+  "too_long",
+  "no_aether",
 ]);
 export type RejectReason = z.infer<typeof RejectReasonSchema>;
 
@@ -431,6 +435,8 @@ const plainInstances = [
   }),
   // v0.9 (5.7): a star chart, the constellation Astra copied onto it.
   z.strictObject({ chart: z.string().startsWith("constellation.").max(48) }),
+  // v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment.
+  z.strictObject({ spell: SpellSchema }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -562,6 +568,16 @@ export const StarsSchema = z.strictObject({
 });
 
 export type Stars = z.infer<typeof StarsSchema>;
+
+/** A character's Spellweaving (v0.9, 5.4): glyphs learned, spells kept and Aether. */
+export const SpellsSchema = z.strictObject({
+  aether: z.number().min(0),
+  max: z.number().min(0),
+  glyphs: z.array(z.string().min(1).max(32)).max(32),
+  kept: z.array(SpellSchema).max(balance.spells.kept),
+});
+
+export type SpellsView = z.infer<typeof SpellsSchema>;
 
 /** The lasting rites that stand, each round its Master Stone (v0.9, 5.2). */
 export const RitesSchema = z.strictObject({
@@ -1931,6 +1947,29 @@ export const clientMessages = {
   }),
   /** Attuned at an attunement altar to a bright constellation traced (v0.9, 5.3). */
   attune: z.strictObject({ seq, ...CellSchema.shape, constellation: ConstellationIdSchema }),
+  /** At a Scribe's Table: keep a spell, forget one, or inscribe one on a holder in the bag (v0.9, 5.4). */
+  spell: z.discriminatedUnion("op", [
+    z.strictObject({
+      seq,
+      ...CellSchema.shape,
+      op: z.literal("keep"),
+      index: z.number().int().min(0).max(15),
+      spell: SpellSchema,
+    }),
+    z.strictObject({
+      seq,
+      ...CellSchema.shape,
+      op: z.literal("forget"),
+      index: z.number().int().min(0).max(15),
+    }),
+    z.strictObject({
+      seq,
+      ...CellSchema.shape,
+      op: z.literal("inscribe"),
+      index: z.number().int().min(0).max(15),
+      slot: z.number().int().min(0).max(63),
+    }),
+  ]),
   /** A perk of the web taken (v0.9, 5.3). */
   perk: z.strictObject({ seq, perk: z.string().min(1).max(64) }),
   /** A crystal from the bag cut at a grindstone, or merged with another at the starlight altar (v0.9, 5.3). */
@@ -2114,6 +2153,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   rite: "action",
   trace: "action",
   attune: "action",
+  spell: "action",
   perk: "action",
   crystal: "action",
   jobGive: "action",
@@ -2833,6 +2873,7 @@ export const serverMessages = {
   rites: RitesSchema,
   /** Our stargazing, to us alone, when it changes (v0.9, 5.3). */
   stars: StarsSchema,
+  spells: SpellsSchema,
   /** Home's districts, to everyone, when one forms, levels or goes (v0.8, 5.8). */
   districts: z.strictObject({ list: z.array(DistrictSchema).max(64) }),
   /** An entry's puzzle, made on the host from its seed, with Quill's hint (v0.7, 6.5). */
