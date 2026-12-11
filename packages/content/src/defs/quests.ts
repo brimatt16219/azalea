@@ -2396,7 +2396,7 @@ export const quests = [
     canopy("callings", "the_stones_wake", {
       objectives: [{ count: "stones_woken", atLeast: 1 }],
       items: { "item.satchel_common": 1 },
-      icon: "te.waystone.awake@calling",
+      icon: "te.calling_stone.awake",
     }),
   ),
   defineQuest(
@@ -2404,7 +2404,7 @@ export const quests = [
       needs: ["the_stones_wake"],
       objectives: [{ count: "callings_chosen", atLeast: 1 }],
       items: { "item.torch": 4 },
-      icon: "ui.skill.engineering@calling",
+      icon: "ui.calling.engineer",
     }),
   ),
   defineQuest(
@@ -2412,7 +2412,7 @@ export const quests = [
       needs: ["a_calling"],
       objectives: [{ count: "calling_rank:3", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "ui.skill.mining@calling",
+      icon: "ui.calling.mason",
     }),
   ),
   defineQuest(
@@ -2420,7 +2420,7 @@ export const quests = [
       needs: ["a_calling"],
       objectives: [{ count: "callings_tried:2", atLeast: 1 }],
       items: { "item.copper_ingot": 4 },
-      icon: "ui.skill.cooking@calling",
+      icon: "ui.calling.chef",
     }),
   ),
   // The done line of the milestone: one character has switched between three callings.
@@ -2429,7 +2429,7 @@ export const quests = [
       needs: ["a_change_of_hats"],
       objectives: [{ count: "callings_tried:3", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "ui.skill.husbandry@calling",
+      icon: "ui.calling.rancher",
     }),
   ),
   defineQuest(
@@ -2437,7 +2437,7 @@ export const quests = [
       needs: ["finding_your_feet"],
       objectives: [{ count: "capstones", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "ui.skill.farming@calling",
+      icon: "ui.calling.florist",
     }),
   ),
   // v0.7 stage B (5.13): the Florabinding half of "Florabinding and Brewing". The
@@ -2446,7 +2446,7 @@ export const quests = [
     canopy("florabinding", "a_magic_flower", {
       objectives: [{ standing: "generating", atLeast: 1 }],
       items: { "item.satchel_common": 1 },
-      icon: "crop.buttercup.bloom@dayblossom",
+      icon: "te.magic_flower.dayblossom",
     }),
   ),
   defineQuest(
@@ -2454,7 +2454,7 @@ export const quests = [
       needs: ["a_magic_flower"],
       objectives: [{ count: "nectar_made", atLeast: 1000 }],
       items: { "item.glass": 4 },
-      icon: "crop.bluebell.bloom@nightshadelily",
+      icon: "te.magic_flower.nightshade_lily",
     }),
   ),
   defineQuest(
@@ -2478,7 +2478,7 @@ export const quests = [
       needs: ["a_spreader_bound"],
       objectives: [{ standing: "functional", atLeast: 1 }],
       items: { "item.bone_meal": 8 },
-      icon: "crop.bluebell.bloom@wateringlotus",
+      icon: "te.magic_flower.watering_lotus",
     }),
   ),
   defineQuest(
@@ -2486,7 +2486,7 @@ export const quests = [
       needs: ["a_magic_flower"],
       objectives: [{ count: "purified", atLeast: 1 }],
       items: { "item.heartwood_log": 8 },
-      icon: "crop.daisy.bloom@purifyingdaisy",
+      icon: "te.magic_flower.purifying_daisy",
     }),
   ),
   defineQuest(
@@ -2519,7 +2519,7 @@ export const quests = [
       needs: ["a_helping_flower"],
       objectives: [{ count: "daisy_harvests", atLeast: 50 }],
       items: { "item.satchel_rare": 1 },
-      icon: "crop.daisy.bloom@harvestdaisy",
+      icon: "te.magic_flower.harvest_daisy",
     }),
   ),
   // v0.7 stage C (5.13): the Brewing half.

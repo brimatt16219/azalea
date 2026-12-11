@@ -95,7 +95,7 @@ export const skills = [
     id: "skill.arcana",
     name: "skill.arcana.name",
     description: "skill.arcana.desc",
-    icon: "ui.skill.friendship@arcana",
+    icon: "ui.skill.arcana",
     // An infusion a little steadier: instability down 1 percent a level.
     passive: { stat: "instability", perLevel: -0.01 },
   }),
