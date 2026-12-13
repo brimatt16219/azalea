@@ -9856,6 +9856,11 @@ export const en = {
   "rite.fair_weather.name": "Rite of Fair Weather",
   "rite.open_sky.name": "Rite of the Open Sky",
   "refuse.riteIncomplete": "The stones round it don't make a rite yet.",
+  "item.program_card.name": "Program card",
+  "item.program_card.desc":
+    "Up to six steps a golem follows in a loop. Write it at a Scribe's Table.",
+  "weapon.golem_slam.name": "Golem slam",
+  "weapon.golem_slam.desc": "A guard golem's heavy fists, thumping all around it.",
   "refuse.golemCap":
     "The island has all the golems it can keep for now. A bud opens room for more.",
   "refuse.wrongBody": "That body is not strong enough for this core's job.",

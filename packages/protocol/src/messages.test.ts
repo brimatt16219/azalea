@@ -122,6 +122,20 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
     put: [{ x: 2, y: 6, z: 9 }],
   },
   golemRecall: { seq: 26, golem: "golem.1" },
+  programWrite: {
+    seq: 27,
+    x: 3,
+    y: 4,
+    z: 9,
+    slot: 2,
+    steps: [
+      { op: "go", flag: 0 },
+      { op: "take", item: "item.turnip_seeds", count: 8, if: { kind: "signal" } },
+      { op: "job" },
+      { op: "put", if: { kind: "count", item: "item.turnip", below: 20 } },
+      { op: "wait", sec: 5 },
+    ],
+  },
   trace: {
     seq: 24,
     constellation: "constellation.plough",
@@ -178,9 +192,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 103 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 104 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(103);
+    expect(types).toHaveLength(104);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -1241,7 +1255,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 122", () => {
-  expect(PROTOCOL_VERSION).toBe(126);
+  expect(PROTOCOL_VERSION).toBe(127);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

@@ -1,4 +1,5 @@
-import { defineItem, defineRecipe, defineTileEntity } from "../define";
+import { defineItem, defineRecipe, defineTileEntity, defineWeapon } from "../define";
+import type { WeaponDef } from "../schema";
 
 /**
  * Golems (docs/30-milestone-v0.9-spec.md 5.5 and 6.5, D-329, D-362): a body
@@ -119,6 +120,28 @@ export function coreOfItem(item: string): { job: GolemJob; power: GolemPower } |
   return job && power ? { job, power } : undefined;
 }
 
+/**
+ * A program card's steps (call 37, D-363): up to 6, run in a loop. Each may
+ * wait on a condition: a signal beside its golem's bench above 0, or fewer
+ * of an item than a number in its put chests (a stock kept topped up).
+ */
+export type ProgramIf =
+  | { readonly kind: "signal" }
+  | { readonly kind: "count"; readonly item: string; readonly below: number };
+export type ProgramStep = { readonly if?: ProgramIf | undefined } & (
+  | { readonly op: "go"; readonly flag: number }
+  | { readonly op: "take"; readonly item: string; readonly count: number }
+  | { readonly op: "put" }
+  | { readonly op: "job" }
+  | { readonly op: "wait"; readonly sec: number }
+);
+export const PROGRAM_OPS = ["go", "take", "put", "job", "wait"] as const;
+/** The most steps a card holds. */
+export const PROGRAM_STEPS = 6;
+
+/** The weapon a guard golem fights with beside its builder (5.5): a heavy slam. */
+export const GOLEM_WEAPON = "weapon.golem_slam" as const;
+
 /** What each core asks besides its rock crystal, a token of its job. */
 const JOB_TOKEN: Record<GolemJob, readonly [string, number]> = {
   harvest: ["item.turnip", 4],
@@ -175,7 +198,25 @@ export const golemEntities = [
   }),
 ];
 
+export const golemWeapons: readonly (WeaponDef & { readonly id: typeof GOLEM_WEAPON })[] = [
+  defineWeapon({
+    id: GOLEM_WEAPON,
+    name: "weapon.golem_slam.name",
+    description: "weapon.golem_slam.desc",
+    class: "sword",
+    attacks: [{ pattern: "aura", power: 1.2, range: 1.5, cooldownSec: 1.4, radius: 1.5 }],
+  }),
+];
+
 export const golemItems = [
+  defineItem({
+    id: "item.program_card",
+    name: "item.program_card.name",
+    description: "item.program_card.desc",
+    sprite: "item.program_card",
+    maxStack: 1,
+    tags: tagged("program_card"),
+  }),
   defineItem({
     id: "item.golem_bench",
     name: "item.golem_bench.name",
@@ -238,6 +279,17 @@ export const golemRecipes = [
       { ref: { item: "item.linen" }, count: 1 },
     ],
     outputs: [{ item: "item.field_flag", count: 2 }],
+    timeSec: 1,
+    requires: CANOPY,
+  }),
+  defineRecipe({
+    id: "recipe.program_card",
+    station: "station.workbench",
+    inputs: [
+      { ref: { item: "item.paper" }, count: 1 },
+      { ref: { item: "item.copper_ingot" }, count: 1 },
+    ],
+    outputs: [{ item: "item.program_card", count: 1 }],
     timeSec: 1,
     requires: CANOPY,
   }),

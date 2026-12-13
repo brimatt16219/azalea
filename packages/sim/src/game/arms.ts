@@ -184,6 +184,22 @@ export function startArm(draft: Draft, zone: ZoneDraft, entity: TileEntity): voi
  * player could make, of plain inputs (no emptied buckets, no tools kept, no
  * Pels). Null clears it.
  */
+/**
+ * Why a recipe cannot be set on a crafter or a craft golem (D-217, D-363): a
+ * workbench or hand recipe with plain inputs whose condition holds for whoever
+ * sets it. Undefined when it can.
+ */
+export function crafterRefusal(draft: Draft, player: Player, recipeId: string): Outcome {
+  const recipe = draft.lookups.recipe(recipeId);
+  if (!recipe || (recipe.station !== "station.workbench" && recipe.station !== "hand")) {
+    return "wrong_target";
+  }
+  if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
+  const plain = recipe.inputs.every((one) => !one.emptied && one.consumed !== false);
+  if (!plain || recipe.pels || recipe.loot) return "not_allowed";
+  return undefined;
+}
+
 export function setCrafterRecipe(
   draft: Draft,
   player: Player,
@@ -199,13 +215,8 @@ export function setCrafterRecipe(
     zone.putEntity({ ...crafter, state });
     return undefined;
   }
-  const recipe = draft.lookups.recipe(recipeId);
-  if (!recipe || (recipe.station !== "station.workbench" && recipe.station !== "hand")) {
-    return "wrong_target";
-  }
-  if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
-  const plain = recipe.inputs.every((one) => !one.emptied && one.consumed !== false);
-  if (!plain || recipe.pels || recipe.loot) return "not_allowed";
-  zone.putEntity({ ...crafter, state: { ...crafter.state, craftRecipe: recipe.id } });
+  const refused = crafterRefusal(draft, player, recipeId);
+  if (refused) return refused;
+  zone.putEntity({ ...crafter, state: { ...crafter.state, craftRecipe: recipeId } });
   return undefined;
 }

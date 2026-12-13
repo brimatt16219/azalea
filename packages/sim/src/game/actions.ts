@@ -1,7 +1,7 @@
 import { livingEarn } from "./living";
 import { castBook, spellAction, turretSet } from "./spells";
 import { riteAction } from "./rites";
-import { golemBuild, golemRecall, golemSet } from "./golems";
+import { golemBuild, golemRecall, golemSet, programWrite } from "./golems";
 import { attune as attuneStars, takePerk, trace } from "./stars";
 import {
   attuneCrystal,
@@ -1831,7 +1831,19 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         action.core,
       );
     case "golemSet":
-      return golemSet(draft, player, action.golem, action.flags, action.take, action.put);
+      return golemSet(draft, player, action.golem, action.flags, action.take, action.put, {
+        recipe: action.recipe,
+        card: action.card,
+      });
+    case "programWrite":
+      return programWrite(
+        draft,
+        player,
+        zone,
+        { x: action.x, y: action.y, z: action.z },
+        action.slot,
+        action.steps,
+      );
     case "golemRecall":
       return golemRecall(draft, player, action.golem);
     case "signature":

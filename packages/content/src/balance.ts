@@ -2136,6 +2136,8 @@ export const balance = {
     idleSec: 10,
     /** Steps to job levels 2 and 3. */
     levels: [100, 400],
+    /** A guard golem's health: a companion's, times this, times its body's carry (D-363). */
+    guardHealth: 0.4,
   },
   spells: {
     /** Glyphs a focus, a spellbook or a parchment of each tier holds. */
