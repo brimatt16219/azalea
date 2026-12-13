@@ -1479,7 +1479,18 @@ export const ComponentDefSchema = z.discriminatedUnion("kind", [
       .optional(),
     gate: z.enum(["and", "or", "not", "compare", "latch", "timer", "counter", "pulse"]).optional(),
     acts: z
-      .enum(["machine", "reverse", "door", "lamp", "note", "handle", "switch", "valve", "station"])
+      .enum([
+        "machine",
+        "reverse",
+        "door",
+        "lamp",
+        "note",
+        "handle",
+        "switch",
+        "valve",
+        "station",
+        "spell",
+      ])
       .optional(),
   }),
   /** A pump (5.4): beside water, puts `mbPerSec` of it into its pipes while it has Spark. */
@@ -3544,6 +3555,8 @@ export const SERVICE_KINDS = [
   "reset_living",
   /** Astra names what is up tonight and when the next shower falls (v0.9, 5.7). */
   "tonights_sky",
+  "read_spell",
+  "reinscribe",
   /** Astra copies a constellation the character traced onto a star chart (v0.9, 5.7). */
   "copy_constellation",
 ] as const;

@@ -686,3 +686,34 @@ describe("Astra (v0.9, 5.7, D-357)", () => {
     expect(world.act("bea", { type: "useItem", slot: 0 })).toBe("already_known");
   });
 });
+
+describe("Sable (v0.9, 5.7, D-360)", () => {
+  const SABLE = "villager.sable";
+  const pick = {
+    name: "Pick",
+    color: 0,
+    form: "glyph.touch",
+    effects: [{ glyph: "glyph.harvest", augments: ["glyph.area"] }],
+  };
+
+  test("reads a spell's glyphs, and moves a spell to a holder that fits it", () => {
+    const world = townWith([SABLE], 3);
+    const inventory = [...world.player("ada").inventory];
+    inventory[20] = { item: "item.spell_parchment", count: 1, inst: { spell: pick } };
+    inventory[21] = { item: "item.spellbook_apprentice", count: 1 };
+    world.patch("ada", { inventory });
+    const slotOf = (item: string) =>
+      world.player("ada").inventory.findIndex((one) => one?.item === item);
+    const from = slotOf("item.spell_parchment");
+    expect(serve(world, "service.sable.read_spell", { slot: from })).toBeUndefined();
+    expect(of(world, "service").at(-1)?.items).toEqual([
+      "glyph.touch",
+      "glyph.harvest",
+      "glyph.area",
+    ]);
+    const to = slotOf("item.spellbook_apprentice");
+    expect(serve(world, "service.sable.reinscribe", { slot: from, to })).toBeUndefined();
+    expect(world.player("ada").inventory[to]?.inst).toEqual({ spell: pick });
+    expect(world.player("ada").inventory[from]?.inst).toBeUndefined();
+  });
+});

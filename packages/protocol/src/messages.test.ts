@@ -122,6 +122,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
     ],
   },
   attune: { seq: 25, x: 3, y: 4, z: 9, constellation: "constellation.plough" },
+  turretSet: { seq: 27, x: 3, y: 4, z: 9, every: 10 },
   spell: {
     seq: 26,
     x: 3,
@@ -168,9 +169,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 99 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 100 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(99);
+    expect(types).toHaveLength(100);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -1207,7 +1208,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 122", () => {
-  expect(PROTOCOL_VERSION).toBe(123);
+  expect(PROTOCOL_VERSION).toBe(124);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {

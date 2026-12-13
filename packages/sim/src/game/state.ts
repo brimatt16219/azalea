@@ -340,6 +340,8 @@ export interface ServiceUse {
   readonly enchant?: string | undefined;
   /** A workshop line, for Brie's set a ledger (v0.8, 5.7). */
   readonly line?: string | undefined;
+  /** A second bag slot: where Sable moves a spell to (v0.9, 5.7). */
+  readonly to?: number | undefined;
 }
 
 export interface ProjectState {
@@ -886,7 +888,9 @@ export type EventKind =
   /** A Font's orb pours into its binder's Wellspring, each second (5.2). */
   | "font"
   /** A collector crystal sends its hour's Starlight along its beam (v0.9, 5.3). */
-  | "starlight";
+  | "starlight"
+  | "rune"
+  | "turret";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1492,7 +1496,9 @@ export type InteractVerb =
   /** Scans a thing with a lens in hand, reaching past the hand (v0.7, 5.6). */
   | "scan"
   /** Picks a machine up whole with the Engineer's wrench (v0.7, 5.1, D-262). */
-  | "lift";
+  | "lift"
+  /** v0.9: a spellbook in hand cast at a cell (5.4). */
+  | "cast";
 
 /** How a character looks (call 27): body tones and styles by index, and a dye's look. */
 export interface Wardrobe {
@@ -1651,6 +1657,8 @@ export type GameAction =
       readonly profileId: string;
       readonly kind: string | null;
     } & Cell)
+  /** Sets a spell turret's timer in seconds, 0 for its signal alone (v0.9, 5.4). */
+  | ({ readonly type: "turretSet"; readonly profileId: string; readonly every: number } & Cell)
   /** At a Scribe's Table: keep, forget or inscribe a spell (v0.9, 5.4). */
   | ({ readonly type: "spell"; readonly profileId: string } & Cell & SpellOp)
   /** Gives a heart at a Font, with the Thorn Charm in hand (v0.9, 5.2). */

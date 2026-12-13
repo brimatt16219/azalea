@@ -1,5 +1,5 @@
 import { livingEarn } from "./living";
-import { spellAction } from "./spells";
+import { castBook, spellAction, turretSet } from "./spells";
 import { riteAction } from "./rites";
 import { attune as attuneStars, takePerk, trace } from "./stars";
 import {
@@ -875,6 +875,8 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
       return pull(draft, player, zone, cell);
     case "turn":
       return turnPiece(draft, player, zone, cell);
+    case "cast":
+      return castBook(draft, player, zone, cell);
     case "lift":
       // With an empty hand, an animal goes back into its basket as it was (D-313).
       if (!player.inventory[player.selected] && animalAt(draft, zone.id, cell)) {
@@ -1773,6 +1775,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       return adoptPet(draft, player, action.slot, action.pet);
     case "thorn":
       return thorn(draft, player, zone, action);
+    case "turretSet":
+      return turretSet(
+        draft,
+        player,
+        zone,
+        { x: action.x, y: action.y, z: action.z },
+        action.every,
+      );
     case "spell": {
       const { type, profileId, x, y, z, ...op } = action;
       void type;

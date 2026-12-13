@@ -311,6 +311,11 @@ export interface SignalSettings {
 }
 
 export interface TileEntityState {
+  /** v0.9 (5.4): a rune trap's spell, the tick its hour ends and who laid it. */
+  readonly rune?: { readonly spell: Spell; readonly until: number; readonly by?: string };
+  /** v0.9 (5.4): a spell turret's timer in seconds, 0 for its signal alone. */
+  readonly turret?: { readonly every: number };
+
   /**
    * The sky-boats at a dock (v0.5, 5.5): at home its own, at an island's dock
    * every boat that landed there. Each sails back to the dock it belongs to.

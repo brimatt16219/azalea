@@ -257,6 +257,15 @@ export const spellWeapons = SPELL_TIERS.map(focusWeapon);
 
 export const spellItems = [
   defineItem({
+    id: "item.spell_turret",
+    name: "item.spell_turret.name",
+    description: "item.spell_turret.desc",
+    sprite: "te.spell_turret",
+    maxStack: 8,
+    tags: tagged("magic"),
+    places: "te.spell_turret",
+  }),
+  defineItem({
     id: "item.tender_grimoire",
     name: "item.tender_grimoire.name",
     description: "item.tender_grimoire.desc",
@@ -321,6 +330,39 @@ export const spellItems = [
 ];
 
 export const spellEntities = [
+  // A spell turret (5.4): casts its parchment's spell at the cell it faces, on a rising signal or a timer.
+  defineTileEntity({
+    id: "te.spell_turret",
+    name: "te.spell_turret.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: {
+      hardness: 1,
+      tool: "pickaxe",
+      minTier: 0,
+      drops: { rolls: [{ item: "item.spell_turret", min: 1, max: 1, chance: 1 }] },
+      requiresEmpty: true,
+    },
+    components: [
+      { kind: "container", slots: 1, filter: ["spell_holder"] },
+      { kind: "signal", role: "actuator", acts: "spell" },
+      { kind: "light", value: 1, color: "petal" },
+    ],
+    sprite: "te.spell_turret",
+    faces: true,
+    tags: tagged("magic", "spell_turret"),
+  }),
+  // A rune trap (5.4): a spell laid on the ground, cast on its cell every few seconds for a game hour.
+  defineTileEntity({
+    id: "te.rune_trap",
+    name: "te.rune_trap.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: { hardness: 0, tool: "any", minTier: 0, drops: { rolls: [] } },
+    components: [{ kind: "light", value: 1, color: "petal" }],
+    sprite: "te.rune_trap",
+    tags: tagged("magic", "rune_trap"),
+  }),
   defineTileEntity({
     id: "te.scribes_table",
     name: "te.scribes_table.name",
@@ -374,6 +416,17 @@ export const spellRecipes = [
     outputs: [{ item: "item.scribes_table", count: 1 }],
     timeSec: 0,
     requires: CANOPY,
+  }),
+  defineRecipe({
+    id: "recipe.spell_turret",
+    station: AT_TABLE,
+    inputs: ins([
+      ["item.livingstone", 4],
+      ["item.rock_crystal", 1],
+      ["item.copper_ingot", 2],
+    ]),
+    outputs: [{ item: "item.spell_turret", count: 1 }],
+    timeSec: 0,
   }),
   defineRecipe({
     id: "recipe.spell_parchment",

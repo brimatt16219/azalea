@@ -1,4 +1,5 @@
-import { skyTonight } from "@azalea/content";
+import { glyphsOf, holderCapacity, skyTonight, spellProblem } from "@azalea/content";
+import { spellOn } from "./spells";
 import { forgetTraits } from "./living";
 import { readFont } from "./heartcraft";
 import { setFirstLine } from "./workshops";
@@ -246,6 +247,34 @@ function runService(
       let shower = day;
       while (!skyTonight(shower).shower && shower < day + 120) shower++;
       tell([String(shower), ...skyTonight(day).up]);
+      return undefined;
+    }
+    case "read_spell": {
+      // Sable reads the spell on a holder from the bag: its cost, length and what each glyph does (v0.9, 5.7).
+      const spell = spellOn(use.slot === undefined ? undefined : player.inventory[use.slot]);
+      if (!spell) return "missing";
+      tell(glyphsOf(spell));
+      return undefined;
+    }
+    case "reinscribe": {
+      // Sable moves a spell from one holder in the bag to another that holds its length (v0.9, 5.7).
+      if (use.slot === undefined || use.to === undefined || use.slot === use.to) return "missing";
+      const from = player.inventory[use.slot];
+      const to = player.inventory[use.to];
+      const spell = spellOn(from);
+      const capacity = to ? holderCapacity(to.item) : undefined;
+      if (!from || !to || !spell || capacity === undefined) return "wrong_target";
+      if (spellProblem(spell, capacity)) return "too_long";
+      const { inst: _gone, ...bare } = from;
+      void _gone;
+      draft.setPlayer({
+        ...player,
+        inventory: withSlot(withSlot(player.inventory, use.slot, bare), use.to, {
+          ...to,
+          inst: { spell },
+        }),
+      });
+      draft.out.push({ type: "inventory", profileId: player.profileId });
       return undefined;
     }
     case "copy_constellation": {

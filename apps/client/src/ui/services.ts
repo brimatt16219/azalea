@@ -98,6 +98,9 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   // Astra reads tonight's sky, and copies the constellation attuned to or first traced (v0.9, 5.7).
   tonights_sky: "ask",
   copy_constellation: "ask",
+  // Sable's screens come with the Spellweaving client (v0.9, row 12).
+  read_spell: "ask",
+  reinscribe: "ask",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

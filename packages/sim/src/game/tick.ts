@@ -2,7 +2,7 @@ import { livingEarn } from "./living";
 import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
-import { aetherTick } from "./spells";
+import { aetherTick, runeEvent, turretEvent } from "./spells";
 import { isNight } from "./skills";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
 import { starlightHour } from "./starlight";
@@ -376,6 +376,10 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return vitalityHour(draft, zone, cell);
     case "starlight":
       return starlightHour(draft, zone, cell);
+    case "rune":
+      return runeEvent(draft, zone, cell);
+    case "turret":
+      return turretEvent(draft, zone, cell);
     case "phantom":
       return phantomEvent(draft, zone, cell);
     case "font":
