@@ -2117,6 +2117,26 @@ export const balance = {
     chargeSec: 20,
   },
   /** Spellweaving (v0.9, 5.4, D-359). */
+  /** Golems (v0.9, 5.5, D-362). */
+  golems: {
+    /** Golems a world keeps: in Canopy, after the second bud, after the third. */
+    caps: [8, 16, 24],
+    /** Of its power a golem draws for each step of work. */
+    drawPerStep: 2,
+    /** It sleeps on its bench from 22:00 to 6:00. */
+    sleep: [22, 6],
+    /** Tiles from its bench it looks for its power: a pool, a Font or a starlight store. */
+    powerTiles: 8,
+    /** Field flags a golem keeps, and chests to take from and put into. */
+    flags: 4,
+    chests: 4,
+    /** A step is its walk and this long, divided by its job level. */
+    workSec: 1,
+    /** How long it rests when it has nothing to do before it looks again. */
+    idleSec: 10,
+    /** Steps to job levels 2 and 3. */
+    levels: [100, 400],
+  },
   spells: {
     /** Glyphs a focus, a spellbook or a parchment of each tier holds. */
     capacity: [3, 6, 10],

@@ -592,6 +592,38 @@ function planPath(walk: Walking, from: PathStep, to: PathStep): PathStep[] | nul
   return null;
 }
 
+/**
+ * A golem's walk (v0.9, 6.5): the villager planner to a spot at a cell or
+ * beside it, at the cell's layer give or take a step. Spots nearer the
+ * golem are tried first; the first it can reach is its goal. Null when it
+ * reaches none.
+ */
+export function golemPath(
+  draft: Draft,
+  zone: ZoneDraft,
+  from: PathStep,
+  cell: Cell,
+  beside: boolean,
+): { readonly stand: PathStep; readonly steps: number } | null {
+  const walk = walking(draft, zone);
+  const spots: PathStep[] = [];
+  const sides: readonly (readonly [number, number])[] = beside ? SIDES : [[0, 0], ...SIDES];
+  for (const [dx, dy] of sides) {
+    const x = cell.x + dx;
+    const y = cell.y + dy;
+    const h = walk.into(x, y, 2 * cell.z);
+    if (h !== null && Math.abs(h - 2 * cell.z) <= 2) spots.push({ x, y, h });
+  }
+  const far = (spot: PathStep) => Math.abs(spot.x - from.x) + Math.abs(spot.y - from.y);
+  for (const spot of spots.sort((a, b) => far(a) - far(b))) {
+    if (spot.x === from.x && spot.y === from.y && spot.h === from.h)
+      return { stand: spot, steps: 0 };
+    const path = planPath(walk, from, spot);
+    if (path) return { stand: spot, steps: path.length };
+  }
+  return null;
+}
+
 /** Which way a villager looks when moving by this much. */
 function facingOf(dx: number, dy: number, was: Villager["facing"]): Villager["facing"] {
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";

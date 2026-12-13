@@ -113,6 +113,15 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
   thorn: { seq: 21, x: 3, y: 4, z: 9 },
   charm: { seq: 22, op: "use", slot: 1, x: 3, y: 4, z: 9 },
   rite: { seq: 23, x: 3, y: 4, z: 9, start: true },
+  golemBuild: { seq: 24, x: 3, y: 4, z: 9, body: 0, core: 1 },
+  golemSet: {
+    seq: 25,
+    golem: "golem.1",
+    flags: [{ x: 5, y: 5, z: 9 }],
+    take: [{ x: 2, y: 9, z: 9 }],
+    put: [{ x: 2, y: 6, z: 9 }],
+  },
+  golemRecall: { seq: 26, golem: "golem.1" },
   trace: {
     seq: 24,
     constellation: "constellation.plough",
@@ -169,9 +178,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 100 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 103 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(100);
+    expect(types).toHaveLength(103);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -683,6 +692,28 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   rites: {
     list: [{ zoneId: "home", x: 3, y: 4, z: 9, rite: "rite.plenty", by: "p1", paused: false }],
   },
+  golems: {
+    list: [
+      {
+        id: "golem.1",
+        by: "p1",
+        body: "clay",
+        job: "harvest",
+        power: "nectar",
+        zoneId: "home",
+        bench: { x: 2, y: 2, z: 9 },
+        flags: [{ x: 7, y: 3, z: 9 }],
+        take: [],
+        put: [{ x: 2, y: 6, z: 9 }],
+        carry: [{ item: "item.turnip", count: 2 }, null],
+        x: 5,
+        y: 6,
+        h: 18,
+        arrive: 40,
+        steps: 3,
+      },
+    ],
+  },
   districts: { list: [{ x: 4, y: 5, z: 9, kind: "farm", points: 49, level: 2 }] },
   researchPuzzle: {
     entry: "research.first_steps",
@@ -1163,6 +1194,8 @@ describe("refusal reasons (7.4)", () => {
       "no_vitality",
       "min_hearts",
       "rite_incomplete",
+      "golem_cap",
+      "wrong_body",
       "not_night",
       "not_up",
       "wrong_trace",
@@ -1170,7 +1203,7 @@ describe("refusal reasons (7.4)", () => {
       "too_long",
       "no_aether",
     ]);
-    expect(RejectReasonSchema.options).toHaveLength(103);
+    expect(RejectReasonSchema.options).toHaveLength(105);
     for (const reason of RejectReasonSchema.options) {
       expect(rejectForCloseCode(closeCodeForReject(reason))).toBe(reason);
     }
@@ -1208,7 +1241,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 122", () => {
-  expect(PROTOCOL_VERSION).toBe(125);
+  expect(PROTOCOL_VERSION).toBe(126);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {
