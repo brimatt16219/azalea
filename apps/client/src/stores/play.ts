@@ -8,6 +8,7 @@ import {
   type Hex,
   type JobKind,
   type Placement,
+  type Spell,
   type StringKey,
   type DistrictKind,
   type VillagerId,
@@ -49,6 +50,7 @@ import type {
   Mastery,
   Vitality,
   Stars,
+  SpellsView,
   Charms,
   Rites,
   DistrictView,
@@ -67,6 +69,7 @@ import type { BuildState, Device } from "../input/hub";
 import type { StickView } from "../input/touch";
 import { FIRST_SKY, type Sky, type SyncedCart } from "../net/GameConnection";
 import { constellationName } from "../ui/stars";
+import { glyphName } from "../ui/spells";
 import type { WorldLink } from "../net/WorldLink";
 import {
   lookups,
@@ -583,6 +586,8 @@ export interface PlayState {
   vitality: Vitality;
   /** Our constellations, attunement and web (v0.9, 5.3). */
   stars: Stars;
+  /** Glyphs learned, spells kept and the Aether (v0.9, 5.4). */
+  spells: SpellsView;
   charms: Charms;
   rites: Rites["list"];
   /** Names a recipe mastered at three stars; an empty name clears it (5.6). */
@@ -795,6 +800,12 @@ export interface PlayState {
   attuneStars(constellation: string): void;
   /** Takes a perk of the web attuned to (5.3). */
   takePerk(perk: string): void;
+  /** At the Scribe's Table open: keep a spell in a place, forget one, or inscribe one on a holder (v0.9, 5.4). */
+  keepSpell(index: number, spell: Spell): void;
+  forgetSpell(index: number): void;
+  inscribeSpell(index: number, slot: number): void;
+  /** A spell turret's timer, 0 for its signal alone (v0.9, 5.4). */
+  setTurret(cell: Cell, every: number): void;
   /** At the open grindstone, altar or attunement altar: works a crystal from the bag (5.3). */
   crystal(
     op: "cut" | "merge" | "attune",
@@ -960,6 +971,7 @@ const rest = {
   mastery: { cooks: {}, signatures: {} },
   vitality: { stored: 0, cap: 0, heartsGiven: 0 },
   stars: { traced: [], xp: 0, perks: [] },
+  spells: { aether: 0, max: 0, glyphs: [], kept: [] },
   charms: { slots: [], on: [] },
   rites: [],
   districts: [],
@@ -1403,7 +1415,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       const cell =
         panel?.kind === "altar" || panel?.kind === "workbench"
           ? panel.cell
-          : panel?.kind === "cauldron"
+          : panel?.kind === "cauldron" || panel?.kind === "chest"
             ? link?.mirror.container
             : null;
       const state = cell
@@ -1567,6 +1579,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           mastery: mirror.mastery,
           vitality: mirror.vitality,
           stars: mirror.stars,
+          spells: mirror.spells,
           charms: mirror.charms,
           rites: mirror.rites,
           districts: mirror.districts,
@@ -1601,6 +1614,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   mastery: mirror.mastery,
                   vitality: mirror.vitality,
                   stars: mirror.stars,
+                  spells: mirror.spells,
                   charms: mirror.charms,
                   rites: mirror.rites,
                   districts: mirror.districts,
@@ -1676,6 +1690,15 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
                   set({ panel: { kind: "pupBag" } });
                 if (!mirror.petOpen && get().panel?.kind === "pupBag") set({ panel: null });
                 return;
+              case "spells": {
+                // A glyph learned says so (v0.9, 5.4).
+                const was = get().spells;
+                set({ spells: mirror.spells });
+                const fresh = mirror.spells.glyphs.find((id) => !was.glyphs.includes(id));
+                if (fresh && was.glyphs.length + 1 === mirror.spells.glyphs.length)
+                  get().toast("ui.toast.glyph", { name: glyphName(fresh) });
+                return;
+              }
               case "stars": {
                 // A new trace, attunement or perk says so (v0.9, 11.1).
                 const was = get().stars;
@@ -3299,6 +3322,34 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
           type: "attune",
           payload: { seq: link.nextSeq(), ...panel.cell, constellation: constellation as never },
         });
+      },
+      keepSpell(index, spell) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({
+          type: "spell",
+          payload: { seq: link.nextSeq(), ...panel.cell, op: "keep", index, spell },
+        });
+      },
+      forgetSpell(index) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({
+          type: "spell",
+          payload: { seq: link.nextSeq(), ...panel.cell, op: "forget", index },
+        });
+      },
+      inscribeSpell(index, slot) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "workbench") return;
+        link.send({
+          type: "spell",
+          payload: { seq: link.nextSeq(), ...panel.cell, op: "inscribe", index, slot },
+        });
+      },
+      setTurret(cell, every) {
+        if (!link) return;
+        link.send({ type: "turretSet", payload: { seq: link.nextSeq(), ...cell, every } });
       },
       takePerk(perk) {
         if (!link) return;

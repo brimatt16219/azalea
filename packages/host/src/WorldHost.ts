@@ -878,6 +878,8 @@ export function publicEntity(entity: TileEntity): PublicTileEntity {
             },
           }
         : {}),
+      // A spell turret's timer (v0.9, 5.4).
+      ...(entity.state.turret ? { turret: entity.state.turret.every } : {}),
       // A starlight store's Starlight (v0.9, 5.3).
       ...(entity.state.starlight &&
       entity.def !== "te.collector_crystal" &&

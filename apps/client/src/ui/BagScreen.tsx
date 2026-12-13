@@ -166,6 +166,17 @@ export function BagScreen() {
                 {t("ui.bag.readChart")}
               </Button>
             )}
+            {/* A glyph scroll is read to learn its glyph (v0.9, 5.4). */}
+            {pickedStack.item.startsWith("item.glyph_") && (
+              <Button
+                onClick={() => {
+                  useItem(picked);
+                  setPicked(null);
+                }}
+              >
+                {t("ui.bag.learnGlyph")}
+              </Button>
+            )}
             {/* The Font key asks a circle from anywhere in the zone (D-254). */}
             {pickedStack.item === FONT_KEY && (
               <Button onClick={openAltars}>{t("ui.bag.rituals")}</Button>

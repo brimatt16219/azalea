@@ -53,7 +53,9 @@ export type ServiceAsk =
   /** A workshop sign on the island, then one of its lines (Brie's set a ledger, v0.8, 5.7). */
   | "ledger"
   /** A living piece worn or in the bag that has learned something (Rowan's reset, v0.9, 5.2). */
-  | "living";
+  | "living"
+  /** A holder in the bag with a spell, then for a reinscribing the holder it goes to (Sable, v0.9, 5.4). */
+  | "spell";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -98,9 +100,9 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   // Astra reads tonight's sky, and copies the constellation attuned to or first traced (v0.9, 5.7).
   tonights_sky: "ask",
   copy_constellation: "ask",
-  // Sable's screens come with the Spellweaving client (v0.9, row 12).
-  read_spell: "ask",
-  reinscribe: "ask",
+  // Sable reads a spell, and moves one to another holder (v0.9, 5.4, D-360).
+  read_spell: "spell",
+  reinscribe: "spell",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

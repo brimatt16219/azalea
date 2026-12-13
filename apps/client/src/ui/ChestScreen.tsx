@@ -1,4 +1,5 @@
 import { balance, type StringKey } from "@azalea/content";
+import { TurretPanel } from "./SpellScreens";
 import type { ItemStack } from "@azalea/protocol";
 import { componentOf } from "@azalea/sim";
 import { useState } from "react";
@@ -140,6 +141,10 @@ export function ChestScreen({
           )}
         </p>
       </div>
+      {/* A spell turret's timer (v0.9, 11.1). */}
+      {def === "te.spell_turret" && open && (
+        <TurretPanel cell={{ x: open.x, y: open.y, z: open.z }} />
+      )}
     </Sheet>
   );
 }

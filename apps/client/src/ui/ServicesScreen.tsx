@@ -1,5 +1,6 @@
 import { WORKSHOPS, balance, type ServiceDef, type StringKey } from "@azalea/content";
 import { lineText } from "./workshop";
+import { holdersFor, spelledIn } from "./spells";
 import type { ItemStack } from "@azalea/protocol";
 import { useState } from "react";
 import { heartsFrom } from "../game/friends";
@@ -114,6 +115,7 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const day = usePlay((state) => state.sky.day);
   const [swapFrom, setSwapFrom] = useState<number | null>(null);
   const [dye, setDye] = useState<string | null>(null);
+  const [spellFrom, setSpellFrom] = useState<number | null>(null);
   const research = usePlay((state) => state.research);
   const workshopSigns = usePlay((state) => state.workshopSigns);
   const [tradeFrom, setTradeFrom] = useState<string | null>(null);
@@ -418,6 +420,49 @@ function ServiceControls({ def }: { def: ServiceDef }) {
               item={stack.item}
               label={ask === "gemmed" ? unsetLabel(stack) : workLabel(stack, ingots)}
               onPick={() => useService(def.id, at)}
+            />
+          ))}
+        </div>
+      );
+    }
+    case "spell": {
+      // Sable reads the spell on a holder, or moves it to one that holds its length (D-360).
+      const found = spelledIn(inventory);
+      if (found.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noSpell")}</p>;
+      if (def.kind === "read_spell" || spellFrom === null) {
+        return (
+          <div className={row}>
+            {found.map(({ slot, spell }) => (
+              <Pick
+                key={slot}
+                item={inventory[slot]?.item ?? ""}
+                label={spell.name}
+                onPick={() =>
+                  def.kind === "read_spell" ? useService(def.id, { slot }) : setSpellFrom(slot)
+                }
+              />
+            ))}
+          </div>
+        );
+      }
+      const moving = found.find((one) => one.slot === spellFrom);
+      const holders = moving
+        ? holdersFor(inventory, moving.spell).filter((one) => one.slot !== spellFrom)
+        : [];
+      if (holders.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noHolder")}</p>;
+      return (
+        <div className={row}>
+          {holders.map(({ slot, item }) => (
+            <Pick
+              key={slot}
+              item={item}
+              label={itemName(item)}
+              onPick={() => {
+                useService(def.id, { slot: spellFrom, to: slot });
+                setSpellFrom(null);
+              }}
             />
           ))}
         </div>
