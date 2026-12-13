@@ -579,10 +579,13 @@ function applyEffect(
   }
   const status = draft.lookups.status(effect);
   if (!status) return creature;
+  // The static eel familiar: a shock its character lands lasts longer (v0.9, 5.5).
+  const longer =
+    effect === "status.shocked" && by.player ? statOf(draft, by.player, ["shockTime"]).mul : 1;
   const held = {
     id: effect,
     sinceTick: draft.tick,
-    untilTick: draft.tick + ticks(status.sec),
+    untilTick: draft.tick + ticks(status.sec * longer),
     from: by.credit,
   };
   return { ...creature, statuses: withStatus(creature.statuses, held) };
@@ -1267,6 +1270,33 @@ function makeDizzy(
   updateCreature(zone, next);
   draft.out.push({ type: "dizzy", zoneId: zone.id, creature: creature.id, untilTick });
   return next;
+}
+
+/**
+ * The frost hare familiar's snowball (v0.9, 5.5): the nearest creature within
+ * `range` of a spot sits dizzy for `sec`. True when one did.
+ */
+export function snowball(
+  draft: Draft,
+  zone: ZoneDraft,
+  x: number,
+  y: number,
+  range: number,
+  sec: number,
+): boolean {
+  let best: Creature | undefined;
+  let bestD = range;
+  for (const one of zone.combat.creatures) {
+    if (one.health <= 0 || one.hiding) continue;
+    const d = Math.hypot(one.x - x, one.y - y);
+    if (d <= bestD) {
+      best = one;
+      bestD = d;
+    }
+  }
+  if (!best) return false;
+  makeDizzy(draft, zone, best, sec, 1);
+  return true;
 }
 
 /**

@@ -508,6 +508,20 @@ export interface VillagerRide {
   readonly since: number;
 }
 
+/** A character's familiars (v0.9, 5.5, D-364): those bound, and the one beside them. */
+export interface FamiliarsState {
+  readonly bound: readonly string[];
+  readonly active: string | null;
+}
+
+/** What a familiar's trick found (5.5): a spot, an aspect or an item, or nothing. */
+export interface TrickFound {
+  readonly trick: string;
+  readonly at?: { readonly x: number; readonly y: number } | undefined;
+  readonly aspect?: string | undefined;
+  readonly item?: string | undefined;
+}
+
 /** A character's pet (5.9): its kind, the name it was given (empty for none) and the pup's bag. */
 export interface PetState {
   readonly species: string;
@@ -895,7 +909,9 @@ export type EventKind =
   | "rune"
   | "turret"
   /** A golem's next step of work, or its rest (v0.9, 6.5). */
-  | "golem";
+  | "golem"
+  /** A Nectar Dynamo moves its second of Nectar (v0.9, 5.6). */
+  | "dynamo";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -1142,6 +1158,8 @@ export interface Player {
   readonly petAt: { readonly x: number; readonly y: number; readonly h: number } | null;
   /** True while the pup's bag is open in place of a chest. Never saved. */
   readonly petOpen: boolean;
+  /** v0.9: the familiars bound and the one beside them (5.5, D-364). Saved. Absent is none. */
+  readonly familiars?: FamiliarsState;
   /** v0.7: the callings tried, each with its rank, and the one active (5.1). Saved. Absent is none. */
   readonly callings?: CallingsState;
   /** v0.8: cooks of each named recipe (5.6), saved. Absent is none. */
@@ -1722,6 +1740,13 @@ export type GameAction =
       readonly profileId: string;
       readonly body: number;
       readonly core: number;
+    } & Cell)
+  /** A familiar set beside its character at a Calling Stone, or its trick (v0.9, 5.5). */
+  | ({
+      readonly type: "familiar";
+      readonly profileId: string;
+      readonly op: "set" | "trick";
+      readonly familiar?: string | null | undefined;
     } & Cell)
   /** A golem's field flags and the chests it takes from and puts into (5.5). */
   | {
@@ -2900,6 +2925,12 @@ export type GameEvent =
       readonly type: "compass";
       readonly profileId: string;
       readonly target: { readonly x: number; readonly y: number } | null;
+    }
+  /** A character's familiars changed, or a trick found something (v0.9, 5.5): to them alone. */
+  | {
+      readonly type: "familiars";
+      readonly profileId: string;
+      readonly found?: TrickFound | undefined;
     }
   /** A character's locker changed, or they opened one (3.1): sent to them alone. */
   | { readonly type: "locker"; readonly profileId: string }

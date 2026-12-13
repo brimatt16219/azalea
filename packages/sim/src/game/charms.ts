@@ -159,7 +159,7 @@ export function charmAction(draft: Draft, player: Player, action: CharmAction): 
         charm.use === "water"
           ? useWater(draft, player, zone, cell)
           : charm.use === "ember"
-            ? useEmber(draft, zone, cell)
+            ? charmEmber(draft, zone, cell)
             : useHome(draft, player, zone);
       if (outcome) return outcome;
       spend(draft, player.profileId, cost);
@@ -279,7 +279,7 @@ function useWater(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell | un
 }
 
 /** The ember charm: an ember mote of fuel into a machine, or a crucible's tank of magma. */
-function useEmber(draft: Draft, zone: ZoneDraft, cell: Cell | undefined): Outcome {
+export function charmEmber(draft: Draft, zone: ZoneDraft, cell: Cell | undefined): Outcome {
   if (!cell) return "wrong_target";
   const entity = zone.entity(cell.x, cell.y, cell.z);
   const tank = componentOf(entity ? zone.entityDef(entity) : undefined, "tank");

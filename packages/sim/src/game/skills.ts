@@ -1,4 +1,5 @@
 import { CODEX_SECTIONS, museum, type CodexSection } from "@azalea/content";
+import { activeFamiliar } from "./familiars";
 import { codexPercent } from "./codex";
 import { attunedEffect } from "./genetics";
 import { gearEffects } from "./gear";
@@ -220,6 +221,8 @@ export function statOf(
   // A tool attuned at the Alchemy Bench (v0.8, 5.1).
   const attuned = attunedEffect(draft, inHand);
   if (attuned) effects.push(attuned as (typeof effects)[number]);
+  // The familiar beside them (v0.9, 5.5).
+  effects.push(...(activeFamiliar(player)?.effects ?? []));
   // The active calling's perks, each from its rank (v0.7, 5.1).
   effects.push(...perkEffects(draft.lookups, player.callings));
   // Armor worn and the enchants of what is worn or in hand (v0.7, 5.7, 5.8).
@@ -356,6 +359,10 @@ export function conditionHolds(draft: Draft, condition: Condition, player?: Play
     return player?.research?.known.includes(condition.research) ?? false;
   }
   // A constellation the character has traced (v0.9, 5.3).
+  // A creature kind soothed so many times by the world (v0.9, a familiar's binding, D-364).
+  if ("defeated" in condition) {
+    return (draft.counters[`soothed:${condition.defeated}`] ?? 0) >= condition.count;
+  }
   if ("traced" in condition) {
     return player?.stars?.traced.includes(condition.traced) ?? false;
   }

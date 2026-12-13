@@ -1,4 +1,5 @@
 import type { ComponentDef } from "@azalea/content";
+import { dynamoAsk, dynamoGive, isDynamo as isNectarDynamo, noteDynamo } from "./dynamo";
 import { SIM_TICK_RATE } from "../context";
 import { cellKey } from "../world/grid";
 import type { ItemStack, TileEntity } from "../world/tileEntities";
@@ -273,7 +274,12 @@ export function sparkOutput(draft: Draft, zone: ZoneDraft, entity: TileEntity): 
 }
 
 /** A capacitor's SP-seconds now: read from when its event says it is full or empty. */
-function storedNow(draft: Draft, zone: ZoneDraft, entity: TileEntity, capacity: number): number {
+export function storedNow(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  capacity: number,
+): number {
   const store = entity.state.store;
   if (!store) return 0;
   const clamp = (value: number) => Math.min(capacity, Math.max(0, value));
@@ -371,6 +377,21 @@ function measure(draft: Draft, zone: ZoneDraft, net: Net): Solved {
     const sp = sparkOutput(draft, zone, entity);
     given.set(listed, sp);
     supply += sp;
+  }
+  // A Nectar Dynamo gives what its network is short, or takes what it has to spare (5.6).
+  for (const listed of net.members) {
+    const entity = zone.entity(listed.x, listed.y, listed.z) ?? listed;
+    if (!isNectarDynamo(zone, entity)) continue;
+    if (entity.state.dynamo?.toNectar === true) {
+      const ask = dynamoAsk(draft, zone, entity, Math.min(supply, cap) - demand);
+      demand += ask;
+      noteDynamo(zone, entity, ask);
+    } else {
+      const short = Math.max(0, demand - supply) + (held < capacity ? Infinity : 0);
+      const give = dynamoGive(draft, zone, entity, short);
+      supply += give;
+      noteDynamo(zone, entity, give);
+    }
   }
   return { net, supply, demand, cap, given, stores, capacity, held };
 }

@@ -101,6 +101,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "vitality",
   // A golem crew keeps its field through banked time (v0.9, test 396).
   "golem",
+  // A Nectar Dynamo turns through banked time, as a transformer's networks do.
+  "dynamo",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */

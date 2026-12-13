@@ -20,7 +20,7 @@ import type { Draft, ZoneDraft } from "./draft";
 import { blockAt } from "../world/grid";
 import { huntCells } from "./festivals";
 import { addStacks } from "./inventory";
-import { isNight } from "./skills";
+import { isNight, statOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
 type Outcome = GameReject | undefined;
@@ -120,7 +120,8 @@ export function wakeApiary(draft: Draft, zone: ZoneDraft, cell: Cell): void {
 }
 
 function scheduleHive(draft: Draft, zone: ZoneDraft, cell: Cell, queen: BeeInstance): void {
-  const speed = beeTraits(queen.genes).speed;
+  // The bumble familiar: bees near its character work a little faster (v0.9, 5.5).
+  const speed = beeTraits(queen.genes).speed * bumbleNear(draft, zone, cell);
   zone.schedule({
     atTick: zone.after(draft.balance.bees.cycleSec / speed),
     key: hiveKey(cell),
@@ -473,4 +474,16 @@ function hashCell(text: string): number {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
+}
+
+/** The fastest a bumble familiar near a hive makes it work: 1 with none. */
+function bumbleNear(draft: Draft, zone: ZoneDraft, cell: Cell): number {
+  let best = 1;
+  for (const player of draft.sortedPlayers()) {
+    if (player.zoneId !== zone.id) continue;
+    const far = Math.hypot(player.body.x - cell.x - 0.5, player.body.y - cell.y - 0.5);
+    if (far > draft.balance.familiars.beeTiles) continue;
+    best = Math.max(best, statOf(draft, player, ["beeSpeed"]).mul);
+  }
+  return best;
 }

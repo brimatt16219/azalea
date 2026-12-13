@@ -832,6 +832,14 @@ export const StatIdSchema = z.enum([
   "wardCharges",
   "echoDrop",
   "perkBoost",
+  // Familiars (v0.9, 5.5, D-364): buried treasure and the dungeon map shown, a grip on
+  // ice, shocks that last, Aether that comes back quicker, bees that work faster.
+  "treasureSight",
+  "mapSight",
+  "iceGrip",
+  "shockTime",
+  "aetherRegen",
+  "beeSpeed",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1106,7 +1114,11 @@ export const RecipeDefSchema = z
      */
     ritual: z
       .strictObject({
-        effect: z.enum(["blossoming", "gentle_rain", "seasons", "mending", "rebind"]).optional(),
+        effect: z
+          .enum(["blossoming", "gentle_rain", "seasons", "mending", "rebind", "familiar"])
+          .optional(),
+        /** The familiar a binding ritual binds to whoever began it (v0.9, 5.5). */
+        familiar: z.string().startsWith("familiar.").optional(),
         /** VT from the starter's Wellspring as it begins (v0.9, 5.2). */
         vitality: z.number().int().positive().optional(),
         livingstone: z.literal(true).optional(),
@@ -2155,6 +2167,10 @@ export const COUNTER_KINDS = [
   /** Stargazing (v0.9, 5.3): constellations traced and attuned, perks taken, crystals worked, night rituals. */
   "traced",
   "glyphs",
+  /** A familiar bound, by familiar (v0.9, 5.5). */
+  "familiars",
+  /** What a Nectar Dynamo made, by `nectar` or `spark` (v0.9, 5.6). */
+  "dynamo",
   "spells_cast",
   "golems",
   "golem_jobs",

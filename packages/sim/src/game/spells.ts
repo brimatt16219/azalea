@@ -116,6 +116,8 @@ export function aetherTick(draft: Draft, night: boolean): void {
         );
       if (near) rate = rules.regenNear;
     }
+    // The thread wisp familiar: Aether comes back a little quicker (v0.9, 5.5).
+    rate *= statOf(draft, player, ["aetherRegen"]).mul;
     setSpells(draft, player, {
       ...player.spells,
       aether: Math.min(max, player.spells.aether + rate),

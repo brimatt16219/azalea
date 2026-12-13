@@ -64,6 +64,8 @@ export type MoveConfig = Balance["player"] & {
   readonly dodge: Balance["combat"]["dodge"];
   /** Tiles a second a belt at full share carries what stands on it (v0.5, 6.2). */
   readonly beltSpeed: number;
+  /** The frost hare familiar (v0.9, 5.5): ice does not slide its character. */
+  readonly iceGrip?: boolean;
 };
 
 export function moveConfig(values: {
@@ -414,7 +416,7 @@ export function stepMovement(
   if (next.slide && dtMs > 0) return slideOn(next, next.slide, dtMs, view, config);
   if (dtMs <= 0 || (input.dx === 0 && input.dy === 0)) return next;
   // A step on ice starts a slide the way the larger part of the input points, x first.
-  if (!dodging(next) && onIce(next, view)) {
+  if (!dodging(next) && config.iceGrip !== true && onIce(next, view)) {
     const way: { dx: -1 | 0 | 1; dy: -1 | 0 | 1 } =
       input.dx !== 0 ? { dx: input.dx, dy: 0 } : { dx: 0, dy: input.dy };
     const centered =

@@ -122,6 +122,7 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
     put: [{ x: 2, y: 6, z: 9 }],
   },
   golemRecall: { seq: 26, golem: "golem.1" },
+  familiar: { seq: 27, x: 1, y: 2, z: 9, op: "set", familiar: "familiar.owl" },
   programWrite: {
     seq: 27,
     x: 3,
@@ -192,9 +193,9 @@ const GOOD_CLIENT: Record<ClientMessageType, unknown> = {
 };
 
 describe("client messages (7.1)", () => {
-  test("there is a schema, a good example and a rate class for exactly the same 104 messages", () => {
+  test("there is a schema, a good example and a rate class for exactly the same 105 messages", () => {
     const types = Object.keys(clientMessages).sort();
-    expect(types).toHaveLength(104);
+    expect(types).toHaveLength(105);
     expect(Object.keys(GOOD_CLIENT).sort()).toEqual(types);
     expect(Object.keys(RATE_CLASS).sort()).toEqual(types);
   });
@@ -804,6 +805,12 @@ const GOOD_SERVER: Record<Exclude<ServerMessageType, "chunk">, unknown> = {
   },
   aboard: { at: { x: 3, y: 1, z: 9, helm: true } },
   compass: { target: { x: 20.5, y: 3.5 } },
+  familiars: {
+    bound: ["familiar.owl"],
+    active: "familiar.owl",
+    trickReady: false,
+    found: { trick: "secret", at: { x: 4.5, y: 9.5 } },
+  },
   helm: { x: 2, y: 3, z: 9, sails: 16 },
   probed: { pieces: [{ x: 1, y: 2, z: 9, def: "te.lever", value: 15, inputs: [] }] },
   pocket: { zoneId: "voyage:1", index: 0 },
@@ -1255,7 +1262,7 @@ describe("refusal reasons (7.4)", () => {
 });
 
 test("the protocol is at version 122", () => {
-  expect(PROTOCOL_VERSION).toBe(127);
+  expect(PROTOCOL_VERSION).toBe(128);
 });
 
 test("a bud opened is an event with its count (v0.7, 6.10)", () => {
