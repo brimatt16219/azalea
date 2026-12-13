@@ -110,6 +110,9 @@ export {
   GOLEM_BODIES,
   GOLEM_JOBS,
   GOLEM_POWERS,
+  GOLEM_WEAPON,
+  PROGRAM_OPS,
+  PROGRAM_STEPS,
   bodyItem,
   bodyOfItem,
   coreItem,
@@ -118,6 +121,8 @@ export {
   type GolemBody,
   type GolemJob,
   type GolemPower,
+  type ProgramIf,
+  type ProgramStep,
 } from "./defs/golems";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";

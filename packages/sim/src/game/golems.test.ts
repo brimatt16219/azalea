@@ -1,6 +1,7 @@
 import { balance, content } from "@azalea/content";
 import { describe, expect, test } from "vitest";
 import { stacks, World } from "../testing/game";
+import { makeZone } from "../testing/zones";
 import type { ItemStack } from "../world/tileEntities";
 import type { Golem } from "./state";
 
@@ -292,5 +293,134 @@ describe("a golem crew (acceptance 396)", () => {
     for (let y = 5; y <= 9; y++)
       for (let x = 5; x <= 9; x++) if (w.entity(x, y, Z)?.def === "te.crop_turnip") sown++;
     expect(sown).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe("crafting, building and program cards (D-363, acceptance 390)", () => {
+  test("390: a craft golem makes its recipe from its take chests into its put chest", () => {
+    const w = farm();
+    fill(w, TAKE, [...stacks("item.twig", 6), ...stacks("item.linen", 3)]);
+    const id = build(w, "copper", "craft");
+    expect(
+      w.act("a", {
+        type: "golemSet",
+        golem: id,
+        flags: [],
+        take: [TAKE],
+        put: [PUT],
+        recipe: "recipe.field_flag",
+      }),
+    ).toBeUndefined();
+    w.tick(40 * SEC);
+    expect(inChest(w, PUT, "item.field_flag")).toBe(6);
+    expect(inChest(w, TAKE, "item.twig")).toBe(0);
+    expect(w.state.counters["golem_jobs:craft"]).toBe(3);
+  });
+
+  test("390: a craft golem's recipe is refused on another job, and a clay body cannot craft", () => {
+    const w = farm();
+    const id = build(w, "copper", "carry");
+    const set = { type: "golemSet", golem: id, flags: [], take: [TAKE], put: [PUT] } as const;
+    expect(w.act("a", { ...set, recipe: "recipe.field_flag" })).toBe("not_allowed");
+    give(w, [...stacks("item.golem_body_clay"), ...stacks("item.golem_core_craft_nectar")]);
+    expect(
+      w.act("a", { type: "golemBuild", x: 2, y: 12, z: Z, body: 0, core: 1 }),
+    ).not.toBeUndefined();
+  });
+
+  test("390: a build golem lays its ghost's missing blocks from its take chest, lowest first", () => {
+    const w = farm([{ def: "te.field_flag", at: [12, 13, Z] }]);
+    const cells = [0, 1, 2].map((dx) => ({ dx, dy: 0, dz: 0, block: "block.cobblestone" }));
+    w.state = {
+      ...w.state,
+      ghosts: [
+        {
+          id: 1,
+          name: "wall",
+          code: "ABCDEFGH",
+          by: "a",
+          zone: "home",
+          at: { x: 11, y: 12, z: Z },
+          turn: 0,
+          data: { size: [3, 2, 1], cells },
+        },
+      ],
+    };
+    fill(w, TAKE, stacks("item.cobblestone", 10));
+    const id = build(w, "iron", "build");
+    w.act("a", {
+      type: "golemSet",
+      golem: id,
+      flags: [{ x: 12, y: 13, z: Z }],
+      take: [TAKE],
+      put: [PUT],
+    });
+    w.tick(40 * SEC);
+    for (const x of [11, 12, 13]) expect(w.block(x, 12, Z)).toBe("block.cobblestone");
+    // What it took and did not lay stays with it or in the chest.
+    const carried = golemOf(w, id).carry.reduce((sum, stack) => sum + (stack?.count ?? 0), 0);
+    expect(inChest(w, TAKE, "item.cobblestone") + carried).toBe(7);
+    expect(w.state.counters["golem_jobs:build"]).toBe(3);
+  });
+
+  test("a program card is written at a Scribe's Table and a golem runs its steps in a loop", () => {
+    const w = farm([{ def: "te.scribes_table", at: [3, 4, Z] }]);
+    fill(w, TAKE, stacks("item.pebble", 20));
+    const id = build(w, "copper", "carry");
+    give(w, stacks("item.program_card"));
+    const steps = [
+      { op: "take", item: "item.pebble", count: 3 },
+      { op: "put", if: { kind: "count", item: "item.pebble", below: 6 } },
+    ] as const;
+    const table = { x: 3, y: 4, z: Z };
+    expect(w.act("a", { type: "programWrite", ...table, slot: 0, steps: [] })).toBe("not_allowed");
+    expect(
+      w.act("a", { type: "programWrite", ...table, slot: 0, steps: [{ op: "go", flag: 9 }] }),
+    ).toBe("not_allowed");
+    expect(w.act("a", { type: "programWrite", ...table, slot: 0, steps })).toBeUndefined();
+    expect(w.player("a").inventory[0]?.inst).toEqual({ program: steps });
+    expect(
+      w.act("a", { type: "golemSet", golem: id, flags: [], take: [TAKE], put: [PUT], card: 0 }),
+    ).toBeUndefined();
+    expect(w.has("a", "item.program_card")).toBe(0);
+    w.tick(60 * SEC);
+    // It puts while the put chest holds fewer than 6: twice, three at a time.
+    expect(inChest(w, PUT, "item.pebble")).toBe(6);
+    expect(w.act("a", { type: "golemRecall", golem: id })).toBeUndefined();
+    expect(w.has("a", "item.program_card")).toBe(1);
+  });
+});
+
+describe("guards (D-363)", () => {
+  test("a guard golem comes into a zone that fights beside its builder, and goes with them", () => {
+    const PLANK = "te.gangplank";
+    const w = farm([{ def: PLANK, at: [12, 2, Z] }]);
+    const dungeon = {
+      template: "zone.meadow_shelf",
+      ...makeZone(
+        [{ block: "block.grass", from: [-4, -4, 8], to: [12, 8, 8] }],
+        [{ def: PLANK, at: [1, 1, Z] }],
+      ),
+      events: [],
+      drops: [],
+      nextDropId: 1,
+      breaking: new Map(),
+      pausedAt: 0,
+    };
+    w.state = { ...w.state, zones: { ...w.state.zones, "zone.t_dungeon": dungeon } };
+    w.setState(12, 2, Z, { link: { to: { zoneId: "zone.t_dungeon", x: 2.5, y: 1.5, h: 18 } } });
+    const id = build(w, "copper", "guard");
+    w.patch("a", { body: { ...w.player("a").body, x: 12.5, y: 3.5 } });
+    const travel = { type: "interact", verb: "travel", seq: 1, x: 12, y: 2, z: Z } as const;
+    expect(w.act("a", travel)).toBeUndefined();
+    w.tick(5);
+    const zone = () => w.state.zones["zone.t_dungeon"];
+    const guard = zone()?.combat?.companions.find((one) => one.villager === id);
+    expect(guard?.maxHealth).toBe(
+      Math.round(balance.companion.health * balance.golems.guardHealth * 3),
+    );
+    expect(w.step({ type: "leave", profileId: "a" })).toBeUndefined();
+    w.tick(5);
+    expect(zone()?.combat?.companions ?? []).toHaveLength(0);
   });
 });

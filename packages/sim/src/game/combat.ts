@@ -29,7 +29,7 @@ import {
 import { credit } from "./economy";
 import { canSee } from "./light";
 import { addXp, statOf } from "./skills";
-import { HOME_ZONE } from "@azalea/content";
+import { GOLEM_WEAPON, HOME_ZONE, golemBody } from "@azalea/content";
 import type {
   Aim,
   CombatTarget,
@@ -225,6 +225,8 @@ function fighterOf(draft: Draft, zone: ZoneDraft, key: string): Fighter | undefi
 
 /** A villager's signature weapon (D-105). */
 function signatureOf(draft: Draft, villager: string): WeaponDef | undefined {
+  // A guard golem fights with its slam (v0.9, 5.5, D-363).
+  if (villager.startsWith(GOLEM_PREFIX)) return draft.lookups.weapon(GOLEM_WEAPON);
   const id = draft.lookups.villager(villager)?.weapon;
   return id ? draft.lookups.weapon(id) : undefined;
 }
@@ -2434,7 +2436,10 @@ function hitCompanion(
   };
   updateCompanion(zone, next);
   emitHit(draft, zone, target, amount, next);
-  if (next.health <= 0) releaseCompanion(draft, one.owner, true);
+  if (next.health <= 0) {
+    if (villager.startsWith(GOLEM_PREFIX)) wornGuard(draft, zone, villager);
+    else releaseCompanion(draft, one.owner, true);
+  }
 }
 
 /** Their weapon fires what is ready and has a target, by the player's rules. */
@@ -2465,8 +2470,64 @@ function companionWeapons(draft: Draft, zone: ZoneDraft, villager: string): void
  * them, keeps within `follow` tiles of them, faces the nearest creature and
  * fights. One whose player is gone from the zone goes with them.
  */
+/** Golem ids begin so; a guard golem is a companion by its id (D-363). */
+const GOLEM_PREFIX = "golem.";
+
+/** A guard golem that may stand beside its builder: a guard, not worn out today. */
+function guardFor(draft: Draft, id: string, owner: string): boolean {
+  const golem = draft.golems.find((one) => one.id === id);
+  return (
+    golem !== undefined &&
+    golem.job === "guard" &&
+    golem.by === owner &&
+    (golem.wornDay ?? -1) < draft.clock.day
+  );
+}
+
+/** A guard golem worn out in a fight goes home to its bench until the next day (D-363). */
+function wornGuard(draft: Draft, zone: ZoneDraft, id: string): void {
+  const key = COMPANION_KEY + id;
+  zone.setCombat({
+    ...zone.combat,
+    companions: zone.combat.companions.filter((one) => one.villager !== id),
+    lasting: zone.combat.lasting.filter((one) => one.owner !== key),
+  });
+  draft.golems = draft.golems.map((one) =>
+    one.id === id ? { ...one, wornDay: draft.clock.day } : one,
+  );
+  draft.out.push({ type: "golems" });
+}
+
+/** Guard golems come in beside their builder, one each, with their body's health (5.5). */
+function guardsIn(draft: Draft, zone: ZoneDraft, player: Player): void {
+  const rules = draft.balance.companion;
+  const guards = draft.golems.filter((one) => guardFor(draft, one.id, player.profileId));
+  for (const golem of guards.slice(0, rules.perPlayer)) {
+    if (zone.combat.companions.some((one) => one.villager === golem.id)) continue;
+    const body = golemBody(golem.body);
+    const health = Math.round(rules.health * draft.balance.golems.guardHealth * (body?.carry ?? 1));
+    const { x, y, h } = player.body;
+    const one: Companion = {
+      villager: golem.id,
+      owner: player.profileId,
+      x,
+      y,
+      h,
+      aim: player.aim,
+      health,
+      maxHealth: health,
+      ready: {},
+      fired: 0,
+      safeUntilTick: draft.tick,
+    };
+    zone.setCombat({ ...zone.combat, companions: [...zone.combat.companions, one] });
+    draft.out.push({ type: "golems" });
+  }
+}
+
 function companionsTick(draft: Draft, zone: ZoneDraft): void {
   const rules = draft.balance.companion;
+  for (const player of draft.sortedPlayers(zone.id)) guardsIn(draft, zone, player);
   for (const player of draft.sortedPlayers(zone.id)) {
     const id = companionOf(draft, player.profileId);
     if (!id || zone.combat.companions.some((one) => one.villager === id)) continue;
@@ -2492,7 +2553,9 @@ function companionsTick(draft: Draft, zone: ZoneDraft): void {
     if (
       !owner ||
       owner.zoneId !== zone.id ||
-      draft.villagers[start.villager]?.companionOf !== owner.profileId
+      (start.villager.startsWith(GOLEM_PREFIX)
+        ? !guardFor(draft, start.villager, owner.profileId)
+        : draft.villagers[start.villager]?.companionOf !== owner.profileId)
     ) {
       zone.setCombat({
         ...zone.combat,

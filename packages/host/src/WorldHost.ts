@@ -538,14 +538,23 @@ function golemsView(game: GameState) {
   return {
     list: (game.golems ?? []).map((one) => {
       const event = game.zones[one.zone]?.events.find((e) => e.key === `golem:${one.id}`);
-      const to = one.task?.stand ?? one.at;
+      // A guard fighting beside its builder is where it fights (D-363).
+      let guard: { zoneId: string; x: number; y: number; h: number; health: number } | undefined;
+      for (const [zoneId, zone] of Object.entries(game.zones)) {
+        const along = zone.combat?.companions.find((c) => c.villager === one.id);
+        if (along) {
+          const health = Math.ceil((255 * along.health) / Math.max(1, along.maxHealth));
+          guard = { zoneId, x: along.x, y: along.y, h: along.h, health };
+        }
+      }
+      const to = guard ?? one.task?.stand ?? one.at;
       return {
         id: one.id,
         by: one.by,
         body: one.body,
         job: one.job,
         power: one.power,
-        zoneId: one.zone,
+        zoneId: guard?.zoneId ?? one.zone,
         bench: one.bench,
         flags: [...one.flags],
         take: [...one.take],
@@ -557,6 +566,10 @@ function golemsView(game: GameState) {
         ...(one.task && event ? { arrive: Math.max(0, event.atTick - game.tick) } : {}),
         steps: one.steps,
         ...(one.why ? { why: one.why } : {}),
+        ...(one.recipe ? { recipe: one.recipe } : {}),
+        ...(one.card ? { card: one.card } : {}),
+        ...(guard ? { health: guard.health } : {}),
+        ...((one.wornDay ?? -1) >= game.clock.day ? { worn: true as const } : {}),
       };
     }),
   };
@@ -3421,6 +3434,11 @@ export class WorldHost {
       case "golemSet": {
         const { seq, ...rest } = message.payload;
         act({ type: "golemSet", profileId, ...rest }, seq);
+        return;
+      }
+      case "programWrite": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "programWrite", profileId, ...rest }, seq);
         return;
       }
       case "golemRecall": {

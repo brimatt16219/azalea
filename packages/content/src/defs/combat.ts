@@ -1,5 +1,6 @@
 import { defineItem, defineRecipe, defineStatus, defineWeapon } from "../define";
 import { spellWeapons } from "./spells";
+import { golemWeapons } from "./golems";
 import { roostStatuses, roostWeapons } from "./galeRoost";
 import type { StatId } from "../schema";
 import { meadowWeapons } from "./meadowShelf";
@@ -568,6 +569,7 @@ export const weapons = [
   ...reachWeapons,
   ...arkWeapons,
   ...spellWeapons,
+  ...golemWeapons,
 ] as const;
 
 /** Worn in an accessory slot (5.11). */

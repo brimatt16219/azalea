@@ -2,6 +2,7 @@ import type { BlueprintData, Ghost, OwnBlueprint } from "./blueprints";
 import type { ProbedPiece } from "./signals";
 import type { SpellOp } from "./spells";
 import type {
+  ProgramStep,
   CookNeed,
   ItemRef,
   JobKind,
@@ -932,8 +933,11 @@ export type GolemWhy = "no_path" | "no_power" | "full" | "empty" | "nothing" | "
 
 /** What a golem walks to do next (6.5). */
 export interface GolemTask {
-  readonly kind: "work" | "take" | "put";
+  readonly kind: "work" | "take" | "put" | "go";
   readonly cell: Cell;
+  /** A program's take: the item and how many (D-363). */
+  readonly item?: string | undefined;
+  readonly count?: number | undefined;
   /** Where it stands when it gets there. */
   readonly stand: { readonly x: number; readonly y: number; readonly h: number };
 }
@@ -959,6 +963,13 @@ export interface Golem {
   /** Steps of work done, for its job level. */
   readonly steps: number;
   readonly why?: GolemWhy | undefined;
+  /** A craft golem's workbench recipe (D-363). */
+  readonly recipe?: string | undefined;
+  /** The program card it holds, and the step it is on (call 37, D-363). */
+  readonly card?: ItemStack | undefined;
+  readonly pc?: number | undefined;
+  /** A guard worn out in a fight rests until the next day (D-363). */
+  readonly wornDay?: number | undefined;
 }
 
 export interface Drop {
@@ -1720,7 +1731,18 @@ export type GameAction =
       readonly flags: readonly Cell[];
       readonly take: readonly Cell[];
       readonly put: readonly Cell[];
+      /** A craft golem's recipe; null takes it away. */
+      readonly recipe?: string | null | undefined;
+      /** A program card from the bag for it to hold; null gives its card back. */
+      readonly card?: number | null | undefined;
     }
+  /** A program card in the bag written with steps, at a Scribe's Table in reach (D-363). */
+  | ({
+      readonly type: "programWrite";
+      readonly profileId: string;
+      readonly slot: number;
+      readonly steps: readonly ProgramStep[];
+    } & Cell)
   /** A golem's body, core and load back into the bag (5.5). */
   | { readonly type: "golemRecall"; readonly profileId: string; readonly golem: string }
   /**

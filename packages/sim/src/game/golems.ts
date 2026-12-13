@@ -1,10 +1,14 @@
 import {
+  HOME_ZONE,
+  PROGRAM_OPS,
+  PROGRAM_STEPS,
   bodyItem,
   bodyOfItem,
   coreItem,
   coreOfItem,
   golemBody,
   type GolemBody,
+  type ProgramStep,
 } from "@azalea/content";
 
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
@@ -12,9 +16,14 @@ import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { sells } from "./economy";
 import { hourOf } from "./friendship";
 import { growCrop, harvestCropInto, startGrowth } from "./growing";
-import { addStack, addStacks, emptySlots, takeFromSlot } from "./inventory";
+import { addStack, addStacks, countWhere, emptySlots, takeFromSlot, takeWhere } from "./inventory";
+import { craftOutputs } from "./machines";
+import { itemMatcher, reaches } from "./skills";
+import { crafterRefusal } from "./arms";
+import { draftSource, ghostMissing, turnedSize } from "./blueprints";
+import { blockAt } from "../world/grid";
+import { bodyOverlapsCell } from "../movement";
 import { drawNectar, nectarHeld, nectarNode } from "./nectar";
-import { reaches } from "./skills";
 import { drawStarlight, starlightHeld } from "./starlight";
 import type { Cell, GameReject, Golem, GolemTask, GolemWhy, Player } from "./state";
 import { golemPath } from "./villagers";
@@ -141,7 +150,18 @@ function nextId(draft: Draft): string {
   return `golem.${most + 1}`;
 }
 
-/** `golemSet`: the flags a golem works round and the chests it takes from and puts into. */
+/** What `golemSet` may change besides flags and chests (D-363). */
+export interface GolemSetMore {
+  /** A craft golem's workbench recipe; null takes it away. */
+  readonly recipe?: string | null | undefined;
+  /** A program card from the bag; null gives its card back. */
+  readonly card?: number | null | undefined;
+}
+
+/**
+ * `golemSet`: the flags a golem works round, the chests it takes from and
+ * puts into, a craft golem's recipe and the program card it holds.
+ */
 export function golemSet(
   draft: Draft,
   player: Player,
@@ -149,8 +169,8 @@ export function golemSet(
   flags: readonly Cell[],
   take: readonly Cell[],
   put: readonly Cell[],
+  more: GolemSetMore = {},
 ): Outcome {
-  void player;
   const golem = draft.golems.find((one) => one.id === id);
   const zone = golem ? draft.zone(golem.zone) : undefined;
   if (!golem || !zone) return "wrong_target";
@@ -160,8 +180,91 @@ export function golemSet(
   if (!flags.every((cell) => zone.entity(cell.x, cell.y, cell.z)?.def === FLAG))
     return "wrong_target";
   if (![...take, ...put].every((cell) => chestAt(zone, cell) !== undefined)) return "wrong_target";
-  setGolem(draft, { ...golem, flags, take, put, task: undefined }, id);
+  let next: Golem = { ...golem, flags, take, put, task: undefined };
+  if (more.recipe !== undefined) {
+    if (more.recipe === null) next = { ...next, recipe: undefined };
+    else {
+      if (golem.job !== "craft") return "not_allowed";
+      const refused = crafterRefusal(draft, player, more.recipe);
+      if (refused) return refused;
+      next = { ...next, recipe: more.recipe };
+    }
+  }
+  if (more.card !== undefined) {
+    let inventory: Slots = player.inventory;
+    let card: ItemStack | undefined;
+    if (more.card !== null) {
+      const stack = inventory[more.card];
+      if (stack?.item !== CARD || !programOf(stack)?.length) return "missing";
+      const taken = takeFromSlot(inventory, more.card, 1);
+      if (!taken) return "missing";
+      inventory = taken.slots;
+      card = taken.taken;
+    }
+    if (golem.card) {
+      const back = addStack(inventory, golem.card, draft.lookups.item);
+      if (back.left > 0) return "inventory_full";
+      inventory = back.slots;
+    }
+    draft.setPlayer({ ...player, inventory });
+    next = { ...next, card, pc: 0 };
+  }
+  setGolem(draft, next, id);
   zone.schedule({ atTick: draft.tick + 1, key: golemKey(id), kind: "golem", golem: id });
+  return undefined;
+}
+
+const CARD = "item.program_card";
+
+/** The steps a program card holds. */
+export function programOf(stack: ItemStack | null | undefined): readonly ProgramStep[] | undefined {
+  const inst = stack?.inst;
+  return inst && "program" in inst ? inst.program : undefined;
+}
+
+/** True when a step reads right: a known op and numbers in range (D-363). */
+function stepOk(draft: Draft, step: ProgramStep): boolean {
+  if (!PROGRAM_OPS.includes(step.op)) return false;
+  const known = (item: string) => draft.lookups.item(item) !== undefined;
+  if (step.if?.kind === "count") {
+    if (!known(step.if.item) || step.if.below < 1 || step.if.below > 9999) return false;
+  }
+  switch (step.op) {
+    case "go":
+      return (
+        Number.isInteger(step.flag) && step.flag >= 0 && step.flag < draft.balance.golems.flags
+      );
+    case "take":
+      return (
+        known(step.item) && Number.isInteger(step.count) && step.count >= 1 && step.count <= 64
+      );
+    case "wait":
+      return step.sec >= 1 && step.sec <= 600;
+    default:
+      return true;
+  }
+}
+
+/** `programWrite`: a program card in the bag takes its steps at a Scribe's Table in reach. */
+export function programWrite(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  slot: number,
+  steps: readonly ProgramStep[],
+): Outcome {
+  const table = zone.entity(cell.x, cell.y, cell.z);
+  if (!table || !zone.entityDef(table)?.tags.includes("scribes_table")) return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  const stack = player.inventory[slot];
+  if (stack?.item !== CARD) return "missing";
+  if (steps.length === 0 || steps.length > PROGRAM_STEPS) return "not_allowed";
+  if (!steps.every((step) => stepOk(draft, step))) return "not_allowed";
+  const inventory = player.inventory.slice();
+  inventory[slot] = { item: CARD, count: 1, inst: { program: steps } };
+  draft.setPlayer({ ...player, inventory });
+  draft.count("programs", "written");
   return undefined;
 }
 
@@ -171,8 +274,7 @@ export function golemRecall(draft: Draft, player: Player, id: string): Outcome {
   const zone = golem ? draft.zone(golem.zone) : undefined;
   if (!golem || !zone) return "wrong_target";
   if (player.zoneId !== zone.id || !reaches(draft, player, golem.bench)) return "too_far";
-  const back = [...golemParts(golem), ...golem.carry.filter((stack) => stack !== null)];
-  const added = addStacks(player.inventory, back, draft.lookups.item);
+  const added = addStacks(player.inventory, everything(golem), draft.lookups.item);
   draft.setPlayer({ ...player, inventory: added.slots });
   if (added.left.length > 0)
     zone.spawnDrops(added.left, player.body.x, player.body.y, player.body.h);
@@ -185,6 +287,15 @@ function golemParts(golem: Golem): ItemStack[] {
   return [
     { item: bodyItem(golem.body), count: 1 },
     { item: coreItem(golem.job as never, golem.power as never), count: 1 },
+  ];
+}
+
+/** Its body, its core, its card and its load: all a golem is made of and holds. */
+function everything(golem: Golem): ItemStack[] {
+  return [
+    ...golemParts(golem),
+    ...(golem.card ? [golem.card] : []),
+    ...golem.carry.filter((stack) => stack !== null),
   ];
 }
 
@@ -254,7 +365,14 @@ function areaOf(golem: Golem, body: GolemBody): Cell[] {
   return cells.sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x);
 }
 
-type Plan = { readonly kind: GolemTask["kind"]; readonly cell: Cell } | { readonly why: GolemWhy };
+type Plan =
+  | {
+      readonly kind: GolemTask["kind"];
+      readonly cell: Cell;
+      readonly item?: string | undefined;
+      readonly count?: number | undefined;
+    }
+  | { readonly why: GolemWhy };
 
 const isFarmland = (zone: ZoneDraft, cell: Cell) =>
   zone.blockDef(cell.x, cell.y, cell.z - 1)?.tags.includes("farmland") === true;
@@ -382,21 +500,241 @@ function nextPlan(draft: Draft, zone: ZoneDraft, golem: Golem, body: GolemBody):
       }
       return holding(carry) ? putPlan(draft, zone, golem) : { why: "empty" };
     }
+    case "craft":
+      return craftPlan(draft, zone, golem);
+    case "build":
+      return buildPlan(draft, zone, golem);
     default:
-      // Crafting, building and guarding come with 13b.
+      // A guard works beside its builder in a dungeon (combat.ts), not at home.
       return { why: "nothing" };
   }
+}
+
+// Crafting (D-363): a workbench recipe from the take chests into the put chests.
+
+/** True when the take chests together hold every input of a recipe. */
+function inputsHeld(draft: Draft, zone: ZoneDraft, golem: Golem, recipe: string): boolean {
+  const def = draft.lookups.recipe(recipe);
+  if (!def) return false;
+  return def.inputs.every((input) => {
+    const matches = itemMatcher(draft, input.ref);
+    const have = golem.take.reduce(
+      (sum, cell) => sum + countWhere(chestAt(zone, cell)?.state.container?.slots ?? [], matches),
+      0,
+    );
+    return have >= input.count;
+  });
+}
+
+function craftPlan(draft: Draft, zone: ZoneDraft, golem: Golem): Plan {
+  const { carry, recipe } = golem;
+  const first = golem.take[0];
+  if (!recipe || !first) return { why: "nothing" };
+  if (!full(carry) && inputsHeld(draft, zone, golem, recipe)) return { kind: "work", cell: first };
+  return holding(carry) ? putPlan(draft, zone, golem) : { why: "empty" };
+}
+
+/** Makes its recipe once: the inputs from the take chests, what it makes into its load. */
+function craftOnce(draft: Draft, zone: ZoneDraft, golem: Golem, carry: Slots): Slots | undefined {
+  const recipe = golem.recipe ? draft.lookups.recipe(golem.recipe) : undefined;
+  if (!recipe || !inputsHeld(draft, zone, golem, recipe.id)) return undefined;
+  const made = craftOutputs(draft, recipe, 1, true);
+  const added = addStacks(carry, made, draft.lookups.item);
+  if (added.left.length > 0) return undefined;
+  for (const input of recipe.inputs) {
+    const matches = itemMatcher(draft, input.ref);
+    let need = input.count;
+    for (const cell of golem.take) {
+      if (need <= 0) break;
+      const chest = chestAt(zone, cell);
+      const slots = chest?.state.container?.slots ?? [];
+      const take = Math.min(need, countWhere(slots, matches));
+      const next = take > 0 ? takeWhere(slots, matches, take) : null;
+      if (!chest || !next) continue;
+      putSlots(zone, chest, next);
+      need -= take;
+    }
+  }
+  for (const stack of made) draft.count("crafted", stack.item, stack.count);
+  return added.slots;
+}
+
+// Building (D-363): a home ghost's missing blocks, lowest first, as Raise does (D-244).
+
+const AROUND = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+] as const;
+
+/** The ghost at home whose box stands over one of its flags. */
+function ghostOf(draft: Draft, golem: Golem) {
+  if (golem.zone !== HOME_ZONE) return undefined;
+  return draft.ghosts.find((ghost) => {
+    if (ghost.filled || ghost.zone !== HOME_ZONE) return false;
+    const [w, d] = turnedSize(ghost.data, ghost.turn);
+    return golem.flags.some(
+      (flag) =>
+        flag.x >= ghost.at.x &&
+        flag.y >= ghost.at.y &&
+        flag.x < ghost.at.x + w &&
+        flag.y < ghost.at.y + d,
+    );
+  });
+}
+
+/** The item that places a block: the first in content order. */
+function placerOf(draft: Draft, block: string): string | undefined {
+  const base = block.split("@")[0];
+  return draft.lookups.items.find((item) => item.places === base)?.id;
+}
+
+/** The cells a ghost still lacks that a golem could lay now, lowest first, with their item. */
+function buildable(draft: Draft, zone: ZoneDraft, golem: Golem): { cell: Cell; item: string }[] {
+  const ghost = ghostOf(draft, golem);
+  const source = ghost ? draftSource(draft, HOME_ZONE) : undefined;
+  if (!ghost || !source) return [];
+  const found: { cell: Cell; item: string }[] = [];
+  const missing = ghostMissing(source, ghost)
+    .filter((one) => one.block !== undefined)
+    .sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
+  for (const one of missing) {
+    const item = placerOf(draft, one.block as string);
+    if (!item || !zone.isEmpty(one.x, one.y, one.z)) continue;
+    const held = AROUND.some(
+      ([dx, dy, dz]) => blockAt(zone.grid, one.x + dx, one.y + dy, one.z + dz) !== 0,
+    );
+    if (!held) continue;
+    const cell = { x: one.x, y: one.y, z: one.z };
+    if (
+      draft
+        .sortedPlayers(zone.id)
+        .some((p) => bodyOverlapsCell(p.body, cell.x, cell.y, cell.z, draft.config))
+    )
+      continue;
+    found.push({ cell, item });
+  }
+  return found;
+}
+
+function buildPlan(draft: Draft, zone: ZoneDraft, golem: Golem): Plan {
+  const cells = buildable(draft, zone, golem);
+  if (cells.length === 0) return { why: "nothing" };
+  for (const one of cells) {
+    if (golem.carry.some((stack) => stack?.item === one.item))
+      return { kind: "work", cell: one.cell };
+  }
+  if (full(golem.carry)) return putPlan(draft, zone, golem);
+  for (const one of cells) {
+    const take = takePlan(zone, golem, (stack) => stack?.item === one.item);
+    if (take && "cell" in take) return { ...take, item: one.item, count: 64 };
+  }
+  return { why: "empty" };
+}
+
+/** Lays one missing block of its ghost at the cell from its load. */
+function buildOnce(
+  draft: Draft,
+  zone: ZoneDraft,
+  golem: Golem,
+  cell: Cell,
+  carry: Slots,
+): Slots | undefined {
+  const one = buildable(draft, zone, golem).find(
+    (found) => found.cell.x === cell.x && found.cell.y === cell.y && found.cell.z === cell.z,
+  );
+  if (!one) return undefined;
+  const left = takeWhere(carry, (id) => id === one.item, 1);
+  const ghost = ghostOf(draft, golem);
+  const source = ghost ? draftSource(draft, HOME_ZONE) : undefined;
+  const block =
+    ghost && source
+      ? ghostMissing(source, ghost).find((c) => c.x === cell.x && c.y === cell.y && c.z === cell.z)
+          ?.block
+      : undefined;
+  if (!left || !block) return undefined;
+  zone.setBlock(cell.x, cell.y, cell.z, block);
+  draft.count("placed", one.item);
+  return left;
+}
+
+// Program cards (call 37, D-363)
+
+/** Whether a step's condition holds: a signal beside the bench, or a stock run low. */
+function stepHolds(draft: Draft, zone: ZoneDraft, golem: Golem, step: ProgramStep): boolean {
+  const cond = step.if;
+  if (!cond) return true;
+  if (cond.kind === "signal") {
+    const { bench } = golem;
+    return AROUND.some(([dx, dy, dz]) => {
+      const piece = zone.entity(bench.x + dx, bench.y + dy, bench.z + dz);
+      return (piece?.state.signal?.value ?? 0) > 0;
+    });
+  }
+  const have = golem.put.reduce(
+    (sum, cell) =>
+      sum + countWhere(chestAt(zone, cell)?.state.container?.slots ?? [], (id) => id === cond.item),
+    0,
+  );
+  return have < cond.below;
+}
+
+/**
+ * The next step of a golem's program (D-363): what to walk to, a wait, or why
+ * it rests. The step counter moves on as a step is planned, so a step that
+ * cannot be done never holds the loop up for good.
+ */
+function programPlan(
+  draft: Draft,
+  zone: ZoneDraft,
+  golem: Golem,
+  body: GolemBody,
+  steps: readonly ProgramStep[],
+): { plan: Plan | { wait: number }; pc: number } {
+  let pc = golem.pc ?? 0;
+  for (let tries = 0; tries < steps.length; tries++) {
+    const step = steps[pc % steps.length];
+    pc = (pc + 1) % steps.length;
+    if (!step || !stepHolds(draft, zone, golem, step)) continue;
+    switch (step.op) {
+      case "go": {
+        const flag = golem.flags[step.flag];
+        if (flag) return { plan: { kind: "go", cell: flag }, pc };
+        continue;
+      }
+      case "take": {
+        if (full(golem.carry)) continue;
+        const take = takePlan(zone, golem, (stack) => stack?.item === step.item);
+        if (take && "cell" in take)
+          return { plan: { ...take, item: step.item, count: step.count }, pc };
+        continue;
+      }
+      case "put":
+        if (!holding(golem.carry)) continue;
+        return { plan: putPlan(draft, zone, golem), pc };
+      case "job":
+        return { plan: nextPlan(draft, zone, golem, body), pc };
+      case "wait":
+        return { plan: { wait: ticks(step.sec) }, pc };
+    }
+  }
+  return { plan: { why: "nothing" }, pc };
 }
 
 /** Does the task it walked to. False when the cell no longer needs it. */
 function doTask(draft: Draft, zone: ZoneDraft, golem: Golem, task: GolemTask): Golem | undefined {
   const { cell } = task;
   const lookup = draft.lookups.item;
+  if (task.kind === "go") return golem;
   if (task.kind === "take") {
     const chest = chestAt(zone, cell);
     const slots = chest?.state.container?.slots ?? [];
-    const wants =
-      golem.job === "plant"
+    const wants = task.item
+      ? (stack: ItemStack | null) => stack?.item === task.item
+      : golem.job === "plant"
         ? (stack: ItemStack | null) => plants(draft, stack)
         : golem.job === "feed"
           ? tagged(draft, "feed")
@@ -404,8 +742,9 @@ function doTask(draft: Draft, zone: ZoneDraft, golem: Golem, task: GolemTask): G
             ? (stack: ItemStack | null) => sapling(draft, stack)
             : (stack: ItemStack | null) => stack !== null;
     const slot = slots.findIndex(wants);
-    const stack = slots[slot];
-    if (!chest || !stack) return undefined;
+    const found = slots[slot];
+    if (!chest || !found) return undefined;
+    const stack = { ...found, count: Math.min(found.count, task.count ?? found.count) };
     const added = addStack(golem.carry, stack, lookup);
     const moved = stack.count - added.left;
     if (moved <= 0) return undefined;
@@ -509,6 +848,18 @@ function doTask(draft: Draft, zone: ZoneDraft, golem: Golem, task: GolemTask): G
       if (taken) carry = taken.slots;
       break;
     }
+    case "craft": {
+      const made = craftOnce(draft, zone, golem, carry);
+      if (!made) return undefined;
+      carry = made;
+      break;
+    }
+    case "build": {
+      const left = buildOnce(draft, zone, golem, cell, carry);
+      if (!left) return undefined;
+      carry = left;
+      break;
+    }
     default:
       return undefined;
   }
@@ -540,12 +891,7 @@ export function golemEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   // A bench broken under it: its body, its core and its load fall where the bench stood.
   if (zone.entity(golem.bench.x, golem.bench.y, golem.bench.z)?.def !== BENCH || !body) {
     const { bench } = golem;
-    zone.spawnDrops(
-      [...golemParts(golem), ...golem.carry.filter((stack) => stack !== null)],
-      bench.x + 0.5,
-      bench.y + 0.5,
-      2 * bench.z,
-    );
+    zone.spawnDrops(everything(golem), bench.x + 0.5, bench.y + 0.5, 2 * bench.z);
     setGolem(draft, null, id);
     return;
   }
@@ -563,7 +909,23 @@ export function golemEvent(draft: Draft, zone: ZoneDraft, id: string): void {
     const wait = Math.max(idle, dayEnds - draft.clock.tickOfDay);
     return rest(draft, zone, golem, "asleep", draft.catchUpEnd !== null ? idle : wait);
   }
-  const plan = nextPlan(draft, zone, golem, body);
+  const steps = programOf(golem.card);
+  let plan: Plan;
+  if (steps?.length) {
+    const next = programPlan(draft, zone, golem, body, steps);
+    golem = { ...golem, pc: next.pc };
+    setGolem(draft, golem, id);
+    if ("wait" in next.plan) {
+      zone.schedule({
+        atTick: draft.tick + Math.max(1, next.plan.wait),
+        key: golemKey(id),
+        kind: "golem",
+        golem: id,
+      });
+      return;
+    }
+    plan = next.plan;
+  } else plan = nextPlan(draft, zone, golem, body);
   if ("why" in plan) return rest(draft, zone, golem, plan.why, idle);
   if (plan.kind === "work" && !power(draft, zone, golem, false))
     return rest(draft, zone, golem, "no_power", idle);
@@ -571,7 +933,12 @@ export function golemEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   const path = golemPath(draft, zone, golem.at, plan.cell, true);
   if (!path) return rest(draft, zone, golem, "no_path", idle);
   const sec = (path.steps / body.speed + golems.workSec) / golemLevel(draft, golem);
-  const task: GolemTask = { kind: plan.kind, cell: plan.cell, stand: path.stand };
+  const task: GolemTask = {
+    kind: plan.kind,
+    cell: plan.cell,
+    stand: path.stand,
+    ...(plan.item ? { item: plan.item, count: plan.count } : {}),
+  };
   setGolem(draft, { ...golem, task, why: undefined }, id);
   zone.schedule({
     atTick: draft.tick + Math.max(1, ticks(sec)),

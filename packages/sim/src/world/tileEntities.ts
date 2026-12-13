@@ -1,6 +1,13 @@
 import type { DraughtsGame } from "../game/draughts";
 import type { ScheduledEvent } from "../game/state";
-import type { BeeGenes, Facing, LivingPoints, Spell, TileEntityDef } from "@azalea/content";
+import type {
+  BeeGenes,
+  Facing,
+  LivingPoints,
+  ProgramStep,
+  Spell,
+  TileEntityDef,
+} from "@azalea/content";
 import { cellKey } from "./grid";
 
 /**
@@ -51,6 +58,8 @@ export type ItemInstance = (
   | { readonly chart: string }
   /** v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment. */
   | { readonly spell: Spell }
+  /** v0.9 (call 37): a program card's steps, which a golem runs in a loop (D-363). */
+  | { readonly program: readonly ProgramStep[] }
 ) & {
   /** What the lectern put on a tool, a weapon, armor or an accessory (v0.7, 5.7). */
   readonly gear?: GearInstance;

@@ -1,4 +1,5 @@
 import { BUGS } from "./defs/bugs";
+import { GOLEM_WEAPON } from "./defs/golems";
 import {
   BLOCK_AMBIENTS,
   BLOCK_FAMILIES,
@@ -1320,7 +1321,8 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
       }
     }
     const held = items.filter((item) => item.weapon === weapon.id);
-    if (weapon.villager === undefined && held.length !== 1) {
+    // A guard golem's slam is fought with by guard golems alone, held by no one (D-363).
+    if (weapon.villager === undefined && weapon.id !== GOLEM_WEAPON && held.length !== 1) {
       report("schema", path, `must be held as exactly one item, found ${held.length}`);
     }
     if (weapon.villager !== undefined && held.length > 0) {

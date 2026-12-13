@@ -336,6 +336,30 @@ const BeeSchema = z.strictObject({
   known: z.boolean().optional(),
 });
 
+/** A program card's condition and steps (v0.9, call 37, D-363). */
+const ProgramIfSchema = z.union([
+  z.strictObject({ kind: z.literal("signal") }),
+  z.strictObject({
+    kind: z.literal("count"),
+    item: z.string().startsWith("item.").max(64),
+    below: z.number().int().min(1).max(9999),
+  }),
+]);
+
+const stepIf = { if: ProgramIfSchema.optional() };
+export const ProgramStepSchema = z.union([
+  z.strictObject({ op: z.literal("go"), flag: z.number().int().min(0).max(7), ...stepIf }),
+  z.strictObject({
+    op: z.literal("take"),
+    item: z.string().startsWith("item.").max(64),
+    count: z.number().int().min(1).max(64),
+    ...stepIf,
+  }),
+  z.strictObject({ op: z.literal("put"), ...stepIf }),
+  z.strictObject({ op: z.literal("job"), ...stepIf }),
+  z.strictObject({ op: z.literal("wait"), sec: z.number().min(1).max(600), ...stepIf }),
+]);
+
 /** The points a living piece has learned toward each trait (v0.9, 5.2). */
 const livingPoints = z.number().int().min(0).max(balance.living.budget).optional();
 export const LivingSchema = z.strictObject({
@@ -440,6 +464,8 @@ const plainInstances = [
   z.strictObject({ chart: z.string().startsWith("constellation.").max(48) }),
   // v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment.
   z.strictObject({ spell: SpellSchema }),
+  // v0.9 (call 37): a program card's steps.
+  z.strictObject({ program: z.array(ProgramStepSchema).min(1).max(6).readonly() }),
 ] as const;
 
 /** What a machine picked up with the wrench keeps (v0.7, 5.1, D-262). */
@@ -618,10 +644,16 @@ export const GolemsSchema = z.strictObject({
         take: z.array(CellSchema).max(8),
         put: z.array(CellSchema).max(8),
         carry: z.array(ItemStackSchema.nullable()).max(8),
-        /** Where it stands, or walks to: a cell and its height in half layers. */
-        x: z.number().int(),
-        y: z.number().int(),
-        h: z.number().int(),
+        /** Where it stands, or walks to: a cell and its height in half layers; a guard, where it fights. */
+        x: z.number(),
+        y: z.number(),
+        h: z.number(),
+        /** A craft golem's recipe, and the program card it holds (D-363). */
+        recipe: id.optional(),
+        card: ItemStackSchema.optional(),
+        /** A guard fighting beside its builder: its health out of 255; worn out until tomorrow. */
+        health: z.number().int().min(0).max(255).optional(),
+        worn: z.literal(true).optional(),
         /** Ticks from now until it gets where it walks, when it walks. */
         arrive: z.number().int().min(0).optional(),
         steps: z.number().int().min(0),
@@ -1988,6 +2020,17 @@ export const clientMessages = {
     flags: z.array(CellSchema).max(8),
     take: z.array(CellSchema).max(8),
     put: z.array(CellSchema).max(8),
+    /** A craft golem's recipe; null takes it away (D-363). */
+    recipe: id.nullable().optional(),
+    /** A program card from this bag slot; null gives its card back. */
+    card: z.number().int().min(0).max(63).nullable().optional(),
+  }),
+  /** Writes a program card in the bag at a Scribe's Table in reach (call 37, D-363). */
+  programWrite: z.strictObject({
+    seq,
+    ...CellSchema.shape,
+    slot: z.number().int().min(0).max(63),
+    steps: z.array(ProgramStepSchema).min(1).max(6),
   }),
   /** A golem's body, core and load back into the bag, from beside its bench (5.5). */
   golemRecall: z.strictObject({ seq, golem: id }),
@@ -2215,6 +2258,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   rite: "action",
   golemBuild: "action",
   golemSet: "action",
+  programWrite: "action",
   golemRecall: "action",
   trace: "action",
   attune: "action",
