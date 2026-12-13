@@ -14140,5 +14140,63 @@
         "petal_5": "grass_5"
       }
     }
+  },
+  "item.golem_body": {
+    "variants": {
+      "clay": {
+        "stone_1": "soil_1",
+        "stone_2": "soil_2",
+        "stone_3": "soil_3",
+        "stone_4": "soil_4"
+      },
+      "wood": {
+        "stone_1": "wood_1",
+        "stone_2": "wood_2",
+        "stone_3": "wood_3",
+        "stone_4": "wood_4"
+      },
+      "copper": {
+        "stone_1": "warm_1",
+        "stone_2": "warm_2",
+        "stone_3": "warm_3",
+        "stone_4": "warm_4"
+      },
+      "iron": {
+        "stone_1": "metal_1",
+        "stone_2": "metal_2",
+        "stone_3": "metal_3",
+        "stone_4": "metal_4"
+      },
+      "livingstone": {
+        "stone_4": "grass_4"
+      },
+      "thaumium": {
+        "stone_1": "petal_1",
+        "stone_2": "petal_2",
+        "stone_3": "petal_3",
+        "stone_4": "petal_4"
+      }
+    }
+  },
+  "item.golem_core": {
+    "variants": {
+      "nectar": {
+        "petal_5": "glow_3"
+      },
+      "vitality": {
+        "petal_1": "warm_1",
+        "petal_2": "warm_2",
+        "petal_3": "warm_3",
+        "petal_4": "warm_4",
+        "petal_5": "warm_5"
+      },
+      "starlight": {
+        "petal_1": "sky_1",
+        "petal_2": "sky_2",
+        "petal_3": "sky_3",
+        "petal_4": "sky_4",
+        "petal_5": "sky_4"
+      }
+    }
   }
 }

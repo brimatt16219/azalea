@@ -106,6 +106,19 @@ export {
   type Spell,
   type SpellTier,
 } from "./defs/spells";
+export {
+  GOLEM_BODIES,
+  GOLEM_JOBS,
+  GOLEM_POWERS,
+  bodyItem,
+  bodyOfItem,
+  coreItem,
+  coreOfItem,
+  golemBody,
+  type GolemBody,
+  type GolemJob,
+  type GolemPower,
+} from "./defs/golems";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";

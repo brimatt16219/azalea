@@ -9,6 +9,7 @@ import { heartcraftItems } from "./heartcraft";
 import { stargazingItems } from "./stargazing";
 import { nightSkyItems } from "./nightRituals";
 import { spellItems } from "./spells";
+import { golemItems } from "./golems";
 import { starlightItems } from "./starlight";
 import { charmItems } from "./charms";
 import { riteItems } from "./rites";
@@ -414,6 +415,7 @@ export const items = priced([
   ...starlightItems,
   ...nightSkyItems,
   ...spellItems,
+  ...golemItems,
   ...charmItems,
   ...riteItems,
   ...artisanItems,

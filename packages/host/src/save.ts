@@ -197,6 +197,8 @@ export interface WorldState extends WorldRest {
   readonly ghosts?: GameState["ghosts"];
   /** Lasting rites (v0.9, 5.2). Missing: none. */
   readonly rites?: GameState["rites"];
+  /** Golems (v0.9, 5.5). Missing: none. */
+  readonly golems?: GameState["golems"];
   /** The world's brew book (v0.7, 6.4). Missing: nothing brewed yet. */
   readonly brewBook?: GameState["brewBook"];
   /** Everything the museum shows (v0.8, 5.10). Missing: nothing yet. */
@@ -461,6 +463,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     pins,
     ghosts,
     rites,
+    golems,
     brewBook,
     museum,
     eclipseDay,
@@ -541,6 +544,7 @@ export function gameFromSave(save: WorldSave & { state: WorldState }, values: Va
     pins: pins ?? EMPTY_WORLD.pins,
     ...(ghosts?.length ? { ghosts } : {}),
     ...(rites?.length ? { rites } : {}),
+    ...(golems?.length ? { golems } : {}),
     ...(brewBook ? { brewBook } : {}),
     ...(museum?.length ? { museum } : {}),
     ...(eclipseDay !== undefined ? { eclipseDay } : {}),
@@ -613,6 +617,7 @@ export function worldStateOf(
     pins: game.pins,
     ...(game.ghosts?.length ? { ghosts: game.ghosts } : {}),
     ...(game.rites?.length ? { rites: game.rites } : {}),
+    ...(game.golems?.length ? { golems: game.golems } : {}),
     ...(game.brewBook ? { brewBook: game.brewBook } : {}),
     ...(game.museum?.length ? { museum: game.museum } : {}),
     ...(game.eclipseDay !== undefined ? { eclipseDay: game.eclipseDay } : {}),

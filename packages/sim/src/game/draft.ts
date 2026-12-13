@@ -30,6 +30,7 @@ import type {
   GameState,
   Player,
   Rite,
+  Golem,
   PlotState,
   QuestDone,
   ScheduledEvent,
@@ -98,6 +99,8 @@ export const LIVE_EVENTS: ReadonlySet<string> = new Set([
   "hive",
   // Taps and the totem fill through banked time (v0.9, test 378).
   "vitality",
+  // A golem crew keeps its field through banked time (v0.9, test 396).
+  "golem",
 ]);
 
 /** Seconds as whole ticks. Anything that takes time takes at least one tick. */
@@ -982,6 +985,8 @@ export class Draft {
   ghosts: readonly Ghost[];
   /** Lasting rites (v0.9, 5.2). */
   rites: readonly Rite[];
+  /** Golems (v0.9, 5.5). */
+  golems: readonly Golem[];
   /** The world's brew book (v0.7, 3.1). */
   brewBook: BrewBook;
   /** Everything donated to the museum, by item id (v0.8, 3.1). */
@@ -1060,6 +1065,7 @@ export class Draft {
     this.pins = base.pins;
     this.ghosts = base.ghosts ?? [];
     this.rites = base.rites ?? [];
+    this.golems = base.golems ?? [];
     this.brewBook = base.brewBook ?? { known: [], hints: [] };
     this.museum = base.museum ?? [];
     this.eclipseDay = base.eclipseDay;
@@ -1299,6 +1305,7 @@ export class Draft {
       pins: this.pins,
       ...(this.ghosts.length > 0 ? { ghosts: this.ghosts } : {}),
       ...(this.rites.length > 0 ? { rites: this.rites } : {}),
+      ...(this.golems.length > 0 ? { golems: this.golems } : {}),
       ...(this.brewBook.known.length > 0 || this.brewBook.hints.length > 0
         ? { brewBook: this.brewBook }
         : {}),

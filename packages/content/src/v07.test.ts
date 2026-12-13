@@ -148,7 +148,10 @@ describe("v0.7 stage B content, Florabinding", () => {
     });
     expect(nodeOf("te.stone_pool")).toMatchObject({ role: "storage", capacity: 10_000 });
     expect(nodeOf("te.living_pool")).toMatchObject({ role: "storage", capacity: 100_000 });
-    const pool = content.recipes.filter((r) => r.station === "station.nectar_pool");
+    // Golem cores of Nectar are made at a pool too (v0.9, 5.5), and are left out here.
+    const pool = content.recipes.filter(
+      (r) => r.station === "station.nectar_pool" && !r.id.startsWith("recipe.golem_core_"),
+    );
     expect(pool.map((r) => [r.inputs[0]?.ref, r.outputs[0]?.item, r.nectar])).toEqual([
       [{ item: "item.iron_ingot" }, "item.bloomsteel_ingot", balance.nectar.poolCost.bloomsteel],
       [{ item: "item.glass" }, "item.nectar_glass", 500],
@@ -171,8 +174,9 @@ describe("v0.7 stage B content, Florabinding", () => {
     // the lectern and the essence shelf (row 9a), the hungry chest and the warded door (row 9d),
     // the ten pieces of Wisteria Reach (row 11a) and the phial lamp (row 12a),
     // v0.9's Font, Hearth Totem and Master Stone (5.2), its altar, pillar and telescope (5.3),
-    // its collector, lens, starlight altar and lightwell (D-356), and its ritual pedestal (D-357).
-    expect(magic.length).toBe(58);
+    // its collector, lens, starlight altar and lightwell (D-356), its ritual pedestal (D-357)
+    // and the golem bench (D-362).
+    expect(magic.length).toBe(59);
     const colors = new Set<string>();
     for (const piece of magic) {
       const light = piece.components.find((c) => c.kind === "light");

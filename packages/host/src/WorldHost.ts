@@ -533,6 +533,35 @@ function vitalityView(player: Player) {
   };
 }
 
+/** The world's golems as everyone is told of them (v0.9, 5.5). */
+function golemsView(game: GameState) {
+  return {
+    list: (game.golems ?? []).map((one) => {
+      const event = game.zones[one.zone]?.events.find((e) => e.key === `golem:${one.id}`);
+      const to = one.task?.stand ?? one.at;
+      return {
+        id: one.id,
+        by: one.by,
+        body: one.body,
+        job: one.job,
+        power: one.power,
+        zoneId: one.zone,
+        bench: one.bench,
+        flags: [...one.flags],
+        take: [...one.take],
+        put: [...one.put],
+        carry: [...one.carry],
+        x: to.x,
+        y: to.y,
+        h: to.h,
+        ...(one.task && event ? { arrive: Math.max(0, event.atTick - game.tick) } : {}),
+        steps: one.steps,
+        ...(one.why ? { why: one.why } : {}),
+      };
+    }),
+  };
+}
+
 /** The lasting rites as everyone is told of them (v0.9, 5.2). */
 function ritesView(game: GameState) {
   return {
@@ -1365,6 +1394,12 @@ export class WorldHost {
         payload: ritesView(this.game),
       });
     }
+    if (this.game.golems?.length) {
+      this.options.transport.send(request.sessionId, {
+        type: "golems",
+        payload: golemsView(this.game),
+      });
+    }
     if (joined) {
       this.options.transport.send(request.sessionId, {
         type: "vitality",
@@ -1843,6 +1878,7 @@ export class WorldHost {
     const starsChanged = new Set<string>();
     const spellsChanged = new Set<string>();
     let ritesChanged = false;
+    let golemsChanged = false;
     let districtsMaybe = false;
     /** The projects or the orders changed: everyone gets them once (5.4, 5.6). */
     let projectsChanged = false;
@@ -2299,6 +2335,9 @@ export class WorldHost {
           break;
         case "stars":
           starsChanged.add(event.profileId);
+          break;
+        case "golems":
+          golemsChanged = true;
           break;
         case "rites":
           ritesChanged = true;
@@ -2876,6 +2915,7 @@ export class WorldHost {
       });
     }
     if (ritesChanged) this.broadcast({ type: "rites", payload: ritesView(this.game) });
+    if (golemsChanged) this.broadcast({ type: "golems", payload: golemsView(this.game) });
     for (const profileId of starsChanged) {
       const player = this.game.players.get(profileId);
       if (!player) continue;
@@ -3371,6 +3411,21 @@ export class WorldHost {
       case "rite": {
         const { seq, x, y, z, start } = message.payload;
         act({ type: "rite", profileId, x, y, z, start }, seq);
+        return;
+      }
+      case "golemBuild": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "golemBuild", profileId, ...rest }, seq);
+        return;
+      }
+      case "golemSet": {
+        const { seq, ...rest } = message.payload;
+        act({ type: "golemSet", profileId, ...rest }, seq);
+        return;
+      }
+      case "golemRecall": {
+        const { seq, golem } = message.payload;
+        act({ type: "golemRecall", profileId, golem }, seq);
         return;
       }
       case "trace": {

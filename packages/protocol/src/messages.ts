@@ -196,6 +196,9 @@ export const RejectReasonSchema = z.enum([
   "no_vitality",
   "min_hearts",
   "rite_incomplete",
+  // v0.9 Golems
+  "golem_cap",
+  "wrong_body",
   // v0.9 Stargazing
   "not_night",
   "not_up",
@@ -595,6 +598,40 @@ export const RitesSchema = z.strictObject({
 });
 
 export type Rites = z.infer<typeof RitesSchema>;
+
+/** Why a golem rests at its bench (v0.9, 5.5). */
+export const GolemWhySchema = z.enum(["no_path", "no_power", "full", "empty", "nothing", "asleep"]);
+
+/** The world's golems (v0.9, 5.5): what each is, where it works and why it rests. */
+export const GolemsSchema = z.strictObject({
+  list: z
+    .array(
+      z.strictObject({
+        id,
+        by: id,
+        body: z.string().min(1).max(32),
+        job: z.string().min(1).max(32),
+        power: z.string().min(1).max(32),
+        zoneId: id,
+        bench: CellSchema,
+        flags: z.array(CellSchema).max(8),
+        take: z.array(CellSchema).max(8),
+        put: z.array(CellSchema).max(8),
+        carry: z.array(ItemStackSchema.nullable()).max(8),
+        /** Where it stands, or walks to: a cell and its height in half layers. */
+        x: z.number().int(),
+        y: z.number().int(),
+        h: z.number().int(),
+        /** Ticks from now until it gets where it walks, when it walks. */
+        arrive: z.number().int().min(0).optional(),
+        steps: z.number().int().min(0),
+        why: GolemWhySchema.optional(),
+      }),
+    )
+    .max(32),
+});
+
+export type Golems = z.infer<typeof GolemsSchema>;
 
 export const ResearchSchema = z.strictObject({
   points: z.record(AspectIdSchema, z.number().int().min(0)),
@@ -1937,6 +1974,23 @@ export const clientMessages = {
   thorn: z.strictObject({ seq, ...CellSchema.shape }),
   /** A Master Stone begins its rite, or ends it (v0.9, 5.2). */
   rite: z.strictObject({ seq, ...CellSchema.shape, start: z.boolean() }),
+  /** A body and a core from the bag set on a golem bench in reach (v0.9, 5.5). */
+  golemBuild: z.strictObject({
+    seq,
+    ...CellSchema.shape,
+    body: z.number().int().min(0).max(63),
+    core: z.number().int().min(0).max(63),
+  }),
+  /** A golem's field flags and the chests it takes from and puts into (5.5). */
+  golemSet: z.strictObject({
+    seq,
+    golem: id,
+    flags: z.array(CellSchema).max(8),
+    take: z.array(CellSchema).max(8),
+    put: z.array(CellSchema).max(8),
+  }),
+  /** A golem's body, core and load back into the bag, from beside its bench (5.5). */
+  golemRecall: z.strictObject({ seq, golem: id }),
   /**
    * A constellation traced, as the pairs of its stars joined: with the Looking
    * Glass carried, or at an observatory's telescope at the cell (v0.9, 5.3).
@@ -2159,6 +2213,9 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   thorn: "action",
   charm: "action",
   rite: "action",
+  golemBuild: "action",
+  golemSet: "action",
+  golemRecall: "action",
   trace: "action",
   attune: "action",
   spell: "action",
@@ -2880,6 +2937,7 @@ export const serverMessages = {
   vitality: VitalitySchema,
   charms: CharmsSchema,
   rites: RitesSchema,
+  golems: GolemsSchema,
   /** Our stargazing, to us alone, when it changes (v0.9, 5.3). */
   stars: StarsSchema,
   spells: SpellsSchema,

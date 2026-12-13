@@ -3,6 +3,7 @@ import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
 import { aetherTick, runeEvent, turretEvent } from "./spells";
+import { golemEvent } from "./golems";
 import { isNight } from "./skills";
 import { fontPour, heartsTick, vitalityHour } from "./heartcraft";
 import { starlightHour } from "./starlight";
@@ -380,6 +381,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return runeEvent(draft, zone, cell);
     case "turret":
       return turretEvent(draft, zone, cell);
+    case "golem":
+      return event.golem ? golemEvent(draft, zone, event.golem) : undefined;
     case "phantom":
       return phantomEvent(draft, zone, cell);
     case "font":

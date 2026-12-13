@@ -2156,6 +2156,8 @@ export const COUNTER_KINDS = [
   "traced",
   "glyphs",
   "spells_cast",
+  "golems",
+  "golem_jobs",
   "perks",
   "crystal",
   "beams",

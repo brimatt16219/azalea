@@ -90,6 +90,8 @@ export interface GameState {
   readonly ghosts?: readonly Ghost[];
   /** Lasting rites that stand (v0.9, 5.2). Missing: none. */
   readonly rites?: readonly Rite[];
+  /** Golems of the world (v0.9, 5.5, D-362). Missing: none. */
+  readonly golems?: readonly Golem[];
   /** Brews anyone has made, and the hints kept (v0.7, 3.1, call 36). Missing: none yet. */
   readonly brewBook?: BrewBook;
   /** The day the Eclipse Tonic was last drunk (v0.7, 5.4). */
@@ -890,7 +892,9 @@ export type EventKind =
   /** A collector crystal sends its hour's Starlight along its beam (v0.9, 5.3). */
   | "starlight"
   | "rune"
-  | "turret";
+  | "turret"
+  /** A golem's next step of work, or its rest (v0.9, 6.5). */
+  | "golem";
 
 /** Something due at a tick. Keys are unique per zone: scheduling a key again replaces it. */
 export interface ScheduledEvent {
@@ -903,6 +907,8 @@ export interface ScheduledEvent {
   readonly profileId?: string;
   /** The villager a job event is for (6.7). */
   readonly villager?: string;
+  /** The golem a golem event is for (v0.9, 6.5). */
+  readonly golem?: string;
 }
 
 export interface BreakProgress {
@@ -919,6 +925,40 @@ export interface Rite {
   readonly kind: string;
   readonly by: string;
   readonly paused: boolean;
+}
+
+/** Why a golem rests at its bench (5.5, synced). */
+export type GolemWhy = "no_path" | "no_power" | "full" | "empty" | "nothing" | "asleep";
+
+/** What a golem walks to do next (6.5). */
+export interface GolemTask {
+  readonly kind: "work" | "take" | "put";
+  readonly cell: Cell;
+  /** Where it stands when it gets there. */
+  readonly stand: { readonly x: number; readonly y: number; readonly h: number };
+}
+
+/** A golem (v0.9, 5.5, D-362): a body and a core on a bench, working its flags' area. */
+export interface Golem {
+  readonly id: string;
+  /** Who set it on the bench: a Vitality core draws from their Wellspring. */
+  readonly by: string;
+  readonly body: string;
+  readonly job: string;
+  readonly power: string;
+  readonly zone: string;
+  readonly bench: Cell;
+  readonly flags: readonly Cell[];
+  readonly take: readonly Cell[];
+  readonly put: readonly Cell[];
+  /** What it carries, one slot a stack its body holds. */
+  readonly carry: readonly (ItemStack | null)[];
+  /** Where it stands, in half layers. */
+  readonly at: { readonly x: number; readonly y: number; readonly h: number };
+  readonly task?: GolemTask | undefined;
+  /** Steps of work done, for its job level. */
+  readonly steps: number;
+  readonly why?: GolemWhy | undefined;
 }
 
 export interface Drop {
@@ -1665,6 +1705,24 @@ export type GameAction =
   | ({ readonly type: "thorn"; readonly profileId: string } & Cell)
   /** A Master Stone begins its rite or ends it (v0.9, 5.2). */
   | ({ readonly type: "rite"; readonly profileId: string; readonly start: boolean } & Cell)
+  /** A body and a core from the bag set on a golem bench (v0.9, 5.5). */
+  | ({
+      readonly type: "golemBuild";
+      readonly profileId: string;
+      readonly body: number;
+      readonly core: number;
+    } & Cell)
+  /** A golem's field flags and the chests it takes from and puts into (5.5). */
+  | {
+      readonly type: "golemSet";
+      readonly profileId: string;
+      readonly golem: string;
+      readonly flags: readonly Cell[];
+      readonly take: readonly Cell[];
+      readonly put: readonly Cell[];
+    }
+  /** A golem's body, core and load back into the bag (5.5). */
+  | { readonly type: "golemRecall"; readonly profileId: string; readonly golem: string }
   /**
    * A constellation traced: the pairs of its stars joined, with the Looking
    * Glass carried, or at an observatory's telescope at the cell (v0.9, 5.3).
@@ -2233,6 +2291,8 @@ export type GameReject =
   | "no_socket"
   /** A Font holds too little Vitality for the craft (v0.9, 7.4). */
   | "no_vitality"
+  | "golem_cap"
+  | "wrong_body"
   /** A heart would leave its giver below two hearts (v0.9, 7.4). */
   | "min_hearts"
   /** Tracing or attuning by day (v0.9, 7.4). */
@@ -2891,6 +2951,8 @@ export type GameEvent =
   | { readonly type: "stars"; readonly profileId: string }
   | { readonly type: "spells"; readonly profileId: string }
   | { readonly type: "rites" }
+  /** The world's golems changed (v0.9, 5.5). */
+  | { readonly type: "golems" }
   /** A character's mastery or signatures changed (v0.8, 5.6). */
   | { readonly type: "mastery"; readonly profileId: string; readonly recipe: string }
   /** A cafe opened on its bell, with its rating and menu (5.7). */
