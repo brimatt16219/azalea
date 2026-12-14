@@ -30,7 +30,8 @@ const COLLECTOR = "starlight_collector";
 const LENS = "starlight_lens";
 const STORE = "starlight_store";
 const LIGHTWELL = "lightwell";
-const IRON_ORE = "block.iron_ore";
+/** What a beam turns to starmetal: iron ore, or a block of iron set down anywhere (D-373). */
+const IRON = new Set(["block.iron_ore", "block.iron_block"]);
 const STARMETAL_ORE = "block.starmetal_ore";
 const LINKING_WAND = "item.linking_wand";
 const PEDESTAL = "ritual_pedestal";
@@ -141,7 +142,7 @@ function sendBeam(draft: Draft, zone: ZoneDraft, from: Cell, amount: number): vo
     if (!piece || !to) return;
     const target = zone.entity(to.x, to.y, to.z);
     if (!target) {
-      if (zone.blockId(to.x, to.y, to.z) === IRON_ORE) oreUnderBeam(draft, zone, piece, to);
+      if (IRON.has(zone.blockId(to.x, to.y, to.z) ?? "")) oreUnderBeam(draft, zone, piece, to);
       return;
     }
     if (tagged(zone, target, STORE)) {
@@ -281,7 +282,7 @@ export function bindBeam(
   const target = zone.entity(to.x, to.y, to.z);
   const takes = target
     ? tagged(zone, target, LENS) || tagged(zone, target, STORE)
-    : zone.blockId(to.x, to.y, to.z) === IRON_ORE;
+    : IRON.has(zone.blockId(to.x, to.y, to.z) ?? "");
   if (!takes) return "wrong_target";
   const bound = piece.state.bound;
   if (bound && sameCell(bound, to)) {

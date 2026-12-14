@@ -2,13 +2,16 @@ import { describe, expect, test } from "vitest";
 import {
   activeAllele,
   balance,
+  constellationDef,
   content,
   DISPLAYS,
   makePuzzle,
   museum,
   quests as questDefs,
+  skyTonight,
   solvePuzzle,
 } from "@azalea/content";
+import type { Spell } from "@azalea/content";
 import { Draft } from "./draft";
 import { trendOn } from "./cafe";
 import { completionOf } from "./sky";
@@ -16,12 +19,13 @@ import { findRoom } from "./rooms";
 import { villagerCap } from "./villagers";
 import { markerAt, reelPattern } from "./fishing";
 import { Delver } from "../testing/delver";
-import { HOME, World, defs } from "../testing/game";
+import { HOME, World, defs, tickOfDayAt } from "../testing/game";
 import { GROUND, ME, ON, SPOT, Solo, rootsAndStone } from "../testing/solo";
 import type { Animal } from "./state";
 import type { ItemStack } from "../world/tileEntities";
 import { blockAt } from "../world/grid";
 import { bodyAt } from "../movement";
+import { createRng } from "../rng";
 
 /**
  * The scripted solo run of the v0.3 wrap-up (docs/24-milestone-v0.3-spec.md,
@@ -114,6 +118,12 @@ const SEED: Readonly<Record<string, string>> = {
 
 /** What stays in the bag; the rest goes to a chest. */
 const KEEP = new Set([
+  // v0.9's tools of the hand.
+  "item.thorn_charm",
+  "item.wood_bucket_sap",
+  "item.activation_crystal",
+  "item.looking_glass",
+  "item.linking_wand",
   "item.wood_axe",
   "item.stone_axe",
   "item.stone_pickaxe",
@@ -1468,11 +1478,23 @@ function hearthCapstone(me: Hearth): void {
 }
 
 /** What a recipe takes, fetched or handed over, then made. */
+/** Set as v0.9's part of the run begins. */
+const DEEP_ON = { on: false };
+
 function make(me: Hearth, recipeId: string, count: number, at?: Cell2): void {
-  for (const input of defs.recipe(recipeId)?.inputs ?? []) {
-    if (!("item" in input.ref)) continue;
-    const need = input.count * (input.consumed === false ? 1 : count);
-    ensure(me, input.ref.item, need);
+  const inputs = (defs.recipe(recipeId)?.inputs ?? []).flatMap((input) =>
+    "item" in input.ref
+      ? [{ item: input.ref.item, need: input.count * (input.consumed === false ? 1 : count) }]
+      : [],
+  );
+  // In v0.9's part, room for every input first: a full bag is tidied, which could put
+  // one fetched away. The earlier parts keep the run they had.
+  const free = () => me.world.player(ME).inventory.filter((stack) => stack === null).length;
+  if (DEEP_ON.on && free() < inputs.length + 1) me.tidy();
+  for (let round = 0; round < (DEEP_ON.on ? 3 : 1); round++) {
+    const short = inputs.filter(({ item, need }) => me.count(item) < need);
+    if (short.length === 0) break;
+    for (const { item, need } of short) ensure(me, item, need);
   }
   me.craft(recipeId, count, at);
 }
@@ -4842,8 +4864,82 @@ function v08(me: Hearth): void {
   }
 }
 
-describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
-  test("one player goes from the first tree to an iron tool and 15 dishes, then the third petal", () => {
+/** What a snapshot of the run keeps: the world, its dice, and what the run has noted so far. */
+interface Saved {
+  readonly state: World["state"];
+  readonly rng: number;
+  readonly granted: readonly string[];
+  readonly actions: Record<string, number>;
+  readonly handed: Record<string, number>;
+  readonly earned: Record<string, { rank: number; xp: number }>;
+  readonly delved: typeof DELVED;
+  readonly explored: typeof EXPLORED;
+  readonly farm: typeof FARM_RUN;
+}
+
+interface SnapshotIo {
+  readonly path: string;
+  load(): Saved | undefined;
+  save(saved: Saved): void;
+}
+
+/**
+ * A shortcut for working on the run's latest part on a slow machine: with
+ * AZALEA_SOLO_SNAPSHOT naming a file, the run keeps itself there at the end of
+ * the Life part and starts from it next time. CI never sets it, so CI plays
+ * the whole run. Node is reached by a dynamic import, since sim has no Node types.
+ */
+async function snapshotIo(): Promise<SnapshotIo | undefined> {
+  const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process
+    ?.env;
+  const path = env?.["AZALEA_SOLO_SNAPSHOT"];
+  if (!path) return undefined;
+  const v8 = (await import(/* @vite-ignore */ `node:${"v8"}`)) as {
+    serialize(value: unknown): Uint8Array;
+    deserialize(bytes: Uint8Array): unknown;
+  };
+  const fs = (await import(/* @vite-ignore */ `node:${"fs"}`)) as {
+    existsSync(path: string): boolean;
+    readFileSync(path: string): Uint8Array;
+    writeFileSync(path: string, bytes: Uint8Array): void;
+  };
+  return {
+    path,
+    load: () =>
+      fs.existsSync(path) ? (v8.deserialize(fs.readFileSync(path)) as Saved) : undefined,
+    save: (saved) => fs.writeFileSync(path, v8.serialize(saved)),
+  };
+}
+
+function keep(me: Hearth): Saved {
+  return {
+    state: me.world.state,
+    rng: me.world.ctx.rng.state,
+    granted: [...me.granted],
+    actions: { ...me.actions },
+    handed: { ...HANDED },
+    earned: { ...EARNED },
+    delved: { ...DELVED },
+    explored: { ...EXPLORED },
+    farm: { ...FARM_RUN },
+  };
+}
+
+function restore(saved: Saved): Hearth {
+  const me = new Hearth(new World(saved.state, { rng: createRng(saved.rng) }));
+  for (const id of saved.granted) me.granted.add(id);
+  Object.assign(me.actions, saved.actions);
+  Object.assign(HANDED, saved.handed);
+  Object.assign(EARNED, saved.earned);
+  Object.assign(DELVED, saved.delved);
+  Object.assign(EXPLORED, saved.explored);
+  Object.assign(FARM_RUN, saved.farm);
+  return me;
+}
+
+/** The run from the first tree to the end of the Life part (v0.3 to v0.8), with its checks. */
+function throughLife(): Hearth {
+  {
     const world = World.starter({ seed: 5 });
     rootsAndStone(world);
     const me = new Hearth(world);
@@ -5002,5 +5098,797 @@ describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)"
       expect(me.done(`quest.canopy.${id}`), id).toBe(true);
     }
     expect(world.state.clock.day - townDay0).toBeLessThanOrEqual(TOWN_DAYS);
-  }, 1_500_000);
+    return me;
+  }
+}
+
+describe("a scripted solo run to iron and 15 dishes (v0.3 spec, build order 17)", () => {
+  test("one player goes from the first tree to an iron tool and 15 dishes, then the third petal", async () => {
+    const io = await snapshotIo();
+    const saved = io?.load();
+    const me = saved ? restore(saved) : throughLife();
+    if (io && !saved) io.save(keep(me));
+    deepMagic(me);
+  }, 2_400_000);
 });
+
+// v0.9, Deep Magic (docs/30-milestone-v0.9-spec.md, acceptance 403)
+
+/** Cells v0.9's pieces have claimed, a margin round each, so no two overlap. */
+const CLAIMED = new Set<string>();
+
+/**
+ * The free square of ground of a size nearest a point (its middle), claimed
+ * with a margin of one: by now the island is built over, so v0.9 finds room.
+ */
+function claimSquare(me: Hearth, w: number, h: number, near: Cell2): Cell2 {
+  const { minX, minY, maxX, maxY } = me.world.zone.bounds;
+  const open = (x: number, y: number) => !CLAIMED.has(`${x},${y}`) && freeGround(me, x, y);
+  let best: { x: number; y: number; far: number } | undefined;
+  for (let y = minY + 1; y + h <= maxY; y++) {
+    for (let x = minX + 1; x + w <= maxX; x++) {
+      const far = Math.abs(x + w / 2 - near[0]) + Math.abs(y + h / 2 - near[1]);
+      if (best && far >= best.far) continue;
+      let fits = true;
+      for (let dy = 0; dy < h && fits; dy++) {
+        for (let dx = 0; dx < w && fits; dx++) fits = open(x + dx, y + dy);
+      }
+      if (fits) best = { x, y, far };
+    }
+  }
+  if (!best) throw new Error(`no free ${w} by ${h} square left`);
+  for (let dy = -1; dy <= h; dy++) {
+    for (let dx = -1; dx <= w; dx++) CLAIMED.add(`${best.x + dx},${best.y + dy}`);
+  }
+  return [best.x, best.y];
+}
+
+/** The middle of a claimed square of an odd size. */
+function claimMiddle(me: Hearth, size: number, near: Cell2): Cell2 {
+  const [x, y] = claimSquare(me, size, size, near);
+  const half = Math.floor(size / 2);
+  return [x + half, y + half];
+}
+
+/** Where v0.9's pieces stand at home, claimed as the run comes to them. */
+const DEEP = {
+  /** The Vitality Font, its rings 9 by 9. */
+  font: [0, 0] as Cell2,
+  /** A heartwood log set on the ground with a sap tap on each side. */
+  log: [0, 0] as Cell2,
+  /** Rowan's home. */
+  cottage: [0, 0] as Cell2,
+  /** A Master Stone with a ring of water stones round it: the Deep Well. */
+  master: [0, 0] as Cell2,
+};
+
+const RING_3: readonly Cell2[] = [-1, 0, 1].flatMap((dy) =>
+  [-1, 0, 1].filter((dx) => dx !== 0 || dy !== 0).map((dx) => [dx, dy] as const),
+);
+const RING_5: readonly Cell2[] = [
+  [-2, -1],
+  [-2, 1],
+  [2, -1],
+  [2, 1],
+  [-1, -2],
+  [1, -2],
+  [-1, 2],
+  [1, 2],
+];
+const RING_7: readonly Cell2[] = [
+  [-3, -1],
+  [-3, 1],
+  [3, -1],
+  [3, 1],
+  [-1, -3],
+  [1, -3],
+  [-1, 3],
+  [1, 3],
+];
+const CORNERS_9: readonly Cell2[] = [
+  [-4, -4],
+  [4, -4],
+  [-4, 4],
+  [4, 4],
+];
+const PILLARS: readonly Cell2[] = [
+  [-2, -2],
+  [2, -2],
+  [-2, 2],
+  [2, 2],
+];
+
+/** What the Font makes that other Font recipes take, by item. */
+const FONT_MADE: Record<string, string> = {
+  "item.tablet_blank": "recipe.tablet_blank",
+  "item.tablet_reinforced": "recipe.tablet_reinforced",
+  "item.tablet_imbued": "recipe.tablet_imbued",
+  "item.tablet_enchanted": "recipe.tablet_enchanted",
+  "item.heartglass": "recipe.heartglass",
+};
+
+/** How the Vitality was come by, for the balance pass. */
+const VITALITY = { hearts: 0, sap: 0, sec: 0 };
+
+const fontCell = () => cellAt(DEEP.font);
+const fontState = (me: Hearth) => me.world.entity(DEEP.font[0], DEEP.font[1], ON)?.state.font;
+
+/**
+ * A minute of tending the Font: every heart the player can give, the sap of
+ * a full tap poured in, then a minute of play while the hearts grow back.
+ */
+function tendFont(me: Hearth): void {
+  const [fx, fy] = DEEP.font;
+  // Food heals (D-087), so the player eats up before giving.
+  const full = () => me.world.player(ME).maxHearts * balance.character.hpPerHeart;
+  while (me.world.player(ME).health <= full() - 20) {
+    ensure(me, "item.smoked_fish", 1);
+    if (me.world.act(ME, { type: "useItem", slot: me.slotOf("item.smoked_fish") })) break;
+  }
+  me.goNear(fx, fy);
+  while (!me.world.act(ME, { type: "thorn", ...fontCell() })) VITALITY.hearts += 1;
+  const [lx, ly] = DEEP.log;
+  for (const [dx, dy] of SIDES2) {
+    const tap = me.world.entity(lx + dx, ly + dy, ON);
+    if ((tap?.state.tank?.mb ?? 0) < 1000) continue;
+    ensure(me, "item.wood_bucket", 1);
+    me.hold("item.wood_bucket");
+    me.use("fill", lx + dx, ly + dy, ON);
+    me.hold("item.wood_bucket_sap");
+    me.goNear(fx, fy);
+    if (!me.world.act(ME, { type: "interact", verb: "pour", ...fontCell() })) VITALITY.sap += 1000;
+  }
+  me.world.tick(20 * 60);
+  VITALITY.sec += 60;
+}
+
+const SIDES2: readonly Cell2[] = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+/**
+ * Makes a recipe at the Font, making first the tablets it takes, and tending
+ * the Font a minute at a time while it is short of Vitality.
+ */
+function fontMake(me: Hearth, recipeId: string, count = 1): void {
+  for (const input of defs.recipe(recipeId)?.inputs ?? []) {
+    if (!("item" in input.ref)) continue;
+    const need = input.count * count;
+    const sub = FONT_MADE[input.ref.item];
+    while (sub && me.total(input.ref.item) < need) fontMake(me, sub, 1);
+    if (input.ref.item === "item.heart_rune_blank" && me.total(input.ref.item) < need) {
+      make(
+        me,
+        "recipe.heart_rune_blank",
+        Math.ceil((need - me.total(input.ref.item)) / 2),
+        SPOT.workbench,
+      );
+    }
+    ensure(me, input.ref.item, need);
+  }
+  if (!me.world.player(ME).inventory.includes(null)) me.tidy();
+  const [fx, fy] = DEEP.font;
+  for (let minute = 0; ; minute++) {
+    me.goNear(fx, fy);
+    const refused = me.world.act(ME, { type: "craft", recipeId, count, station: fontCell() });
+    if (!refused) break;
+    if (refused !== "no_vitality" || minute > 40 * 24 * 60) {
+      throw new Error(`${recipeId} at the Font: ${refused}`);
+    }
+    tendFont(me);
+  }
+  if (me.world.player(ME).activity) me.world.ticksUntil(() => !me.world.player(ME).activity);
+}
+
+/** A ring of runes in the ground round the Font, one layer under it. */
+function runeRing(me: Hearth, cells: readonly Cell2[], rune = "item.heart_rune_blank"): void {
+  const [fx, fy] = DEEP.font;
+  for (const [dx, dy] of cells) {
+    const [x, y] = [fx + dx, fy + dy];
+    if (me.world.block(x, y, GROUND) === rune.replace("item.", "block.")) continue;
+    if (me.total(rune) === 0) {
+      if (rune === "item.heart_rune_blank") make(me, "recipe.heart_rune_blank", 4, SPOT.workbench);
+      else fontMake(me, rune.replace("item.", "recipe."), 1);
+    }
+    // The totem stands on the first ring: it is lifted while its rune goes in.
+    const totem = me.world.entity(x, y, ON)?.def === "te.hearth_totem";
+    if (totem) me.breakAt(x, y, ON);
+    if (me.world.block(x, y, GROUND)) me.breakAt(x, y, GROUND);
+    me.place(rune, x, y, GROUND);
+    if (totem) setDown(me, "item.hearth_totem", x, y);
+  }
+}
+
+/** A column of blocks on each pillar of the Font, from the ground up to a layer. */
+function pillars(me: Hearth, item: string, z: number): void {
+  const [fx, fy] = DEEP.font;
+  for (const [dx, dy] of PILLARS) {
+    ensure(me, item, 1);
+    me.place(item, fx + dx, fy + dy, z);
+  }
+}
+
+/** Sap for the pillars: a bucket from each tap as it fills. */
+function sapBuckets(me: Hearth, count: number): void {
+  const [lx, ly] = DEEP.log;
+  while (me.total("item.wood_bucket_sap") < count) {
+    let filled = false;
+    for (const [dx, dy] of SIDES2) {
+      const tap = me.world.entity(lx + dx, ly + dy, ON);
+      if ((tap?.state.tank?.mb ?? 0) < 1000 || me.total("item.wood_bucket_sap") >= count) continue;
+      ensure(me, "item.wood_bucket", 1);
+      me.hold("item.wood_bucket");
+      me.use("fill", lx + dx, ly + dy, ON);
+      filled = true;
+    }
+    if (!filled) tendFont(me);
+  }
+}
+
+/**
+ * Heartcraft to the Font at tier 5 (acceptance 403): the Thorn Charm and the
+ * Font by the barns, hearts given each minute, four taps on a heartwood log,
+ * Rowan, the totem, an orb, the rings of runes with charging runes in them,
+ * sapwood pillars, heartglass and star lanterns, the Deep Well rite and a
+ * sapsteel cap that learns from the harvest.
+ */
+function heartcraft(me: Hearth): void {
+  DEEP.font = claimMiddle(me, 9, [-23, -5]);
+  DEEP.log = claimMiddle(me, 3, DEEP.font);
+  DEEP.cottage = claimSquare(me, 7, 7, DEEP.font);
+  DEEP.master = claimMiddle(me, 5, DEEP.font);
+  given(me, "item.heartwood_planks", 64);
+  make(me, "recipe.thorn_charm", 1, SPOT.workbench);
+  make(me, "recipe.vitality_font", 1, SPOT.workbench);
+  setDown(me, "item.vitality_font", ...DEEP.font);
+  expect(fontState(me)?.tier).toBe(1);
+  tendFont(me);
+  me.world.tick(40);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_heart_given");
+  me.expectDone("quest.canopy.the_font");
+  // The taps on a heartwood log of their own.
+  ensure(me, "item.heartwood_log", 1);
+  me.place("item.heartwood_log", DEEP.log[0], DEEP.log[1], ON);
+  for (const [dx, dy] of SIDES2) {
+    make(me, "recipe.sap_tap", 1, SPOT.workbench);
+    setDown(me, "item.sap_tap", DEEP.log[0] + dx, DEEP.log[1] + dy);
+  }
+  me.claimAll();
+  me.expectDone("quest.canopy.a_sap_tap");
+  cottages(me, [DEEP.cottage]);
+  // The totem beside the Font, which the barns' animals reach.
+  fontMake(me, "recipe.tablet_blank");
+  make(me, "recipe.hearth_totem", 1, SPOT.workbench);
+  setDown(me, "item.hearth_totem", DEEP.font[0] + 1, DEEP.font[1]);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_hearth_totem");
+  // An orb bound in the Font: it pours into the Wellspring.
+  fontMake(me, "recipe.orb_weak");
+  into(me, DEEP.font, "item.orb_weak", 1, 0);
+  me.claimAll();
+  me.expectDone("quest.canopy.an_orb_bound");
+  me.expectDone("quest.canopy.a_charm");
+  // Tier 2: the first ring of runes.
+  runeRing(me, RING_3);
+  expect(fontState(me)?.tier).toBe(2);
+  me.claimAll();
+  me.expectDone("quest.canopy.font_tier_two");
+  // Charging runes in the first ring: each banks Vitality while the Font rests.
+  for (const cell of RING_3) runeRing(me, [cell], "item.heart_rune_charging");
+  // Tier 3: the second ring and sapwood pillars two high.
+  runeRing(me, RING_5, "item.heart_rune_charging");
+  sapBuckets(me, 4);
+  make(me, "recipe.sapwood_pillar", 4, SPOT.workbench);
+  pillars(me, "item.sapwood_pillar", ON);
+  pillars(me, "item.sapwood_pillar", ON + 1);
+  expect(fontState(me)?.tier).toBe(3);
+  me.claimAll();
+  me.expectDone("quest.canopy.font_tier_three");
+  // Rowan has come by now (1,000 given): met, and the Deep Well begun.
+  talkTo(me, "villager.rowan");
+  deepWell(me);
+  me.claimAll();
+  me.expectDone("quest.canopy.rowan_met");
+  me.expectDone("quest.canopy.a_lasting_rite");
+  livingCap(me);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_living_trait");
+  // Tier 4: the third ring and heartglass on the pillars.
+  runeRing(me, RING_7, "item.heart_rune_charging");
+  fontMake(me, "recipe.heartglass");
+  pillars(me, "item.heartglass", ON + 2);
+  expect(fontState(me)?.tier).toBe(4);
+  me.claimAll();
+  me.expectDone("quest.canopy.font_tier_four");
+  // Tier 5: the corners and star lanterns on top.
+  runeRing(me, CORNERS_9, "item.heart_rune_charging");
+  for (let i = 0; i < 4; i++) fontMake(me, "recipe.star_lantern");
+  pillars(me, "item.star_lantern", ON + 3);
+  expect(fontState(me)?.tier).toBe(5);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_radiant_font");
+}
+
+/**
+ * A ritual at the circle of the magic shelf whose Vitality comes from the
+ * Wellspring: its first input on the altar, the rest a stack a pedestal.
+ */
+function atCircle(
+  me: Hearth,
+  ritual: string,
+  onPedestals: readonly (readonly [string, number])[],
+): string | undefined {
+  const first = defs.recipe(ritual)?.inputs[0]?.ref;
+  if (!first || !("item" in first)) throw new Error(`${ritual} has no item first`);
+  ensure(me, first.item, 1);
+  into(me, MAGIC.altar, first.item, 1, 0);
+  onPedestals.forEach(([item, count], i) => {
+    ensure(me, item, count);
+    into(me, MAGIC.pedestals[i] ?? MAGIC.altar, item, count, 0);
+  });
+  const [ax, ay] = MAGIC.altar;
+  me.goNear(ax, ay);
+  me.do({ type: "ritual", x: ax, y: ay, z: ON, ritual });
+  me.world.ticksUntil(() => me.world.entity(ax, ay, ON)?.state.ritual === undefined, 20 * 600);
+  const made = me.slots(ax, ay)[0]?.item;
+  emptyOut(me, MAGIC.altar);
+  for (const pedestal of MAGIC.pedestals) emptyOut(me, pedestal);
+  return made;
+}
+
+/** The Deep Well: a Master Stone with four water stones two tiles out, begun with the crystal. */
+function deepWell(me: Hearth): void {
+  fontMake(me, "recipe.master_stone");
+  fontMake(me, "recipe.activation_crystal");
+  setDown(me, "item.master_stone", ...DEEP.master);
+  // The water stones are a circle ritual paid from the Wellspring.
+  fontMake(me, "recipe.tablet_blank");
+  const made = atCircle(me, "recipe.ritual_stone_water", [
+    ["item.livingstone", 4],
+    ["item.wood_bucket_water", 1],
+  ]);
+  expect(made).toBe("item.ritual_stone_water");
+  const [mx, my] = DEEP.master;
+  for (const [dx, dy] of [
+    [2, 0],
+    [-2, 0],
+    [0, 2],
+    [0, -2],
+  ] as const) {
+    setDown(me, "item.ritual_stone_water", mx + dx, my + dy);
+  }
+  me.goNear(mx, my);
+  me.do({ type: "rite", start: true, x: mx, y: my, z: ON });
+}
+
+/**
+ * A sapsteel cap, worn while the snow peas of the flower farm are picked by
+ * hand: three points of green thumb.
+ */
+function livingCap(me: Hearth): void {
+  fontMake(me, "recipe.tablet_imbued", 1);
+  fontMake(me, "recipe.tablet_imbued", 1);
+  const made = atCircle(me, "recipe.ritual_sapsteel", [["item.tablet_imbued", 2]]);
+  expect(made).toBe("item.sapsteel_ingot");
+  make(me, "recipe.sapsteel_hat", 1, AT.toolBench);
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.sapsteel_hat") },
+    to: { c: "armor", slot: 0 },
+  });
+  pickPeas(me, 3);
+}
+
+/** The flower farm's snow peas picked by hand, a round at a time as they regrow, until the cap has learned. */
+function pickPeas(me: Hearth, points: number): void {
+  const [dx, dy] = MAGIC.daisy;
+  const green = () => {
+    const inst = me.world.player(ME).armor?.[0]?.inst;
+    return inst && "living" in inst ? (inst.living.green ?? 0) : 0;
+  };
+  for (let round = 0; green() < points; round++) {
+    if (round > 400) throw new Error(`the cap learned only ${green()} of green thumb`);
+    for (let y = dy - 3; y <= dy + 3; y++) {
+      for (let x = dx - 3; x <= dx + 3; x++) {
+        if (me.world.entity(x, y, ON)?.def !== "te.crop_snow_pea") continue;
+        me.goNear(x, y);
+        me.world.act(ME, { type: "interact", verb: "harvest", x, y, z: ON });
+      }
+    }
+    me.tidy();
+    me.world.tick(20 * 60);
+  }
+}
+
+/** Star XP handed over on top of what the run earned, for the balance pass (D-373). */
+const STAR_XP = { earned: 0, handed: 0 };
+
+/** Plays on to 20:00 of the first night whose sky passes the test. */
+function nightWhen(me: Hearth, ok: (sky: ReturnType<typeof skyTonight>) => boolean): void {
+  for (let days = 0; ; days++) {
+    if (days > 60) throw new Error("no such night in 60 days");
+    const { day, tickOfDay } = me.world.state.clock;
+    if (ok(skyTonight(day)) && tickOfDay < tickOfDayAt(23)) {
+      me.world.ticksUntil(() => me.world.state.clock.tickOfDay >= tickOfDayAt(20), DAY_TICKS);
+      return;
+    }
+    dawn(me);
+  }
+}
+
+const brightUp = (sky: ReturnType<typeof skyTonight>) =>
+  sky.up.find((id) => constellationDef(id)?.class === "bright");
+
+/** The lines of a constellation, as a trace draws them. */
+const linesOf = (id: string) => constellationDef(id)?.lines.map(([a, b]) => [a, b] as const) ?? [];
+
+/** Starstone laid in the ground in a square round a cell, one layer under it. */
+function starstoneUnder(me: Hearth, [cx, cy]: Cell2, half: number): void {
+  for (let dy = -half; dy <= half; dy++) {
+    for (let dx = -half; dx <= half; dx++) {
+      const [x, y] = [cx + dx, cy + dy];
+      if (me.world.block(x, y, GROUND) === "block.starstone") continue;
+      if (me.total("item.starstone") === 0) make(me, "recipe.starstone", 1, SPOT.workbench);
+      ensure(me, "item.starstone", 1);
+      if (me.world.block(x, y, GROUND)) me.breakAt(x, y, GROUND);
+      me.place("item.starstone", x, y, GROUND);
+    }
+  }
+}
+
+/** A collector, lens or store bound with the linking wand to a cell. */
+function beam(me: Hearth, [x, y]: Cell2, [tx, ty]: Cell2, tz = ON): void {
+  ensure(me, "item.linking_wand", 1);
+  me.hold("item.linking_wand");
+  me.goNear(x, y);
+  me.do({ type: "bind", from: { x, y, z: ON }, to: { x: tx, y: ty, z: tz } });
+}
+
+/** Where the Starlight pieces stand, claimed when the stage begins. */
+const STAR = {
+  altar: [0, 0] as Cell2,
+  telescope: [0, 0] as Cell2,
+  collectors: [] as Cell2[],
+  iron: [0, 0] as Cell2,
+  store: [0, 0] as Cell2,
+  well: [0, 0] as Cell2,
+};
+
+/**
+ * Stargazing (acceptance 403): a bright constellation traced with the Looking
+ * Glass, the attunement altar and its web, collectors bound to a block of
+ * iron (starmetal), the starlight altar (ingots and a mantle), a faint
+ * constellation traced at the observatory in a star shower (stardust), and a
+ * lightwell on starmetal ore that turns a rock crystal celestial.
+ */
+function stargazing(me: Hearth): void {
+  const [x0, y0] = shelfSquare(me, 13, 11, DEEP.font);
+  STAR.altar = [x0 + 2, y0 + 2];
+  STAR.telescope = [x0 + 8, y0 + 2];
+  STAR.collectors = [0, 4, 8, 12].map((dx) => [x0 + dx, y0 + 6] as Cell2);
+  STAR.iron = [x0 + 2, y0 + 9];
+  STAR.store = [x0 + 6, y0 + 9];
+  STAR.well = [x0 + 10, y0 + 9];
+  make(me, "recipe.looking_glass", 1, SPOT.workbench);
+  // The attunement altar: starstone under it, a lens pillar at each far corner.
+  starstoneUnder(me, STAR.altar, 1);
+  for (const [dx, dy] of PILLARS)
+    stand(me, "recipe.lens_pillar", [STAR.altar[0] + dx, STAR.altar[1] + dy]);
+  stand(me, "recipe.attunement_altar", STAR.altar);
+  expect(me.world.entity(STAR.altar[0], STAR.altar[1], ON)?.state.formed).toBeDefined();
+  // A bright constellation traced on the first night one is up, and attuned to.
+  nightWhen(me, (sky) => brightUp(sky) !== undefined);
+  const bright = brightUp(skyTonight(me.world.state.clock.day));
+  if (!bright) throw new Error("no bright constellation up");
+  me.do({ type: "trace", constellation: bright, pairs: linesOf(bright) });
+  me.goNear(...STAR.altar);
+  me.do({ type: "attune", constellation: bright, x: STAR.altar[0], y: STAR.altar[1], z: ON });
+  me.claimAll();
+  me.expectDone("quest.canopy.a_constellation");
+  me.expectDone("quest.canopy.an_attunement");
+  // The collectors, each with a rock crystal, and the starlight altar.
+  for (const at of STAR.collectors) {
+    stand(me, "recipe.collector_crystal", at);
+    into(me, at, "item.rock_crystal", 1, 0);
+  }
+  stand(me, "recipe.starlight_altar", STAR.store);
+  ensure(me, "item.iron_block", 1);
+  me.place("item.iron_block", ...STAR.iron, ON);
+  beam(me, STAR.collectors[0] ?? STAR.iron, STAR.iron);
+  beam(me, STAR.collectors[1] ?? STAR.store, STAR.store);
+  beam(me, STAR.collectors[2] ?? STAR.store, STAR.store);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_collector");
+  me.expectDone("quest.canopy.a_beam");
+  // Four starmetal ore by the night: the block of iron turns, is mined and set again.
+  const ores = () => me.total("item.starmetal_ore") + me.total("item.starmetal_ingot");
+  for (let hours = 0; ores() < 4; hours++) {
+    if (hours > 80) throw new Error(`only ${ores()} starmetal ore`);
+    if (me.world.block(...STAR.iron, ON) === "block.starmetal_ore") {
+      me.breakAt(...STAR.iron, ON, "item.iron_pickaxe");
+      ensure(me, "item.iron_block", 1);
+      me.place("item.iron_block", ...STAR.iron, ON);
+    }
+    if (me.world.state.clock.tickOfDay < tickOfDayAt(18)) {
+      me.world.ticksUntil(() => me.world.state.clock.tickOfDay >= tickOfDayAt(18), DAY_TICKS);
+    }
+    me.world.tick(HOUR_TICKS);
+  }
+  me.claimAll();
+  me.expectDone("quest.canopy.starmetal");
+  // Three ingots at the altar, and a mantle of the constellation attuned to.
+  const store = () => me.world.entity(...STAR.store, ON)?.state.starlight?.stored ?? 0;
+  const atAltar = (recipe: string, cost: number) => {
+    for (let hours = 0; store() < cost; hours++) {
+      if (hours > 120) throw new Error(`the starlight altar holds ${store()} of ${cost}`);
+      me.world.tick(HOUR_TICKS);
+    }
+    make(me, recipe, 1, STAR.store);
+  };
+  for (let i = 0; i < 3; i++) atAltar("recipe.starmetal_ingot", 200);
+  atAltar(`recipe.mantle_${bright.slice("constellation.".length)}`, balance.starlight.mantle);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_mantle");
+  // The observatory, and a faint constellation traced in a star shower: stardust.
+  starstoneUnder(me, STAR.telescope, 2);
+  stand(me, "recipe.brass_telescope", STAR.telescope);
+  nightWhen(me, (sky) => sky.up.some((id) => constellationDef(id)?.class === "faint"));
+  const faint = skyTonight(me.world.state.clock.day).up.find(
+    (id) => constellationDef(id)?.class === "faint",
+  );
+  if (!faint) throw new Error("no faint constellation up");
+  me.goNear(...STAR.telescope);
+  me.do({
+    type: "trace",
+    constellation: faint,
+    pairs: linesOf(faint),
+    x: STAR.telescope[0],
+    y: STAR.telescope[1],
+    z: ON,
+  });
+  expect(me.count("item.stardust")).toBeGreaterThan(0);
+  // The lightwell on starmetal ore: a night of liquid starlight, then stardust turns a crystal.
+  const [wx, wy] = STAR.well;
+  if (me.world.block(wx, wy, GROUND)) me.breakAt(wx, wy, GROUND);
+  me.place("item.starmetal_ore", wx, wy, GROUND);
+  stand(me, "recipe.lightwell", STAR.well);
+  into(me, STAR.well, "item.rock_crystal", 1, 0);
+  into(me, STAR.well, "item.rock_crystal", 1, 1);
+  beam(me, STAR.collectors[3] ?? STAR.well, STAR.well);
+  const tank = () => me.world.entity(wx, wy, ON)?.state.tank?.mb ?? 0;
+  for (let hours = 0; tank() < balance.starlight.celestialMb; hours++) {
+    if (hours > 24 * 4) throw new Error(`the lightwell holds ${tank()} mb`);
+    me.world.tick(HOUR_TICKS);
+  }
+  emptySlot(me, STAR.well, 1);
+  into(me, STAR.well, "item.stardust", 1, 1);
+  for (let hours = 0; me.slots(wx, wy)[0]?.item !== "item.celestial_crystal"; hours++) {
+    if (hours > 24 * 2) throw new Error("no celestial crystal");
+    me.world.tick(HOUR_TICKS);
+  }
+  emptyOut(me, STAR.well);
+  expect(me.count("item.celestial_crystal")).toBe(1);
+  // Six perks of the web, with the star XP the run lacks handed over.
+  const stars = () => me.world.player(ME).stars;
+  STAR_XP.earned = stars()?.xp ?? 0;
+  const want = 6 * balance.stars.levelXp;
+  const now = stars();
+  if (now && now.xp < want) {
+    STAR_XP.handed = want - now.xp;
+    me.world.patch(ME, { stars: { ...now, xp: want } });
+  }
+  for (let i = 0; (stars()?.perks.length ?? 0) < 6 && i < 12; i++) {
+    for (let index = 0; index < balance.stars.webPerks; index++) {
+      if (!me.world.act(ME, { type: "perk", perk: `${bright}:${index}` })) break;
+    }
+  }
+  expect(stars()?.perks.length).toBe(6);
+}
+
+/** A slot of a container emptied into the bag. */
+function emptySlot(me: Hearth, [x, y]: Cell2, slot: number): void {
+  me.use("open", x, y, ON);
+  const stack = me.slots(x, y)[slot];
+  if (stack) {
+    me.do({
+      type: "moveItem",
+      from: { c: "container", slot },
+      to: { c: "inv", slot: -1 },
+      count: stack.count,
+    });
+  }
+  me.do({ type: "containerClose" });
+}
+
+/** Where the Scribe's Table stands. */
+const SCRIBE: { table: Cell2 } = { table: [0, 0] };
+
+const SPELL_BOOK: Spell = {
+  name: "Reap",
+  color: 2,
+  form: "glyph.touch",
+  effects: [{ glyph: "glyph.harvest", augments: [] }],
+};
+const SPELL_LONG: Spell = {
+  name: "Starfall",
+  color: 5,
+  form: "glyph.projectile",
+  effects: [{ glyph: "glyph.harm", augments: Array<string>(8).fill("glyph.amplify") }],
+};
+
+/**
+ * Spellweaving (acceptance 403): the Scribe's Table, five glyphs learned, a
+ * spellbook that reaps the snow peas each day, and the archmage focus with a
+ * spell of its whole length.
+ */
+function spellweaving(me: Hearth): void {
+  SCRIBE.table = claimMiddle(me, 3, DEEP.font);
+  stand(me, "recipe.scribes_table", SCRIBE.table);
+  for (const glyph of ["touch", "harvest", "projectile", "harm", "amplify"]) {
+    make(me, `recipe.glyph_${glyph}`, 1, SCRIBE.table);
+    me.do({ type: "useItem", slot: me.slotOf(`item.glyph_${glyph}`) });
+  }
+  me.claimAll();
+  me.expectDone("quest.canopy.the_scribes_table");
+  me.expectDone("quest.canopy.five_glyphs");
+  const [tx, ty] = SCRIBE.table;
+  const inscribe = (index: number, spell: Spell, holder: string) => {
+    me.goNear(tx, ty);
+    me.do({ type: "spell", x: tx, y: ty, z: ON, op: "keep", index, spell });
+    me.do({ type: "spell", x: tx, y: ty, z: ON, op: "inscribe", index, slot: me.slotOf(holder) });
+  };
+  make(me, "recipe.spellbook_apprentice", 1, SCRIBE.table);
+  inscribe(0, SPELL_BOOK, "item.spellbook_apprentice");
+  // The book reaps a ripe snow pea each morning for three days.
+  for (let day = 0; day < 3; day++) {
+    castOnPea(me);
+    if (day < 2) dawn(me);
+  }
+  me.claimAll();
+  me.expectDone("quest.canopy.a_spell_cast");
+  // The focus up to the archmage's, and the long spell on it.
+  make(me, "recipe.focus_apprentice", 1, SCRIBE.table);
+  make(me, "recipe.focus_adept", 1, SCRIBE.table);
+  make(me, "recipe.focus_archmage", 1, SCRIBE.table);
+  inscribe(1, SPELL_LONG, "item.focus_archmage");
+  expect(me.world.state.counters["long_spells:item.focus_archmage"]).toBeGreaterThan(0);
+}
+
+/** The spellbook cast on the first ripe snow pea of the flower farm. */
+function castOnPea(me: Hearth): void {
+  const [dx, dy] = MAGIC.daisy;
+  const before = me.world.state.counters["spells_cast:book"] ?? 0;
+  for (let hours = 0; (me.world.state.counters["spells_cast:book"] ?? 0) === before; hours++) {
+    if (hours > 24) throw new Error("no ripe snow pea to reap");
+    me.hold("item.spellbook_apprentice");
+    for (let y = dy - 3; y <= dy + 3; y++) {
+      for (let x = dx - 3; x <= dx + 3; x++) {
+        if (me.world.entity(x, y, ON)?.def !== "te.crop_snow_pea") continue;
+        me.goNear(x, y);
+        if (!me.world.act(ME, { type: "interact", verb: "cast", x, y, z: ON })) return;
+      }
+    }
+    me.world.tick(HOUR_TICKS);
+  }
+}
+
+/** The jobs of the golem crew, beside the Font they draw their Vitality from. */
+const CREW = ["harvest", "harvest", "plant", "water", "carry", "carry"] as const;
+
+/**
+ * A golem crew keeping a farm (acceptance 403): a field of 5 by 5 turnips
+ * beside the Font, six wooden golems on Vitality cores (two harvest, one
+ * plants, one waters, two carry the harvest on to a store), left to keep it
+ * for game days while the player is about other things.
+ */
+function golemCrew(me: Hearth): void {
+  const [x0, y0] = shelfSquare(me, 8, 9, DEEP.font);
+  const field = { x: x0 + 1, y: y0 + 1 };
+  const flag: Cell2 = [x0, y0];
+  const put: Cell2 = [x0 + 7, y0 + 1];
+  const take: Cell2 = [x0 + 7, y0 + 3];
+  const store: Cell2 = [x0 + 7, y0 + 5];
+  const benches = CREW.map((_, i) => [x0 + 1 + i, y0 + 7] as Cell2);
+  for (let dy = 0; dy < 5; dy++) {
+    for (let dx = 0; dx < 5; dx++) sow(me, "item.turnip_seeds", field.x + dx, field.y + dy, true);
+  }
+  make(me, "recipe.field_flag", 1, SPOT.workbench);
+  setDown(me, "item.field_flag", ...flag);
+  for (const at of [put, take, store]) stand(me, "recipe.wood_chest", at);
+  for (const [i, job] of CREW.entries()) {
+    const bench = benches[i] ?? benches[0];
+    if (!bench) continue;
+    stand(me, "recipe.golem_bench", bench);
+    make(me, "recipe.golem_body_wood", 1, SPOT.workbench);
+    fontMake(me, `recipe.golem_core_${job}_vitality`);
+    me.goNear(...bench);
+    me.do({
+      type: "golemBuild",
+      x: bench[0],
+      y: bench[1],
+      z: ON,
+      body: me.slotOf("item.golem_body_wood"),
+      core: me.slotOf(`item.golem_core_${job}_vitality`),
+    });
+    const golem = me.world.state.golems?.at(-1);
+    if (!golem) throw new Error("no golem");
+    const cell = ([x, y]: Cell2) => ({ x, y, z: ON });
+    me.do({
+      type: "golemSet",
+      golem: golem.id,
+      ...(job === "carry"
+        ? { flags: [], take: [cell(put)], put: [cell(store)] }
+        : { flags: [cell(flag)], take: [cell(take)], put: [cell(put)] }),
+    });
+  }
+  // The seeds last: the planter's core takes seeds, which would come from this chest.
+  into(me, take, "item.turnip_seeds", 32, 0);
+  me.claimAll();
+  me.expectDone("quest.canopy.a_golem");
+}
+
+/** The crew's counts, worked on while the rest of the run plays: checked at its end. */
+function crewKept(me: Hearth): void {
+  me.claimAll();
+  me.expectDone("quest.canopy.a_field_tended");
+  me.expectDone("quest.canopy.a_carry_line");
+  me.expectDone("quest.canopy.a_golem_crew");
+}
+
+/**
+ * New ground for v0.9's works: plots raised beside the land, the second
+ * beside the first, as a player making room does once the bud lifts the cap.
+ */
+/**
+ * New ground for v0.9's works: the island is built over by now, so a dirt
+ * shelf is laid over open sky beside it, as the run laid its others, the
+ * nearest such box to a point. It is claimed whole.
+ */
+function shelfSquare(me: Hearth, w: number, h: number, near: Cell2): Cell2 {
+  const { minX, minY, maxX, maxY } = me.world.zone.bounds;
+  const sky = (x: number, y: number) => me.top(x, y) === null && !CLAIMED.has(`${x},${y}`);
+  let best: { x: number; y: number; far: number } | undefined;
+  for (let y = minY + 2; y + h <= maxY - 1; y++) {
+    for (let x = minX + 2; x + w <= maxX - 1; x++) {
+      const far = Math.abs(x + w / 2 - near[0]) + Math.abs(y + h / 2 - near[1]);
+      if (best && far >= best.far) continue;
+      let fits = true;
+      for (let dy = -1; dy <= h && fits; dy++) {
+        for (let dx = -1; dx <= w && fits; dx++) fits = sky(x + dx, y + dy);
+      }
+      // It touches ground-level land along one side, two tiles out (the margin stays sky).
+      const touches =
+        Array.from({ length: w }, (_, i) => x + i).some(
+          (cx) => me.top(cx, y - 2) === GROUND || me.top(cx, y + h + 1) === GROUND,
+        ) ||
+        Array.from({ length: h }, (_, i) => y + i).some(
+          (cy) => me.top(x - 2, cy) === GROUND || me.top(x + w + 1, cy) === GROUND,
+        );
+      if (fits && touches) best = { x, y, far };
+    }
+  }
+  if (!best) throw new Error(`no open sky for a ${w} by ${h} shelf`);
+  // A path of dirt from the land, then the shelf itself.
+  dirtShelf(me, { x0: best.x - 1, x1: best.x + w, y0: best.y - 1, y1: best.y + h });
+  for (let dy = -1; dy <= h; dy++) {
+    for (let dx = -1; dx <= w; dx++) CLAIMED.add(`${best.x + dx},${best.y + dy}`);
+  }
+  return [best.x, best.y];
+}
+
+/** v0.9, played on from the Life capstones. */
+function deepMagic(me: Hearth): void {
+  DEEP_ON.on = true;
+  heartcraft(me);
+  dawn(me);
+  me.claimAll();
+  me.expectDone("quest.canopy.the_second_bud");
+  golemCrew(me);
+  spellweaving(me);
+  stargazing(me);
+  crewKept(me);
+}

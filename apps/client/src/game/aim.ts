@@ -2184,8 +2184,11 @@ function beamTarget(
       prompt: { key: "ui.prompt.beamFrom" },
     };
   }
-  const ore = (cell: Cell) =>
-    lookups.blockTable.idOf(blockAt(world.grid, cell.x, cell.y, cell.z)) === "block.iron_ore";
+  // Iron ore, or a block of iron, turns to starmetal under a beam (D-373).
+  const ore = (cell: Cell) => {
+    const id = lookups.blockTable.idOf(blockAt(world.grid, cell.x, cell.y, cell.z));
+    return id === "block.iron_ore" || id === "block.iron_block";
+  };
   const cell = pick.kind === "top" && roleAt(above) ? above : roleAt(own) || ore(own) ? own : null;
   if (!cell) return null;
   if (from.x === cell.x && from.y === cell.y && from.z === cell.z) {

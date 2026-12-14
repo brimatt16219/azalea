@@ -8497,7 +8497,8 @@ export const en = {
   "item.starmetal_ingot.desc":
     "Starmetal ore refined with Starlight at the starlight altar. Cool to the touch, even in summer.",
   "item.starmetal_ore.name": "Starmetal ore",
-  "item.starmetal_ore.desc": "Iron ore that sat a night under a beam of Starlight and changed.",
+  "item.starmetal_ore.desc":
+    "Iron that sat a night under a beam of Starlight and changed. Set it down to stand a lightwell on it.",
   "block.starmetal_ore.name": "Starmetal ore",
   "fluid.liquid_starlight.name": "Liquid starlight",
   "item.linking_wand.name": "Linking wand",
@@ -10691,7 +10692,7 @@ export const en = {
   "quest.canopy.a_night_ritual.name": "A night ritual",
   "quest.canopy.a_night_ritual.text": "Feed a ritual pedestal with a beam.",
   "quest.canopy.starmetal.name": "Starmetal",
-  "quest.canopy.starmetal.text": "Turn iron ore to starmetal under a beam.",
+  "quest.canopy.starmetal.text": "Turn iron ore, or a block of iron, to starmetal under a beam.",
   "quest.canopy.a_mantle.name": "A mantle",
   "quest.canopy.a_mantle.text": "Weave a mantle of your constellation.",
   "quest.canopy.the_scribes_table.name": "The Scribe's Table",

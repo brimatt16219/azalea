@@ -1,6 +1,6 @@
 import { balance, lensLoss, mergeCrystals, seasonOfSkyDay, skyTonight } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { World, stacks } from "../testing/game";
+import { World, defs, stacks } from "../testing/game";
 import { Draft } from "./draft";
 import { gatherRate, nightRitualAt } from "./starlight";
 import { perkStarEffects } from "./stars";
@@ -125,6 +125,17 @@ describe("starmetal (test 383)", () => {
     expect(w.block(6, 2, Z)).toBe("block.iron_ore");
     w.tick(HOUR);
     expect(w.block(6, 2, Z)).toBe("block.starmetal_ore");
+  });
+
+  test("a block of iron set down at home turns too, and starmetal ore can be set down (D-373)", () => {
+    const iron = { block: "block.iron_block", from: [6, 2, 9], to: [6, 2, 9] } as const;
+    const w = world(plainNight(), 20, [iron]);
+    setCrystal(w, 2, crystal(1, 1, 1));
+    expect(bind(w, 2, [6, 2, Z])).toBeUndefined();
+    w.step({ type: "refresh" });
+    w.tick(2 * HOUR + 1);
+    expect(w.block(6, 2, Z)).toBe("block.starmetal_ore");
+    expect(defs.item("item.starmetal_ore")?.places).toBe("block.starmetal_ore");
   });
 });
 

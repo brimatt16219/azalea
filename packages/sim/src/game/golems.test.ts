@@ -198,6 +198,8 @@ describe("the jobs (5.5, acceptance 390)", () => {
     expect(inChest(w, PUT, "item.pebble")).toBe(10);
     expect(inChest(w, PUT, "item.twig")).toBe(5);
     expect(slotsAt(w, TAKE).every((stack) => stack === null)).toBe(true);
+    // Each delivery is a carry job, the count the Almanac's carry line reads (D-373).
+    expect(w.state.counters["golem_jobs:carry"]).toBeGreaterThan(0);
   });
 });
 
