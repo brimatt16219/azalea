@@ -1,6 +1,12 @@
 import { GROUND_Z, balance, content, eddies } from "@azalea/content";
 import { cartRecords } from "@azalea/host";
-import { buildIslandZone, gameLookups, type Cart, type TileEntity } from "@azalea/sim";
+import {
+  buildIslandZone,
+  gameLookups,
+  type Cart,
+  type ItemStack,
+  type TileEntity,
+} from "@azalea/sim";
 import { World } from "@azalea/sim/testing";
 import { scene, timeTicks, type SceneTimes } from "./v04";
 
@@ -305,15 +311,18 @@ function timeVoyage(clock: () => number): number {
 const EDDY = eddies[0];
 const DAY = balance.time.hoursPerDay * balance.time.ticksPerHour;
 
-function arenaOf(world: World): string {
+export function arenaOf(world: World): string {
   const found = Object.keys(world.state.zones).find((id) => id.startsWith("eddy:"));
   if (!found) throw new Error("no Eddy run");
   return found;
 }
 
-function eddyWorld(): World {
+/** The Eddy at its busiest wave, with these players each holding this weapon (v0.9 uses foci). */
+export function eddyWorld(
+  players: readonly string[] = ["ada", "bea", "cal", "dot"],
+  weapon: ItemStack = { item: "item.twig_blade", count: 1 },
+): World {
   if (!EDDY) throw new Error("no Eddy");
-  const players = ["ada", "bea", "cal", "dot"];
   const world = World.starter();
   for (const one of players) world.join(one, 2.5, 2.5);
   afterSecond(world);
@@ -324,7 +333,7 @@ function eddyWorld(): World {
     world.patch(one, {
       zoneId: EDDY.islet,
       body: { ...world.player(one).body, x: 6.5, y: 7.5, h: 2 * Z },
-      weapons: [{ item: "item.twig_blade", count: 1 }, null, null],
+      weapons: [weapon, null, null],
     });
   }
   world.act("ada", { type: "eddy", op: { kind: "start", depth: 3 } });

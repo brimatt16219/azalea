@@ -13,7 +13,7 @@ import { moveConfig, settleBody, type MoveConfig } from "../movement";
 import type { Rng } from "../rng";
 import { ZONE_LAYERS, blockAt, cellKey, setBlocks, type Grid } from "../world/grid";
 import { type ItemStack, type TileEntities, type TileEntity } from "../world/tileEntities";
-import { viewZone, type ZoneBounds, type ZoneView } from "../world/zone";
+import { zoneViewOf, type ZoneBounds, type ZoneView } from "../world/zone";
 import { addStacks, canMerge, makeStacks } from "./inventory";
 import { freshTool } from "./tools";
 import { gameLookups, type GameContent, type GameLookups } from "./lookups";
@@ -203,8 +203,23 @@ export class ZoneDraft {
   districtBlocks = 0;
   /** Counts pieces coming or going that a district counts, or a banner changing kind (v0.8, 6.5). */
   districtPieces = 0;
+  /**
+   * Counts Nectar pieces (flowers, spreaders, pools) coming or going (v0.7,
+   * 6.2), so what is found from them is kept while only crops are planted and
+   * harvested.
+   */
+  nectarShapes = 0;
   /** The zone's districts, kept while no piece, block or home changes (v0.8, 6.5). */
   districtsKept: { readonly key: unknown[]; readonly list: unknown } | undefined;
+  /**
+   * The store each golem bench last drew from (v0.9, 6.5), used again while
+   * it still holds a step's worth, so a crew does not search round its bench
+   * on every step of work.
+   */
+  readonly golemStores = new Map<
+    string,
+    { readonly x: number; readonly y: number; readonly z: number }
+  >();
   /** The zone this draft began from, never changed (a key for what lasts across steps). */
   get source(): ZoneState {
     return this.base;
@@ -235,7 +250,14 @@ export class ZoneDraft {
     this.winding = new Set(base.winding ?? []);
     this.voyage = base.voyage;
     this.eddy = base.eddy;
-    this.view = viewZone(this, draft.lookups);
+    // Pieces are read by key, never through the whole map, which a write would
+    // make the draft merge again for every path planned after it.
+    this.view = zoneViewOf({
+      defAt: (x, y, z) => draft.lookups.blockTable.defOf(blockAt(this.grid, x, y, z)),
+      entityAt: (x, y, z) => this.entity(x, y, z),
+      tileEntityDef: draft.lookups.tileEntityDef,
+      spawn: this.spawn,
+    });
   }
 
   toState(): ZoneState {
@@ -360,6 +382,17 @@ export class ZoneDraft {
   private writeEntity(key: string, entity: TileEntity | null): void {
     this.entityChanges.set(key, entity);
     this.entitiesMerged = null;
+  }
+
+  private isNectarPiece(entity: TileEntity | undefined): boolean {
+    if (!entity) return false;
+    return (
+      this.entityDef(entity)?.components.some(
+        (component) =>
+          component.kind === "magicFlower" ||
+          (component.kind === "networkNode" && component.network === "network.nectar"),
+      ) === true
+    );
   }
 
   entityDef(entity: TileEntity): TileEntityDef | undefined {
@@ -656,6 +689,7 @@ export class ZoneDraft {
       this.reshaped.push({ x, y, z });
       this.entityShapes++;
       if (this.countsForDistrict(before) || this.countsForDistrict(entity)) this.districtPieces++;
+      if (this.isNectarPiece(before) || this.isNectarPiece(entity)) this.nectarShapes++;
     } else if (before.state.banner !== entity.state.banner) {
       // A banner's kind is what its district is made of (v0.8, 6.5).
       this.entityShapes++;
@@ -684,6 +718,7 @@ export class ZoneDraft {
     this.reshaped.push({ x, y, z });
     this.entityShapes++;
     if (this.countsForDistrict(gone)) this.districtPieces++;
+    if (this.isNectarPiece(gone)) this.nectarShapes++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     const key = cellKey(x, y, z);
@@ -710,6 +745,7 @@ export class ZoneDraft {
     this.reshaped.push({ x, y, z });
     this.entityShapes++;
     if (this.countsForDistrict(lifted)) this.districtPieces++;
+    if (this.isNectarPiece(lifted)) this.nectarShapes++;
     this.edited.add(cellKey(x, y, z));
     this.draft.out.push({ type: "tileEntity", zoneId: this.id, x, y, z, entity: null });
     this.clearBreaking(cellKey(x, y, z));

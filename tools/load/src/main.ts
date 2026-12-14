@@ -5,6 +5,7 @@ import { V05_BUDGET, runV05Checks, v05OverBudget } from "./v05";
 import { V06_BUDGET, runV06Checks, v06OverBudget } from "./v06";
 import { V07_BUDGET, runV07Checks, v07OverBudget } from "./v07";
 import { V08_BUDGET, V08_SCENES, runV08Checks, v08OverBudget } from "./v08";
+import { V09_BUDGET, V09_SCENES, runV09Checks, v09OverBudget } from "./v09";
 
 /**
  * The load script of the v0.1 spec (14): 8 bots walking, breaking and placing
@@ -39,6 +40,12 @@ import { V08_BUDGET, V08_SCENES, runV08Checks, v08OverBudget } from "./v08";
  * Nectar network of 100 flowers and 20 spreaders solved, 60 functional
  * flowers at work, the research puzzle and the lectern's offers, the Thaum
  * Core's infusion and Wisteria Reach built.
+ *
+ * Its v0.9 corner is a Font at tier 3, a Starlight field, a crew of four
+ * golems on the field and two spell turrets (v0.9 spec, 14), and the v0.9
+ * scenes follow: 24 golems at work and a banked hour of them, a Starlight
+ * network of 40 collectors and 20 lenses, checkTrace and skyTonight, and 8
+ * players fighting with foci. Starwatch is built with every island zone.
  *
  *   pnpm load                 the full run
  *   pnpm load --seconds 60    a shorter one
@@ -105,6 +112,16 @@ if (report.island) {
   console.log(`life corner: ${apiaries} apiaries, ${sticks} crop sticks, ${workshops} workshops`);
   if (report.life) {
     console.log(`it did: ${report.life.cycles} queen cycles, ${report.life.canned} canned`);
+  }
+  const { fontTier, collectors, golems, turrets } = report.island;
+  console.log(
+    `deep corner: a Font at tier ${fontTier}, ${collectors} collectors, ${golems} golems, ${turrets} turrets`,
+  );
+  if (report.deep) {
+    const { golemJobs, turretCasts, starlight, fontTier: tier } = report.deep;
+    console.log(
+      `it did: ${golemJobs} golem steps, ${turretCasts} turret casts, ${Math.round(starlight)} Starlight stored, the Font at tier ${tier}`,
+    );
   }
   const { shipped, cooked, eaten, casts, caught } = report.jobs;
   console.log(
@@ -244,6 +261,28 @@ console.log(
 );
 scene8(`${V08_SCENES.WORKSHOPS} workshops (${v08.did.made} made)`, v08.workshops);
 
+const v09 = runV09Checks(() => performance.now());
+const scene9 = (name: string, times: { meanMs: number; worstMs: number }) =>
+  console.log(
+    `${name}: tick mean ${times.meanMs.toFixed(3)} ms, worst ${times.worstMs.toFixed(3)} ms` +
+      ` (budget ${V09_BUDGET.meanTickMs} ms and ${V09_BUDGET.worstTickMs} ms)`,
+  );
+scene9(
+  `${V09_SCENES.GOLEMS} golems (${v09.did.jobs} steps, mean budget ${V09_BUDGET.golemsMeanMs} ms)`,
+  v09.golems,
+);
+console.log(
+  `a banked hour of them: ${v09.golemsBankedMs.toFixed(1)} ms (budget ${V09_BUDGET.bankedHourMs} ms)`,
+);
+console.log(
+  `${V09_SCENES.COLLECTORS} collectors and ${V09_SCENES.LENSES} lenses: ${v09.starlightMs.toFixed(3)} ms` +
+    ` over a plain tick (budget ${V09_BUDGET.starlightMs} ms)`,
+);
+console.log(
+  `checkTrace ${v09.traceMs.toFixed(4)} ms, skyTonight ${v09.skyMs.toFixed(4)} ms (budget ${V09_BUDGET.pureMs} ms)`,
+);
+scene9(`${V09_SCENES.FOCI} players with foci (${v09.did.casts} casts)`, v09.foci);
+
 const problems = [
   ...overBudget(report),
   ...passOverBudget(pass),
@@ -252,6 +291,7 @@ const problems = [
   ...v06OverBudget(v06),
   ...v07OverBudget(v07),
   ...v08OverBudget(v08),
+  ...v09OverBudget(v09),
 ];
 if (report.sparkBase && (report.sparkBase.made === 0 || report.sparkBase.stops === 0)) {
   problems.push("the Spark base stood still (nothing made or no train stopped)");
@@ -261,6 +301,9 @@ if (report.magic && (report.magic.harvests === 0 || report.magic.infusions === 0
 }
 if (report.life && (report.life.cycles === 0 || report.life.canned === 0)) {
   problems.push("the apiaries or the workshops stood still (no queen's cycle or nothing canned)");
+}
+if (report.deep && (report.deep.golemJobs === 0 || report.deep.fontTier < 3)) {
+  problems.push("the v0.9 corner stood still (no golem step, or the Font is not at tier 3)");
 }
 for (const problem of problems) console.error(`over budget: ${problem}`);
 if (problems.length > 0) process.exit(1);

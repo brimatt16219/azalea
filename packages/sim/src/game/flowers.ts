@@ -35,10 +35,10 @@ export const working = (entity: TileEntity): boolean => (entity.state.nectar?.sh
 
 const found = new WeakMap<ZoneDraft, { shapes: number; byEffect: Map<string, string[]> }>();
 
-/** The cells of a zone's functional flowers of one effect, kept while no tile entity comes or goes. */
+/** The cells of a zone's functional flowers of one effect, kept while no Nectar piece comes or goes. */
 function flowerKeys(zone: ZoneDraft, effect: FlowerEffect): readonly string[] {
   let known = found.get(zone);
-  if (!known || known.shapes !== zone.entityShapes) {
+  if (!known || known.shapes !== zone.nectarShapes) {
     const byEffect = new Map<string, string[]>();
     for (const entity of zone.tileEntities.values()) {
       const key = cellKey(entity.x, entity.y, entity.z);
@@ -48,7 +48,7 @@ function flowerKeys(zone: ZoneDraft, effect: FlowerEffect): readonly string[] {
       list.push(key);
       byEffect.set(flower.effect, list);
     }
-    known = { shapes: zone.entityShapes, byEffect };
+    known = { shapes: zone.nectarShapes, byEffect };
     found.set(zone, known);
   }
   return known.byEffect.get(effect) ?? [];
