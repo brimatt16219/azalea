@@ -1481,6 +1481,45 @@ function hearthCapstone(me: Hearth): void {
 /** Set as v0.9's part of the run begins. */
 const DEEP_ON = { on: false };
 
+/**
+ * What v0.9's part makes for itself rather than being handed: each maker
+ * makes some more of its item, by the recipe or ritual a player would use.
+ */
+const DEEP_MADE: Record<string, (me: Hearth) => void> = {
+  "item.tablet_blank": (me) => fontMake(me, "recipe.tablet_blank"),
+  "item.starstone": (me) => make(me, "recipe.starstone", 1, SPOT.workbench),
+  "item.iron_block": (me) => make(me, "recipe.iron_block", 1, SPOT.workbench),
+  "item.linking_wand": (me) => make(me, "recipe.linking_wand", 1, SPOT.workbench),
+  "item.sapsteel_ingot": (me) => {
+    fontMake(me, "recipe.tablet_imbued", 1);
+    fontMake(me, "recipe.tablet_imbued", 1);
+    expect(atCircle(me, "recipe.ritual_sapsteel", [["item.tablet_imbued", 2]])).toBe(
+      "item.sapsteel_ingot",
+    );
+  },
+  "item.thaumium_ingot": (me) => {
+    const phials = () => Math.min(jarred(me, "aspect.craft"), jarred(me, "aspect.change"));
+    for (let i = 0; i < 8 && phials() < 4; i++) {
+      make(me, "recipe.twig_blade", 1, AT.toolBench);
+      distill(me, ["item.twig_blade"]);
+    }
+    ensure(me, "item.iron_ingot", 1);
+    expect(infuse(me, "recipe.ritual_thaumium", "item.iron_ingot")).toBe("item.thaumium_ingot");
+  },
+  "item.essence_shadow": (me) => press(me, { shadow: me.total("item.essence_shadow") + 1 }),
+};
+
+/** Has an item in the bag: from the chests, then made (v0.9's part), and only then handed over. */
+function got(me: Hearth, item: string, count: number): void {
+  if (me.count(item) < count) me.pull(item);
+  const maker = DEEP_MADE[item];
+  for (let i = 0; maker && me.count(item) < count && i < 24; i++) {
+    maker(me);
+    if (me.count(item) < count) me.pull(item);
+  }
+  ensure(me, item, count);
+}
+
 function make(me: Hearth, recipeId: string, count: number, at?: Cell2): void {
   const inputs = (defs.recipe(recipeId)?.inputs ?? []).flatMap((input) =>
     "item" in input.ref
@@ -1494,7 +1533,7 @@ function make(me: Hearth, recipeId: string, count: number, at?: Cell2): void {
   for (let round = 0; round < (DEEP_ON.on ? 3 : 1); round++) {
     const short = inputs.filter(({ item, need }) => me.count(item) < need);
     if (short.length === 0) break;
-    for (const { item, need } of short) ensure(me, item, need);
+    for (const { item, need } of short) (DEEP_ON.on ? got : ensure)(me, item, need);
   }
   me.craft(recipeId, count, at);
 }
@@ -5267,7 +5306,7 @@ function fontMake(me: Hearth, recipeId: string, count = 1): void {
         SPOT.workbench,
       );
     }
-    ensure(me, input.ref.item, need);
+    got(me, input.ref.item, need);
   }
   if (!me.world.player(ME).inventory.includes(null)) me.tidy();
   const [fx, fy] = DEEP.font;
@@ -5470,10 +5509,6 @@ function deepWell(me: Hearth): void {
  * hand: three points of green thumb.
  */
 function livingCap(me: Hearth): void {
-  fontMake(me, "recipe.tablet_imbued", 1);
-  fontMake(me, "recipe.tablet_imbued", 1);
-  const made = atCircle(me, "recipe.ritual_sapsteel", [["item.tablet_imbued", 2]]);
-  expect(made).toBe("item.sapsteel_ingot");
   make(me, "recipe.sapsteel_hat", 1, AT.toolBench);
   me.do({
     type: "equip",
@@ -5533,7 +5568,7 @@ function starstoneUnder(me: Hearth, [cx, cy]: Cell2, half: number): void {
       const [x, y] = [cx + dx, cy + dy];
       if (me.world.block(x, y, GROUND) === "block.starstone") continue;
       if (me.total("item.starstone") === 0) make(me, "recipe.starstone", 1, SPOT.workbench);
-      ensure(me, "item.starstone", 1);
+      got(me, "item.starstone", 1);
       if (me.world.block(x, y, GROUND)) me.breakAt(x, y, GROUND);
       me.place("item.starstone", x, y, GROUND);
     }
@@ -5542,7 +5577,7 @@ function starstoneUnder(me: Hearth, [cx, cy]: Cell2, half: number): void {
 
 /** A collector, lens or store bound with the linking wand to a cell. */
 function beam(me: Hearth, [x, y]: Cell2, [tx, ty]: Cell2, tz = ON): void {
-  ensure(me, "item.linking_wand", 1);
+  got(me, "item.linking_wand", 1);
   me.hold("item.linking_wand");
   me.goNear(x, y);
   me.do({ type: "bind", from: { x, y, z: ON }, to: { x: tx, y: ty, z: tz } });
@@ -5596,7 +5631,7 @@ function stargazing(me: Hearth): void {
     into(me, at, "item.rock_crystal", 1, 0);
   }
   stand(me, "recipe.starlight_altar", STAR.store);
-  ensure(me, "item.iron_block", 1);
+  got(me, "item.iron_block", 1);
   me.place("item.iron_block", ...STAR.iron, ON);
   beam(me, STAR.collectors[0] ?? STAR.iron, STAR.iron);
   beam(me, STAR.collectors[1] ?? STAR.store, STAR.store);
@@ -5610,7 +5645,7 @@ function stargazing(me: Hearth): void {
     if (hours > 80) throw new Error(`only ${ores()} starmetal ore`);
     if (me.world.block(...STAR.iron, ON) === "block.starmetal_ore") {
       me.breakAt(...STAR.iron, ON, "item.iron_pickaxe");
-      ensure(me, "item.iron_block", 1);
+      got(me, "item.iron_block", 1);
       me.place("item.iron_block", ...STAR.iron, ON);
     }
     if (me.world.state.clock.tickOfDay < tickOfDayAt(18)) {
@@ -5721,9 +5756,8 @@ const SPELL_LONG: Spell = {
 };
 
 /**
- * Spellweaving (acceptance 403): the Scribe's Table, five glyphs learned, a
- * spellbook that reaps the snow peas each day, and the archmage focus with a
- * spell of its whole length.
+ * Spellweaving (acceptance 403): the Scribe's Table, five glyphs learned and
+ * a spellbook that reaps the snow peas each day.
  */
 function spellweaving(me: Hearth): void {
   SCRIBE.table = claimMiddle(me, 3, DEEP.font);
@@ -5735,14 +5769,8 @@ function spellweaving(me: Hearth): void {
   me.claimAll();
   me.expectDone("quest.canopy.the_scribes_table");
   me.expectDone("quest.canopy.five_glyphs");
-  const [tx, ty] = SCRIBE.table;
-  const inscribe = (index: number, spell: Spell, holder: string) => {
-    me.goNear(tx, ty);
-    me.do({ type: "spell", x: tx, y: ty, z: ON, op: "keep", index, spell });
-    me.do({ type: "spell", x: tx, y: ty, z: ON, op: "inscribe", index, slot: me.slotOf(holder) });
-  };
   make(me, "recipe.spellbook_apprentice", 1, SCRIBE.table);
-  inscribe(0, SPELL_BOOK, "item.spellbook_apprentice");
+  inscribe(me, 0, SPELL_BOOK, "item.spellbook_apprentice");
   // The book reaps a ripe snow pea each morning for three days.
   for (let day = 0; day < 3; day++) {
     castOnPea(me);
@@ -5750,11 +5778,26 @@ function spellweaving(me: Hearth): void {
   }
   me.claimAll();
   me.expectDone("quest.canopy.a_spell_cast");
-  // The focus up to the archmage's, and the long spell on it.
+}
+
+/** A spell kept at the Scribe's Table and inscribed on a holder from the bag. */
+function inscribe(me: Hearth, index: number, spell: Spell, holder: string): void {
+  const [tx, ty] = SCRIBE.table;
+  if (me.slotOf(holder) < 0) me.pull(holder);
+  me.goNear(tx, ty);
+  me.do({ type: "spell", x: tx, y: ty, z: ON, op: "keep", index, spell });
+  me.do({ type: "spell", x: tx, y: ty, z: ON, op: "inscribe", index, slot: me.slotOf(holder) });
+}
+
+/**
+ * The focus up to the archmage's, of the starmetal and the celestial crystal
+ * Stargazing made, and the long spell on it.
+ */
+function archmageFocus(me: Hearth): void {
   make(me, "recipe.focus_apprentice", 1, SCRIBE.table);
   make(me, "recipe.focus_adept", 1, SCRIBE.table);
   make(me, "recipe.focus_archmage", 1, SCRIBE.table);
-  inscribe(1, SPELL_LONG, "item.focus_archmage");
+  inscribe(me, 1, SPELL_LONG, "item.focus_archmage");
   expect(me.world.state.counters["long_spells:item.focus_archmage"]).toBeGreaterThan(0);
 }
 
@@ -5840,10 +5883,6 @@ function crewKept(me: Hearth): void {
 }
 
 /**
- * New ground for v0.9's works: plots raised beside the land, the second
- * beside the first, as a player making room does once the bud lifts the cap.
- */
-/**
  * New ground for v0.9's works: the island is built over by now, so a dirt
  * shelf is laid over open sky beside it, as the run laid its others, the
  * nearest such box to a point. It is claimed whole.
@@ -5880,6 +5919,81 @@ function shelfSquare(me: Hearth, w: number, h: number, near: Cell2): Cell2 {
   return [best.x, best.y];
 }
 
+/**
+ * Starwatch (acceptance 403), which Astra opens: homes for Astra and Sable on
+ * a shelf, then the island played by the scripted delver with Assist off and
+ * the archmage focus fighting beside the blade: to the Head Golem, then with
+ * the Starbeam Lens until Otis is free and the Fallen Star soothed, traced in
+ * its openings. The Stargazing capstone follows.
+ */
+function starwatch(me: Hearth): void {
+  for (let i = 0; i < 2; i++) cottages(me, [shelfSquare(me, 7, 7, DEEP.font)]);
+  const home = (id: string) => !!me.world.state.villagers[id]?.home;
+  for (let days = 0; !home("villager.astra"); days++) {
+    if (days > 6) throw new Error("Astra never came");
+    dawn(me);
+  }
+  // The focus fights from the second weapon slot.
+  if (me.slotOf("item.focus_archmage") < 0) me.pull("item.focus_archmage");
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.focus_archmage") },
+    to: { c: "weapon", slot: 1 },
+  });
+  soups(me, 30);
+  const island = content.islands.find((one) => one.id === "island.starwatch");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error("no Starwatch");
+  const kit = ["item.grappling_hook", "item.iron_pickaxe", "item.cobblestone"];
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, island.id);
+  expect(me.world.state.assist).toBe(false);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    island,
+    hook: "item.grappling_hook",
+    spare: (item: string) => {
+      const def = defs.item(item);
+      return (
+        def?.tags.includes("seed") === true ||
+        def?.weapon !== undefined ||
+        def?.accessory !== undefined ||
+        def?.armor !== undefined ||
+        ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket", "item.glass"].includes(item)
+      );
+    },
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, { ...base, sling: dungeon.item });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(
+    () => soothed(dungeon.keeper) && me.world.state.flags["freed.villager.otis"] === true,
+    4000,
+  );
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  sailHome(me);
+  me.claimAll();
+  for (const id of [
+    "the_starwatch",
+    "under_the_dome",
+    "the_head_golem",
+    "otis_wakes",
+    "the_fallen_star",
+  ]) {
+    me.expectDone(`quest.canopy.${id}`);
+  }
+  me.expectDone("quest.canopy.a_focus_fighting");
+  me.expectDone("quest.canopy.the_woven_sky");
+}
+
 /** v0.9, played on from the Life capstones. */
 function deepMagic(me: Hearth): void {
   DEEP_ON.on = true;
@@ -5890,5 +6004,7 @@ function deepMagic(me: Hearth): void {
   golemCrew(me);
   spellweaving(me);
   stargazing(me);
+  archmageFocus(me);
   crewKept(me);
+  starwatch(me);
 }
