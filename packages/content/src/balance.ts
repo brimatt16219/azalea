@@ -1712,6 +1712,8 @@ export const balance = {
       /** Shared heart: `maxHealth` added, for `heartHours`. */
       heartHealth: 20,
       heartHours: 2,
+      /** Shared heart, with v0.9 (5.12): Vitality to everyone in the zone, up to their orb's cap. */
+      heartVitality: 2000,
       /** Golden morning: the stars of every product made at the next 6:00. */
       goldenStars: 3,
       /** Island feast: `modifier.feast` and the best dish buff in the bag, for `feastHours`. */
@@ -2211,6 +2213,8 @@ export const balance = {
     heal: 20,
     /** A turret pays this much Nectar for each Aether, from a pool within `poolTiles`. */
     turretNectar: 2,
+    /** Arcana XP for a spell cast from a book or a focus (5.12): the Arcanist's calling XP. */
+    castXp: 2,
     turretMinSec: 2,
     turretMaxSec: 60,
     /** A rune trap casts every few seconds for a game hour. */

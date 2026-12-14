@@ -28,7 +28,7 @@ describe("the Calling Stone and the HUD (v0.7, 11.1)", () => {
     expect(rows).toHaveLength(8);
     const engineer = rows.find((row) => row.def.id === "calling.engineer");
     expect(engineer).toMatchObject({ rank: 4, active: true, capstoneOpen: false });
-    expect(engineer?.perks.map((perk) => perk.open)).toEqual([true, true, false]);
+    expect(engineer?.perks.map((perk) => perk.open)).toEqual([true, true, false, false]);
     expect(engineer?.weapons.map((weapon) => weapon.open)).toEqual([true, false]);
     expect(rows.find((row) => row.def.id === "calling.mason")).toMatchObject({
       rank: 0,

@@ -11016,6 +11016,16 @@ export const en = {
   "room.starvault_sockets.name": "The Star Sockets",
   "room.starvault_gate.name": "The Star Gate",
   "room.starvault_dome.name": "The Fallen Star's Dome",
+  // v0.9 calling hooks (5.12, D-369).
+  "calling.perk.tuned_dynamos": "The Nectar Dynamo loses half as much.",
+  "calling.perk.starlit_fields":
+    "Starlight on a flower field at night grows it like a Growth Hyacinth.",
+  "calling.perk.spellcraft": "Glyphs cost less and Aether comes back sooner.",
+  "calling.perk.lifeblood": "Rituals and rites ask a quarter less Vitality.",
+  "calling.perk.hearth_herd": "A Hearth Totem gives a quarter more.",
+  "calling.perk.aether_dishes": "A dish fills your Aether a little.",
+  "calling.perk.star_sail": "You glide a little further, as if the Sail were yours.",
+  "calling.perk.golem_masons": "Golems building near you work a quarter faster.",
 } as const;
 
 export type StringKey = keyof typeof en;
