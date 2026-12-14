@@ -866,6 +866,9 @@ function doTask(draft: Draft, zone: ZoneDraft, golem: Golem, task: GolemTask): G
   if (task.kind === "put") {
     const chest = chestAt(zone, cell);
     if (!chest) return undefined;
+    // A carry golem's delivery is its step of work: it draws power and counts (D-373).
+    const carrying = golem.job === "carry" && !golem.card;
+    if (carrying && !power(draft, zone, golem, true)) return undefined;
     const carried = golem.carry.filter((stack) => stack !== null);
     const added = addStacks(chest.state.container?.slots ?? [], carried, lookup);
     if (
@@ -875,7 +878,9 @@ function doTask(draft: Draft, zone: ZoneDraft, golem: Golem, task: GolemTask): G
       return undefined;
     putSlots(zone, chest, added.slots);
     const carry = addStacks(emptySlots(golem.carry.length), added.left, lookup).slots;
-    return { ...golem, carry };
+    if (!carrying) return { ...golem, carry };
+    draft.count("golem_jobs", "carry");
+    return { ...golem, carry, steps: golem.steps + 1 };
   }
   // A step of work draws its power.
   if (!power(draft, zone, golem, true)) return undefined;

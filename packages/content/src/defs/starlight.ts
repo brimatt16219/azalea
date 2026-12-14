@@ -90,6 +90,8 @@ export const starlightItems = [
     maxStack: 64,
     tags: tagged("ore", "magic"),
     sellPrice: 90,
+    // Set down again, so a lightwell can stand on it at home (D-373).
+    places: "block.starmetal_ore",
   }),
   defineItem({
     id: "item.starmetal_ingot",
