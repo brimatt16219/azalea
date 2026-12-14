@@ -12,6 +12,7 @@ import {
   type Spell,
   type WeaponDef,
 } from "@azalea/content";
+import { addXp } from "./skills";
 import { addStack, takeFromSlot, withSlot } from "./inventory";
 import { breakTargetAt, place } from "./actions";
 import { maxHealthOf } from "./combat";
@@ -585,7 +586,7 @@ export function castBook(draft: Draft, player: Player, zone: ZoneDraft, cell: Ce
   const tier = stack ? holderTier(stack.item) : undefined;
   const spell = spellOn(stack);
   if (!stack || !tier || !stack.item.startsWith("item.spellbook_") || !spell) return "wrong_target";
-  const cost = spellCost(spell);
+  const cost = spellCost(spell) * glyphCostOf(draft, player);
   if (spellsOf(player).aether < cost) return "no_aether";
   const feet = { x: player.body.x, y: player.body.y, z: Math.floor(player.body.h / 2) };
   const form = named(spell.form);
@@ -609,6 +610,7 @@ export function castBook(draft: Draft, player: Player, zone: ZoneDraft, cell: Ce
   const after = draft.player(player.profileId) ?? player;
   spendAether(draft, after, cost);
   draft.count("spells_cast", "book");
+  castXp(draft, player.profileId);
   return undefined;
 }
 
@@ -684,4 +686,20 @@ export function castTurret(draft: Draft, zone: ZoneDraft, cell: Cell): boolean {
   drawNectar(draft, zone, pool, cost);
   draft.count("spells_cast", "turret");
   return true;
+}
+
+/** What a character's glyphs cost: the Arcanist's perk makes them cheaper (v0.9, 5.12). */
+export function glyphCostOf(draft: Draft, player: Player): number {
+  return statOf(draft, player, ["glyphCost"]).mul;
+}
+
+/** Arcana XP for a spell cast, which the Arcanist earns as calling XP (v0.9, 5.12). */
+export function castXp(draft: Draft, profileId: string): void {
+  addXp(
+    draft,
+    profileId,
+    { skill: "skill.arcana", amount: draft.balance.spells.castXp },
+    1,
+    "spell",
+  );
 }

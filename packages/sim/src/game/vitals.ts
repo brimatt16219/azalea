@@ -1,4 +1,5 @@
 import { ticks, type Draft } from "./draft";
+import { statOf } from "./skills";
 import { takeFromSlot } from "./inventory";
 import type { GameReject, HeldModifier, Player } from "./state";
 
@@ -73,6 +74,15 @@ export function eat(draft: Draft, player: Player, slot: number): GameReject | un
   }
 
   if (dish) draft.count("eaten", stack.item);
+  // The Chef's perk: a dish fills the Aether a little (v0.9, 5.12).
+  const aether = dish ? statOf(draft, next, ["dishAether"]).add : 0;
+  if (aether > 0 && next.spells) {
+    next = {
+      ...next,
+      spells: { ...next.spells, aether: Math.min(next.spells.max, next.spells.aether + aether) },
+    };
+    draft.out.push({ type: "spells", profileId: player.profileId });
+  }
   if (dish && !next.journal.includes(stack.item)) {
     next = { ...next, journal: [...next.journal, stack.item] };
     draft.out.push({ type: "journal", profileId: player.profileId, dish: stack.item });
