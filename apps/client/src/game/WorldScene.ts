@@ -234,6 +234,7 @@ import {
   type Decor,
   type PieceMark,
 } from "./reachLooks";
+import { openSecondsLeft, parseBossSky, selfSetPieces, type SelfCounts } from "./starwatchLooks";
 import type { CreatureMoment } from "./creatures";
 import { buriedSpots, digCell } from "./treasure";
 import { cellOnLayer, pickedItem, strokePreview } from "./buildMode";
@@ -473,6 +474,11 @@ const MACHINE_WORK_MAX = 10;
 const isWorkPiece = (component: { kind: string }): boolean =>
   component.kind === "processor" || component.kind === "foundry" || component.kind === "cooking";
 const GLINT = "fx.glint";
+/** Starwatch pieces whose look turning plays a set piece (D-371). */
+const STAR_PIECES: Partial<Record<string, { look: string; fx: string }>> = {
+  "te.trace_plate": { look: "traced", fx: "fx.trace_done" },
+  "te.stalled_golem": { look: "done", fx: "fx.golem_wake" },
+};
 /** A page of the Bookwyrm's shelves (10.4). */
 const PAGE_MOTE = "fx.mote.page";
 /** How often the bells a boss hides in rustle, and how far from it. */
@@ -1387,8 +1393,14 @@ export class WorldScene extends Phaser.Scene {
       case "golems": {
         const snapshot = this.link.snapshot();
         if (snapshot) this.syncCritters(snapshot, this.time.now);
+        this.selfCountsChanged();
         return;
       }
+      case "stars":
+      case "spells":
+      case "familiars":
+        this.selfCountsChanged();
+        return;
       case "chunk":
         this.rebuildChunk(change.cx, change.cy);
         this.buildCellsDrawn = null;
@@ -1607,6 +1619,17 @@ export class WorldScene extends Phaser.Scene {
       if (wardOpened(lookups, this.wardsOpen.get(key), entity)) this.wardGlow(entity);
       this.wardsOpen.set(key, entity.state.door.open);
     } else this.wardsOpen.delete(key);
+    // Starwatch (D-371): a trace plate traced, a stalled golem wound, each with its set piece.
+    const starPiece = entity ? STAR_PIECES[entity.def] : undefined;
+    if (entity && starPiece) {
+      const look = entity.state.fixture?.look ?? null;
+      const was = this.starLooks.get(key);
+      this.starLooks.set(key, look);
+      if (was !== undefined && was !== starPiece.look && look === starPiece.look) {
+        const at = this.nectarPoint(entity);
+        if (!this.setPiece(starPiece.fx, at.x, at.y)) this.playEffect("fx.shock", at.x, at.y);
+      }
+    } else this.starLooks.delete(key);
     this.syncOrders(key, entity?.state.cafe?.guests ?? []);
     let view = this.entities.get(key);
     if (!entity || !def) {
@@ -1815,12 +1838,14 @@ export class WorldScene extends Phaser.Scene {
    */
   private budOpened(): void {
     this.syncAzaleas();
+    // The second bud has a set piece of its own (v0.9, 10.4).
+    const piece = this.link.mirror.buds >= 2 ? "fx.bud_open_2" : "fx.bud_open";
     for (const entity of this.link.mirror.tileEntities.values()) {
       const def = lookups.tileEntityDef(entity.def);
       if (!def || !isAzalea(def)) continue;
       const px = (entity.x + 0.5) * TILE;
       const py = topPy(entity.y, entity.z);
-      if (this.setPiece("fx.bud_open", px, py)) continue;
+      if (this.setPiece(piece, px, py) || this.setPiece("fx.bud_open", px, py)) continue;
       this.playEffect("fx.shock", px, py)?.setScale(burstScale(2));
       const seed = Math.round(this.frameAtMs);
       this.particleRing(GLINT, px, py - TILE / 2, seed, 60);
@@ -3115,12 +3140,23 @@ export class WorldScene extends Phaser.Scene {
     if (!boss) return null;
     const shield = lookups.creature(boss.def)?.shield;
     const strands = parseStrands(boss.strands);
+    const parsed = parseBossSky(boss.sky);
+    const sky = parsed
+      ? {
+          sky: {
+            constellation: parsed.constellation,
+            open: parsed.open,
+            secondsLeft: openSecondsLeft(parsed, this.tickNow(), SIM_TICK_MS),
+          },
+        }
+      : {};
     if (!shield) {
       return {
         id: boss.id,
         def: boss.def,
         health: boss.health,
         ...(strands.length > 0 ? { strands } : {}),
+        ...sky,
       };
     }
     let cut = 0;
@@ -3130,7 +3166,13 @@ export class WorldScene extends Phaser.Scene {
       if (role !== shield.role || entity.state.fixture?.look !== "off") continue;
       if (Math.hypot(entity.x + 0.5 - boss.x, entity.y + 0.5 - boss.y) <= SHIELD_TILES) cut++;
     }
-    return { id: boss.id, def: boss.def, health: boss.health, shield: { cut, down: shield.down } };
+    return {
+      id: boss.id,
+      def: boss.def,
+      health: boss.health,
+      shield: { cut, down: shield.down },
+      ...sky,
+    };
   }
 
   private slung(shot: SlingShot): void {
@@ -3147,7 +3189,7 @@ export class WorldScene extends Phaser.Scene {
     const phial = shot.tool === "phial" && shot.aspect ? aspectSprite(shot.aspect) : undefined;
     // The Bellows (v0.8, 5.15) puffs pollen, or smoke, at what it opens.
     const sprite =
-      shot.tool === "lantern"
+      shot.tool === "lantern" || shot.tool === "lens"
         ? GLINT
         : shot.tool === "bellows" && shot.load
           ? shot.load === "smoke"
@@ -3171,7 +3213,14 @@ export class WorldScene extends Phaser.Scene {
       shot.hit === "cracked" ||
       shot.hit === "lamp" ||
       shot.hit === "pollen" ||
-      shot.hit === "smoke";
+      shot.hit === "smoke" ||
+      // The Starbeam Lens charges a socket, turns a mirror, grows a crystal (5.8).
+      shot.hit === "star" ||
+      shot.hit === "mirror" ||
+      shot.hit === "lightwell";
+    if (shot.hit === "lightwell" && shot.profileId === this.self?.latest.profileId) {
+      this.emit("world:toast", { key: "ui.lens.grew", vars: {} });
+    }
     if (shot.hit === "lamp" && shot.profileId === this.self?.latest.profileId) {
       this.emit("world:toast", { key: "ui.phial.lamp", vars: {} });
     }
@@ -3943,6 +3992,32 @@ export class WorldScene extends Phaser.Scene {
    * on the ground there. False when it is not in the atlas, so a caller can
    * fall back to what stood in before.
    */
+  /** Our own counts for the moments of v0.9 (10.4, D-371), as last seen. */
+  private selfCounts: SelfCounts | undefined;
+
+  /** A trace, an attunement, a glyph, a familiar or a golem of our own plays its set piece. */
+  private selfCountsChanged(): void {
+    const mirror = this.link.mirror;
+    const self = this.self?.latest.profileId;
+    if (!self) return;
+    const now: SelfCounts = {
+      traced: mirror.stars.traced.length,
+      attuned: mirror.stars.attuned ?? null,
+      glyphs: mirror.spells.glyphs.length,
+      bound: mirror.familiars.bound.length,
+      golems: mirror.golems.filter((one) => one.by === self).length,
+    };
+    const pieces = selfSetPieces(this.selfCounts, now);
+    this.selfCounts = now;
+    const body = this.prediction?.body;
+    if (!body) return;
+    const { px, py } = worldToPixel(body.x, body.y, body.h);
+    for (const piece of pieces) this.setPiece(piece, px, py);
+  }
+
+  /** The last fixture look of each Starwatch piece with a moment of its own (D-371). */
+  private readonly starLooks = new Map<string, string | null>();
+
   private setPiece(sprite: string, px: number, py: number): boolean {
     if (!this.textures.get(ATLAS).has(`${sprite}#0`)) return false;
     this.playEffect(sprite, px, py);

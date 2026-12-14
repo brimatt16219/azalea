@@ -7573,12 +7573,6 @@
     "variants": {
       "vine": {
         "grass_3": "leaf_3"
-      },
-      "rootbridge": {
-        "grass_3": "wood_3"
-      },
-      "starsocket": {
-        "grass_3": "sky_3"
       }
     }
   },
@@ -7589,20 +7583,6 @@
         "grass_3": "leaf_3",
         "grass_4": "leaf_4",
         "grass_5": "leaf_4"
-      },
-      "rootbridge": {
-        "grass_2": "warm_2",
-        "grass_3": "warm_3",
-        "grass_4": "warm_4",
-        "grass_5": "warm_5",
-        "leaf_1": "wood_1"
-      },
-      "starsocket": {
-        "grass_2": "glow_1",
-        "grass_3": "glow_2",
-        "grass_4": "glow_3",
-        "grass_5": "glow_3",
-        "leaf_1": "glow_1"
       }
     }
   },
@@ -9346,18 +9326,6 @@
         "stone_5": "glow_3"
       },
       "bloomcrystallit": {
-        "water_1": "glow_1",
-        "water_2": "glow_2",
-        "water_3": "glow_2",
-        "water_4": "glow_3"
-      },
-      "starcrystal": {
-        "water_1": "stone_1",
-        "water_2": "stone_2",
-        "water_3": "stone_4",
-        "water_4": "stone_5"
-      },
-      "starcrystallit": {
         "water_1": "glow_1",
         "water_2": "glow_2",
         "water_3": "glow_2",
@@ -11106,13 +11074,6 @@
         "stone_3": "petal_3",
         "stone_4": "petal_4",
         "stone_5": "petal_5"
-      },
-      "traceplate": {
-        "stone_1": "ink_1",
-        "stone_2": "ink_1",
-        "stone_3": "ink_2",
-        "stone_4": "ink_3",
-        "stone_5": "ink_3"
       }
     }
   },
@@ -11121,12 +11082,6 @@
       "button": {
         "stone_3": "petal_3",
         "stone_4": "petal_4"
-      },
-      "traceplate": {
-        "stone_1": "ink_1",
-        "stone_2": "ink_1",
-        "stone_3": "ink_2",
-        "stone_4": "ink_3"
       }
     }
   },
@@ -14745,14 +14700,6 @@
         "metal_3": "soil_3",
         "warm_3": "soil_3",
         "warm_4": "soil_3"
-      },
-      "stalledgolem": {
-        "glow_1": "stone_1",
-        "metal_1": "stone_1",
-        "metal_2": "stone_2",
-        "metal_3": "stone_3",
-        "warm_3": "stone_3",
-        "warm_4": "stone_4"
       }
     }
   },
@@ -14829,104 +14776,93 @@
     }
   },
   "te.wind_vent.idle": {
-    "variants": {
-      "sapvalve": {
-        "sky_3": "warm_4",
-        "stone_1": "wood_1",
-        "stone_2": "wood_2",
-        "stone_3": "wood_3"
-      }
-    }
+    "variants": {}
   },
   "te.wind_vent.plugged": {
-    "variants": {
-      "sapvalve": {
-        "soil_1": "warm_1",
-        "stone_1": "wood_1",
-        "stone_2": "wood_2",
-        "stone_3": "wood_3"
-      }
-    }
+    "variants": {}
   },
   "te.birdbath.idle": {
-    "variants": {
-      "sapspring": {
-        "stone_1": "wood_1",
-        "stone_3": "wood_3",
-        "stone_4": "wood_4",
-        "water_3": "warm_4",
-        "water_4": "warm_5"
-      }
-    }
+    "variants": {}
   },
   "te.turning_statue.idle": {
-    "variants": {
-      "gear": {
-        "stone_1": "warm_1",
-        "stone_2": "warm_2",
-        "stone_3": "warm_3",
-        "stone_4": "warm_4",
-        "stone_5": "warm_5"
-      },
-      "mirror": {
-        "stone_1": "sky_1",
-        "stone_2": "sky_2",
-        "stone_3": "sky_3",
-        "stone_4": "sky_3",
-        "stone_5": "sky_4"
-      }
-    }
+    "variants": {}
   },
   "te.turning_statue.e": {
-    "variants": {
-      "gear": {
-        "stone_1": "warm_1",
-        "stone_2": "warm_2",
-        "stone_3": "warm_3",
-        "stone_4": "warm_4",
-        "stone_5": "warm_5"
-      },
-      "mirror": {
-        "stone_1": "sky_1",
-        "stone_2": "sky_2",
-        "stone_3": "sky_3",
-        "stone_4": "sky_3",
-        "stone_5": "sky_4"
-      }
-    }
+    "variants": {}
   },
   "te.turning_statue.s": {
-    "variants": {
-      "gear": {
-        "stone_1": "warm_1",
-        "stone_3": "warm_3",
-        "stone_4": "warm_4",
-        "stone_5": "warm_5"
-      },
-      "mirror": {
-        "stone_1": "sky_1",
-        "stone_3": "sky_3",
-        "stone_4": "sky_3",
-        "stone_5": "sky_4"
-      }
-    }
+    "variants": {}
   },
   "te.turning_statue.w": {
-    "variants": {
-      "gear": {
-        "stone_1": "warm_1",
-        "stone_2": "warm_2",
-        "stone_3": "warm_3",
-        "stone_4": "warm_4",
-        "stone_5": "warm_5"
-      },
-      "mirror": {
-        "stone_1": "sky_1",
-        "stone_2": "sky_2",
-        "stone_3": "sky_3",
-        "stone_4": "sky_3",
-        "stone_5": "sky_4"
-      }
-    }
+    "variants": {}
+  },
+  "block.sw_grove.top": {
+    "edges": "rough"
+  },
+  "fx.attune": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.trace_done": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.starmetal": {
+    "anchor": [
+      26,
+      50
+    ]
+  },
+  "fx.glyph_learn": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.spell_burst": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.golem_wake": {
+    "anchor": [
+      26,
+      50
+    ]
+  },
+  "fx.familiar_bind": {
+    "anchor": [
+      26,
+      48
+    ]
+  },
+  "fx.fallen_star_rise": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.bud_open_2": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.starfall": {
+    "anchor": [
+      26,
+      55
+    ]
+  },
+  "fx.hollow_lantern": {
+    "anchor": [
+      26,
+      50
+    ]
   }
 }

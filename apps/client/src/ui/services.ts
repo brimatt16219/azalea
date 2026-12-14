@@ -55,7 +55,9 @@ export type ServiceAsk =
   /** A living piece worn or in the bag that has learned something (Rowan's reset, v0.9, 5.2). */
   | "living"
   /** A holder in the bag with a spell, then for a reinscribing the holder it goes to (Sable, v0.9, 5.4). */
-  | "spell";
+  | "spell"
+  /** A golem of the island, then for a tuning a body from the bag (Otis, D-370, D-371). */
+  | "golem";
 
 const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   soil_reading: "field",
@@ -104,8 +106,8 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   read_spell: "spell",
   reinscribe: "spell",
   // Otis winds a golem whose bench is picked in the world, and tunes its core (v0.9, 5.7).
-  wind_golem: "field",
-  tune_core: "field",
+  wind_golem: "golem",
+  tune_core: "golem",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

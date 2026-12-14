@@ -195,6 +195,19 @@ const SET_PIECES: readonly (readonly [string, string, string, string, number])[]
   ["font_tier", "petal", "runes", "none", 1],
   ["vitality_give", "petal", "petals", "heart", 0],
   ["rite_begin", "warm", "runes", "none", 1],
+  // The rest of v0.9's 10.4 (D-371): Stargazing, Spellweaving, golems, familiars, the Fallen
+  // Star, the second bud and the two festivals.
+  ["attune", "sky", "stars", "none", 1],
+  ["trace_done", "sky", "stars", "eye", 0],
+  ["starmetal", "metal", "sparks", "none", 0],
+  ["glyph_learn", "water", "runes", "book", 0],
+  ["spell_burst", "petal", "runes", "none", 0],
+  ["golem_wake", "metal", "sparks", "key", 0],
+  ["familiar_bind", "petal", "threads", "heart", 0],
+  ["fallen_star_rise", "glow", "stars", "none", 1],
+  ["bud_open_2", "petal", "petals", "sprout", 1],
+  ["starfall", "sky", "stars", "none", 1],
+  ["hollow_lantern", "warm", "sparks", "none", 0],
 ];
 
 const OURS: EffectSpec[] = [

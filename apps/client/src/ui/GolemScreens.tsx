@@ -21,7 +21,7 @@ import { Sheet } from "./Sheet";
 import { Sprite } from "./sprites";
 
 /** The world's golems from the mirror, read again whenever the host tells them. */
-function useGolems() {
+export function useGolems() {
   const link = useWorldView((state) => state.link);
   const [golems, setGolems] = useState(link?.mirror.golems ?? []);
   useEffect(() => {

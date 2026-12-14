@@ -23,6 +23,7 @@ import { ItemSlot, itemName } from "./ItemSlot";
 import { stackLabel } from "./quality";
 import { Sprite, useUiScale } from "./sprites";
 import { aspectSprite } from "./research";
+import { constellationName } from "./stars";
 import { Wallet } from "./Wallet";
 import { Badge, RoundButton, TouchControls } from "./TouchControls";
 import { downSecondsLeft, readyShare } from "./weapons";
@@ -260,6 +261,7 @@ function FestivalBar() {
 /** The boss of the fight we are in: its name and how much is left of it (6.10). */
 function BossBar() {
   const boss = usePlay((state) => state.boss);
+  const openBossTrace = usePlay((state) => state.openBossTrace);
   const name = boss ? (lookups.creature(boss.def)?.name as StringKey | undefined) : undefined;
   if (!boss || !name) return null;
   const share = Math.round((100 * boss.health) / 255);
@@ -292,6 +294,22 @@ function BossBar() {
               className={strand.undone ? "opacity-30" : ""}
             />
           ))}
+        </div>
+      )}
+      {boss.sky && (
+        // The Fallen Star's constellation, and a trace while it is open (D-370, D-371).
+        <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+          <span>{t("ui.boss.sky", { name: constellationName(boss.sky.constellation) })}</span>
+          {boss.sky.open && boss.sky.secondsLeft > 0 && (
+            <Button
+              onClick={() => {
+                const open = boss.sky?.open;
+                if (open) openBossTrace(Number(boss.id), open);
+              }}
+            >
+              {t("ui.boss.trace", { name: constellationName(boss.sky.open) })}
+            </Button>
+          )}
         </div>
       )}
       {boss.shield && (

@@ -16,6 +16,11 @@ export interface BossView {
   shield?: { cut: number; down: number };
   /** Its strands, an undone one marked (the Unraveled, v0.7, 5.10). */
   strands?: { aspect: string; undone: boolean }[];
+  /**
+   * A shifting boss's constellation (the Fallen Star, D-370), the one it has
+   * opened to a trace and the whole seconds the opening has left.
+   */
+  sky?: { constellation: string; open: string | null; secondsLeft: number };
 }
 
 export interface Head {

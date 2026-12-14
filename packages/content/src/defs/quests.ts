@@ -2274,7 +2274,7 @@ export const quests = [
       needs: ["the_starwatch"],
       objectives: [{ count: "landmark:island.starwatch", atLeast: 4 }],
       items: { "item.rock_crystal": 4 },
-      icon: "te.light_crystal.idle@starcrystallit",
+      icon: "te.star_crystal.lit",
     }),
   ),
   defineQuest(
@@ -2310,7 +2310,7 @@ export const quests = [
       needs: ["under_the_dome"],
       objectives: [{ count: "freed:villager.otis", atLeast: 1 }],
       items: { "item.program_card": 1 },
-      icon: "te.turning_statue.idle@gear",
+      icon: "te.clock_gear.idle",
     }),
   ),
   // The chapter's last quest: the Fallen Star soothed and sent home to the sky.

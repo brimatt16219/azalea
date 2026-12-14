@@ -35,7 +35,16 @@ function useClock(): { day: number; hour: number } {
  * the stars are buttons in order, so focus steps from star to star, A joins
  * and B (the Sheet's back) leaves.
  */
-function TraceBoard({ id, onBack }: { id: string; onBack: () => void }) {
+function TraceBoard({
+  id,
+  onBack,
+  guide = false,
+}: {
+  id: string;
+  onBack: () => void;
+  /** Shows the shape's own lines faintly: a boss's opening is short (D-371). */
+  guide?: boolean;
+}) {
   const { day } = useClock();
   const trace = usePlay((state) => state.trace);
   const stars = useMemo(() => traceBoard(id, day), [id, day]);
@@ -90,6 +99,24 @@ function TraceBoard({ id, onBack }: { id: string; onBack: () => void }) {
           }
         }}
       >
+        {guide &&
+          constellation?.lines.map(([a, b]) => {
+            const p = at(a);
+            const q = at(b);
+            if (!p || !q) return null;
+            return (
+              <line
+                key={`guide-${a}-${b}`}
+                x1={p.x * BOARD}
+                y1={p.y * BOARD}
+                x2={q.x * BOARD}
+                y2={q.y * BOARD}
+                stroke="var(--color-sky-2)"
+                strokeWidth={1}
+                strokeDasharray="3 3"
+              />
+            );
+          })}
         {lines.map(([a, b]) => {
           const p = at(a);
           const q = at(b);
@@ -185,6 +212,24 @@ export function Tonight({ day }: { day: number }) {
   );
 }
 
+/**
+ * The seconds a shifting boss's opening has left; the board closes by itself
+ * when the opening ends, traced or not (D-370, D-371).
+ */
+function BossOpening({ constellation }: { constellation: string }) {
+  const boss = usePlay((state) => state.boss);
+  const close = usePlay((state) => state.close);
+  const open = boss?.sky?.open === constellation;
+  useEffect(() => {
+    if (!open) close();
+  }, [open, close]);
+  return (
+    <p className="text-sm" role="status">
+      {t("ui.stars.bossOpen", { s: boss?.sky?.secondsLeft ?? 0 })}
+    </p>
+  );
+}
+
 /** Tracing tonight's sky, through the Looking Glass or the telescope (11.1). */
 export function StargazeScreen() {
   const panel = usePlay((state) => state.panel);
@@ -198,6 +243,18 @@ export function StargazeScreen() {
     if (picked && traced.includes(picked)) setPicked(null);
   }, [picked, traced]);
   if (panel?.kind !== "stargaze") return null;
+  // A trace plate or a shifting boss names its constellation: its board opens at once,
+  // by day as well (5.8, D-371).
+  if (panel.plate) {
+    return (
+      <Sheet title={constellationName(panel.plate)} onClose={close}>
+        <div className="mt-3 flex flex-col gap-3" data-testid="stargaze">
+          {panel.creature !== undefined && <BossOpening constellation={panel.plate} />}
+          <TraceBoard id={panel.plate} onBack={close} guide={panel.creature !== undefined} />
+        </div>
+      </Sheet>
+    );
+  }
   // Starfall's contest lists its own constellations, whatever is up (v0.9, 5.10).
   const list = panel.contest ? starfallList(day) : traceable(day, panel.cell !== null);
   return (

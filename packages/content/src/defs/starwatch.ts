@@ -676,12 +676,12 @@ const cube = { solid: true, walkableTop: true, shape: "cube", minTier: 0 } as co
 export const starwatchBlocks = [
   // The three rings' ground (10.3): the workshop's iron deck, the grove's heartwood ground,
   // the observatory's starstone mosaic, and brass for the walls.
-  dungeonBlock("sw_deck", { top: "block.iron_block.top", front: "block.iron_block.front" }),
-  dungeonBlock("sw_grove", { top: "block.ark_glade.top", front: "block.ark_glade.front" }, 3),
-  dungeonBlock("sw_mosaic", { top: "block.starstone.top", front: "block.starstone.front" }),
-  dungeonBlock("sw_brass", { top: "block.vault_wall.top", front: "block.vault_wall.front" }),
+  dungeonBlock("sw_deck", { top: "block.sw_deck.top", front: "block.sw_deck.front" }, 3),
+  dungeonBlock("sw_grove", { top: "block.sw_grove.top", front: "block.sw_grove.front" }, 3),
+  dungeonBlock("sw_mosaic", { top: "block.sw_mosaic.top", front: "block.sw_mosaic.front" }, 3),
+  dungeonBlock("sw_brass", { top: "block.sw_brass.top", front: "block.sw_brass.front" }, 3),
   // The Old Crane's iron, and the glowing roots of the grove.
-  dungeonBlock("crane_iron", { top: "block.iron_block.top", front: "block.iron_block.front" }),
+  dungeonBlock("crane_iron", { top: "block.sw_deck.top", front: "block.sw_deck.front" }),
   dungeonBlock(
     "glow_root",
     { top: "block.glow_moss_patch.top", front: "block.glow_moss_patch.front" },
@@ -690,15 +690,18 @@ export const starwatchBlocks = [
   ),
   // The floors below (10.3): the Clockwork Halls' brass, the Root Galleries' living walls and
   // the Star Vault's crystal.
-  dungeonBlock("clock_floor", { top: "block.iron_block.top", front: "block.iron_block.front" }),
-  dungeonBlock("clock_wall", { top: "block.vault_wall.top", front: "block.vault_wall.front" }),
-  dungeonBlock("roots_floor", { top: "block.root_floor.top", front: "block.root_wall.front" }),
-  dungeonBlock("roots_wall", { top: "block.root_wall.top", front: "block.root_wall.front" }),
+  dungeonBlock("clock_floor", { top: "block.clock_floor.top", front: "block.clock_floor.front" }),
+  dungeonBlock("clock_wall", { top: "block.clock_wall.top", front: "block.clock_wall.front" }),
+  dungeonBlock("roots_floor", { top: "block.roots_floor.top", front: "block.roots_floor.front" }),
+  dungeonBlock("roots_wall", { top: "block.roots_wall.top", front: "block.roots_wall.front" }),
   dungeonBlock("starvault_floor", {
-    top: "block.reach_geode.top",
-    front: "block.reach_rock.front",
+    top: "block.starvault_floor.top",
+    front: "block.starvault_floor.front",
   }),
-  dungeonBlock("starvault_wall", { top: "block.reach_rock.top", front: "block.reach_rock.front" }),
+  dungeonBlock("starvault_wall", {
+    top: "block.starvault_wall.top",
+    front: "block.starvault_wall.front",
+  }),
   dungeonBlock(
     "star_crystal_block",
     { top: "block.geode.top", front: "block.geode.front" },
@@ -789,30 +792,28 @@ const piece = (
 
 export const starwatchPieces = [
   // A stalled golem (5.8): wound by hand, it walks its old path and sets its block on a plate.
-  piece("stalled_golem", "wind_golem", true, "creature.foreman@stalledgolem", {
-    done: "creature.foreman@stalledgolem",
+  piece("stalled_golem", "wind_golem", true, "te.stalled_golem.idle", {
+    done: "te.stalled_golem.done",
   }),
   // A sap valve (5.8): turned open or shut by hand, as a vent is plugged (D-114).
-  piece("sap_valve", "sap_valve", true, "te.wind_vent.idle@sapvalve", {
-    open: "te.wind_vent.plugged@sapvalve",
-  }),
+  piece("sap_valve", "sap_valve", true, "te.sap_valve.idle", { open: "te.sap_valve.open" }),
   // A root bridge's root: it grows over the gap beside it while sap reaches it.
-  piece("root_bridge", "root_bridge", true, "te.sprout_socket.idle@rootbridge", {
-    grown: "te.sprout_socket.grown@rootbridge",
+  piece("root_bridge", "root_bridge", true, "te.root_bridge.idle", {
+    grown: "te.root_bridge.grown",
   }),
   // A sap spring (5.8): an empty bucket held to it fills with sap, endlessly.
-  piece("sap_spring", "sap_spring", true, "te.birdbath.idle@sapspring", {}, [
+  piece("sap_spring", "sap_spring", true, "te.sap_spring.idle", {}, [
     { kind: "light", value: 1, color: "warm" },
   ]),
   // A trace plate (5.8): a constellation painted over it, traced there by day as well.
-  piece("trace_plate", "trace_plate", false, "te.pressure_plate.idle@traceplate", {
-    traced: "te.pressure_plate.pressed@traceplate",
+  piece("trace_plate", "trace_plate", false, "te.trace_plate.idle", {
+    traced: "te.trace_plate.traced",
   }),
   // A gear of the clock tower (5.8): turned a quarter by hand.
-  piece("clock_gear", "gear", true, "te.turning_statue.idle@gear", {
-    e: "te.turning_statue.e@gear",
-    s: "te.turning_statue.s@gear",
-    w: "te.turning_statue.w@gear",
+  piece("clock_gear", "gear", true, "te.clock_gear.idle", {
+    e: "te.clock_gear.e",
+    s: "te.clock_gear.s",
+    w: "te.clock_gear.w",
   }),
   // The beam rooms (5.8, D-184): a lightwell throws starlight south, a mirror sends it on the
   // way it faces (the Starbeam Lens turns it to face the way its holder faces), a star
@@ -820,26 +821,21 @@ export const starwatchPieces = [
   piece("star_window", "beam", true, "te.lightwell", {}, [
     { kind: "light", value: 2, color: "sky" },
   ]),
-  piece("star_mirror", "statue", true, "te.turning_statue.idle@mirror", {
-    e: "te.turning_statue.e@mirror",
-    s: "te.turning_statue.s@mirror",
-    w: "te.turning_statue.w@mirror",
+  piece("star_mirror", "statue", true, "te.star_mirror.idle", {
+    e: "te.star_mirror.e",
+    s: "te.star_mirror.s",
+    w: "te.star_mirror.w",
   }),
-  piece(
-    "star_crystal",
-    "crystal",
-    true,
-    "te.light_crystal.idle@starcrystal",
-    { lit: "te.light_crystal.idle@starcrystallit" },
-    [{ kind: "light", value: 2, color: "sky" }],
-  ),
+  piece("star_crystal", "crystal", true, "te.star_crystal.idle", { lit: "te.star_crystal.lit" }, [
+    { kind: "light", value: 2, color: "sky" },
+  ]),
   // A star socket (5.8): the Starbeam Lens charges it for a while.
   piece(
     "star_socket",
     "star_socket",
     true,
-    "te.sprout_socket.idle@starsocket",
-    { charged: "te.sprout_socket.grown@starsocket" },
+    "te.star_socket.idle",
+    { charged: "te.star_socket.charged" },
     [{ kind: "light", value: 1, color: "sky" }],
   ),
 ] as const;

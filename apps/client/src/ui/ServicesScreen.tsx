@@ -28,6 +28,8 @@ import { Sprite } from "./sprites";
 import { enchantLabel, hasLearned } from "./gear";
 import { nameOf } from "./TalkScreen";
 import { ASPECT_ORDER, aspectName, journalRows, phialOf } from "./research";
+import { bodiesFor } from "./golems";
+import { useGolems } from "./GolemScreens";
 
 /** A thing to pick: its sprite and its name, as one button. */
 function Pick({
@@ -119,6 +121,8 @@ function ServiceControls({ def }: { def: ServiceDef }) {
   const research = usePlay((state) => state.research);
   const workshopSigns = usePlay((state) => state.workshopSigns);
   const [tradeFrom, setTradeFrom] = useState<string | null>(null);
+  const golems = useGolems();
+  const [tuneFor, setTuneFor] = useState<string | null>(null);
   const row = "mt-2 flex flex-wrap items-center gap-2";
   const ask = serviceAsk(def);
 
@@ -464,6 +468,61 @@ function ServiceControls({ def }: { def: ServiceDef }) {
                 setSpellFrom(null);
               }}
             />
+          ))}
+        </div>
+      );
+    }
+    case "golem": {
+      // Otis winds a golem, or moves its core into another body (D-370).
+      if (golems.length === 0)
+        return <p className="mt-1 text-sm text-ink-2">{t("ui.services.noGolems")}</p>;
+      const label = (golem: (typeof golems)[number]) =>
+        t("ui.services.golem", {
+          body: itemName(`item.golem_body_${golem.body}`),
+          job: t(`ui.golem.job.${golem.job}` as StringKey),
+        });
+      const tuning =
+        def.kind === "tune_core" ? golems.find((one) => one.id === tuneFor) : undefined;
+      if (tuning) {
+        const bodies = bodiesFor(tuning, inventory);
+        return (
+          <div className={row}>
+            <span className="text-sm">{label(tuning)}</span>
+            {bodies.length === 0 ? (
+              <span className="text-sm text-ink-2">{t("ui.services.noBodies")}</span>
+            ) : (
+              bodies.map(({ slot, item }) => (
+                <Pick
+                  key={slot}
+                  item={item}
+                  label={itemName(item)}
+                  onPick={() => {
+                    useService(def.id, { cell: tuning.bench, slot });
+                    setTuneFor(null);
+                  }}
+                />
+              ))
+            )}
+            <Button quiet onClick={() => setTuneFor(null)}>
+              {t("ui.common.back")}
+            </Button>
+          </div>
+        );
+      }
+      return (
+        <div className={row}>
+          {golems.map((golem) => (
+            <Button
+              key={golem.id}
+              quiet
+              onClick={() =>
+                def.kind === "tune_core"
+                  ? setTuneFor(golem.id)
+                  : useService(def.id, { cell: golem.bench })
+              }
+            >
+              {label(golem)}
+            </Button>
           ))}
         </div>
       );
