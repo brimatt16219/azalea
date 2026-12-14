@@ -998,6 +998,8 @@ export interface Golem {
   readonly pc?: number | undefined;
   /** A guard worn out in a fight rests until the next day (D-363). */
   readonly wornDay?: number | undefined;
+  /** Wound by Otis, it works twice as fast until this tick (v0.9, 5.7, D-370). */
+  readonly woundUntil?: number | undefined;
 }
 
 export interface Drop {
@@ -1373,6 +1375,11 @@ export interface Creature {
   readonly diving?: { readonly at: { readonly x: number; readonly y: number } } | null;
   /** When it next dives; unset until it first has a foe. */
   readonly diveAtTick?: number;
+  /** The set of attacks it has shifted to (the Fallen Star, D-370), and when it next shifts. */
+  readonly shift?: number;
+  readonly shiftAtTick?: number;
+  /** A constellation opened in the sky at its last shift, to be traced at it until the tick. */
+  readonly open?: { readonly constellation: string; readonly untilTick: number } | null;
   /**
    * Strands of escaped aspects (the Unraveled and a thread wisp, v0.7, 5.10):
    * each shows an aspect and is unravelled by a Phial Sling shot of it.
@@ -1793,6 +1800,8 @@ export type GameAction =
       readonly profileId: string;
       readonly constellation: string;
       readonly pairs: readonly (readonly [number, number])[];
+      /** A boss traced against: the constellation it opened (D-370). */
+      readonly creature?: number | undefined;
       readonly x?: number | undefined;
       readonly y?: number | undefined;
       readonly z?: number | undefined;

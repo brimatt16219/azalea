@@ -186,6 +186,8 @@ export const balance = {
   // Starwatch (v0.9, 5.8, D-368): how long the Starbeam Lens charges a star socket.
   starwatch: {
     socketSec: 12,
+    // Otis's winding (D-370): a golem works this many times as fast for a game hour.
+    windMul: 2,
   },
   foundryIsland: {
     socketSec: 10,

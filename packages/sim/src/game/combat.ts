@@ -1,3 +1,4 @@
+import { checkTrace } from "@azalea/content";
 import { learn, livingEarn } from "./living";
 import { castCost, castXp, focusWeapon, glyphCostOf, spendAether } from "./spells";
 import { wardTakes } from "./charms";
@@ -137,6 +138,8 @@ function attacksOf(def: CreatureDef, creature: Creature): readonly CreatureAttac
   if (creature.hiding && def.hides) return [def.hides.puff];
   // Under the sand, its only move is to come up (D-183).
   if (creature.diving && def.dives) return [def.dives.surface];
+  // A boss that shifts fights with the set it is in (D-370).
+  if (def.shifts) return def.shifts.sets[creature.shift ?? 0]?.attacks ?? def.attacks;
   const fraction = creature.health / creature.maxHealth;
   let attacks = def.attacks;
   for (const phase of def.phases ?? []) if (fraction <= phase.below) attacks = phase.attacks;
@@ -429,6 +432,12 @@ function hitCreature(
   // Armor that falls away on a piece (Old Mossback on glowing moss the Lantern woke).
   // Or for a foe the wind lifted (the Squall Matron and `updraft`, D-195).
   if (def.armor && !armorFalls(draft, zone, found, def, def.armor, by)) raw *= def.armor.mul;
+  // A set that reflects sends a shot back at its shooter while it is not dizzy (D-370).
+  if (reflects(draft, found, def, attack)) {
+    if (by.player) reflectShot(draft, zone, found, def, by.player, raw);
+    emitHit(draft, zone, { kind: "creature", id: found.id }, 0, found);
+    return;
+  }
   // Thorns are cut, not hurt: every hit takes one (a bramble wall, D-115).
   const amount = def.brittle ? 1 : Math.max(1, Math.round(raw));
   let next: Creature = {
@@ -1777,6 +1786,7 @@ function creatureTick(draft: Draft, zone: ZoneDraft, id: number): void {
   }
   if (def.hides && hideTick(draft, zone, creature, def, def.hides)) return;
   if (def.dives && diveTick(draft, zone, creature, def, def.dives)) return;
+  if (def.shifts) creature = shiftTick(draft, zone, creature, def.shifts);
   // An assembly arm holds while a signal reaches the cell it stands on (6.11).
   if (def.pausedBySignal && !creature.windup && signalReaches(zone, creature)) return;
   if (creature.windup) {
@@ -1838,6 +1848,104 @@ export function hidden(creature: Creature): boolean {
 }
 
 // Diving (the Dune Warden, 5.6, D-183)
+
+type Shifts = NonNullable<CreatureDef["shifts"]>;
+
+/** The patterns that fly at their target: what a reflecting shell sends back (D-370). */
+const FLYING: ReadonlySet<string> = new Set([
+  "shot",
+  "volley",
+  "line",
+  "lob",
+  "boomerang",
+  "bounce",
+  "chain",
+]);
+
+function reflects(draft: Draft, creature: Creature, def: CreatureDef, attack: AttackDef): boolean {
+  const set = def.shifts?.sets[creature.shift ?? 0];
+  return (
+    set?.reflects === true && creature.dizzyUntilTick <= draft.tick && FLYING.has(attack.pattern)
+  );
+}
+
+/** A shot sent back: its share of the hit lands on the shooter as the boss's own. */
+function reflectShot(
+  draft: Draft,
+  zone: ZoneDraft,
+  creature: Creature,
+  def: CreatureDef,
+  player: Player,
+  raw: number,
+): void {
+  const damage = Math.round(Math.max(0, raw) * (def.shifts?.reflectMul ?? 0));
+  if (damage <= 0) return;
+  const back: CreatureAttackDef = {
+    kind: "shot",
+    windupSec: 0.1,
+    cooldownSec: 1,
+    range: 0,
+    damage,
+  };
+  hitPlayer(draft, zone, player.profileId, creature, def, back);
+}
+
+/**
+ * A boss that shifts (the Fallen Star, D-370), each tick: once it has a foe
+ * it shifts every `everySec` to its next set, between attacks, and opens that
+ * set's constellation in the sky for `openSec`. An opening past its time closes.
+ */
+function shiftTick(draft: Draft, zone: ZoneDraft, creature: Creature, shifts: Shifts): Creature {
+  let next = creature;
+  if (next.open && draft.tick >= next.open.untilTick) next = { ...next, open: null };
+  if (!next.windup && targetOf(draft, zone, next)) {
+    if (next.shiftAtTick === undefined) {
+      next = { ...next, shift: 0, shiftAtTick: draft.tick + ticks(shifts.everySec) };
+    } else if (draft.tick >= next.shiftAtTick) {
+      const shift = ((next.shift ?? 0) + 1) % shifts.sets.length;
+      const set = shifts.sets[shift];
+      next = {
+        ...next,
+        shift,
+        shiftAtTick: draft.tick + ticks(shifts.everySec),
+        // A breath after a shift before the new set's first attack.
+        ready: (set?.attacks ?? []).map(() => draft.tick + ticks(1)),
+        open: set
+          ? { constellation: set.constellation, untilTick: draft.tick + ticks(shifts.openSec) }
+          : null,
+      };
+    }
+  }
+  if (next !== creature) updateCreature(zone, next);
+  return next;
+}
+
+/**
+ * `trace` at a boss (D-370): the constellation it opened, traced while it is
+ * open, by anyone in its zone, leaves it dizzy and closes the opening.
+ */
+export function traceStar(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  id: number,
+  constellation: string,
+  pairs: readonly (readonly [number, number])[],
+): GameReject | undefined {
+  const creature = creatureById(zone, id);
+  const def = creature ? draft.lookups.creature(creature.def) : undefined;
+  const shifts = def?.shifts;
+  if (!creature || !def || !shifts || creature.health <= 0) return "wrong_target";
+  const open = creature.open;
+  if (!open || draft.tick >= open.untilTick) return "not_ready";
+  if (open.constellation !== constellation || !checkTrace(constellation, pairs)) {
+    return "wrong_trace";
+  }
+  const dizzy = makeDizzy(draft, zone, creature, shifts.dizzySec, shifts.dizzyMul);
+  updateCreature(zone, { ...dizzy, open: null });
+  draft.count("star_traced", def.id);
+  return undefined;
+}
 
 type Dives = NonNullable<CreatureDef["dives"]>;
 

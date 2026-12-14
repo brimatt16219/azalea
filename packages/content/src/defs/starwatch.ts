@@ -374,33 +374,72 @@ export const starwatchCreatures = [
     speed: 1,
     size: [3, 3],
     behavior: "boss",
-    attacks: [],
+    attacks: [{ kind: "ring", windupSec: 1.2, cooldownSec: 4, range: 4, damage: 12, radius: 3 }],
     light: 6,
+    // Its sets take the place of phases (D-370); one phase stands for the validator.
     phases: [
       {
         below: 1,
         attacks: [
           { kind: "ring", windupSec: 1.2, cooldownSec: 4, range: 4, damage: 12, radius: 3 },
-          { kind: "fan", windupSec: 1, cooldownSec: 3.2, range: 8, damage: 11, count: 5 },
-        ],
-      },
-      {
-        below: 0.5,
-        attacks: [
-          { kind: "ring", windupSec: 1.1, cooldownSec: 3.6, range: 4, damage: 13, radius: 3.4 },
-          { kind: "charge", windupSec: 1, cooldownSec: 4.6, range: 10, damage: 14 },
-          {
-            kind: "burst",
-            windupSec: 1.2,
-            cooldownSec: 4.2,
-            range: 9,
-            damage: 10,
-            radius: 2,
-            effect: "status.dazzled",
-          },
         ],
       },
     ],
+    // Every 25 s a new set, its constellation open in the dome for 8 s (5.8, D-370).
+    shifts: {
+      everySec: 25,
+      openSec: 8,
+      dizzySec: 6,
+      dizzyMul: 1.5,
+      reflectMul: 0.5,
+      sets: [
+        {
+          // The Shield: a shell that sends shots back.
+          constellation: "constellation.shield",
+          reflects: true,
+          attacks: [
+            { kind: "slam", windupSec: 1.1, cooldownSec: 3.4, range: 2.5, damage: 13, radius: 2.2 },
+          ],
+        },
+        {
+          // The Kiln: rings of fire.
+          constellation: "constellation.kiln",
+          attacks: [
+            {
+              kind: "ring",
+              windupSec: 1.2,
+              cooldownSec: 3.6,
+              range: 5,
+              damage: 12,
+              radius: 3.4,
+              effect: "status.singed",
+            },
+            { kind: "ring", windupSec: 1.6, cooldownSec: 5, range: 7, damage: 10, radius: 5 },
+          ],
+        },
+        {
+          // The Sail: charges across the dome.
+          constellation: "constellation.sail",
+          attacks: [{ kind: "charge", windupSec: 1, cooldownSec: 3.8, range: 12, damage: 14 }],
+        },
+        {
+          // The Lantern: flashes that leave blinding zones.
+          constellation: "constellation.lantern",
+          attacks: [
+            {
+              kind: "burst",
+              windupSec: 1.2,
+              cooldownSec: 3.4,
+              range: 9,
+              damage: 10,
+              radius: 2,
+              effect: "status.dazzled",
+            },
+            { kind: "fan", windupSec: 1, cooldownSec: 3.2, range: 8, damage: 11, count: 5 },
+          ],
+        },
+      ],
+    },
     drops: { rolls: [] },
     soothed: {
       gives: [
