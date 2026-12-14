@@ -1,4 +1,5 @@
 import { HOME_ZONE } from "@azalea/content";
+import { wellspringCap } from "./heartcraft";
 import { bodyOverlapsCell } from "../movement";
 import { blockAt } from "../world/grid";
 import type { ItemStack } from "../world/tileEntities";
@@ -148,7 +149,18 @@ function sharedHeart(draft: Draft, player: Player): Outcome {
   for (const one of upIn(draft, player.zoneId)) {
     hold(draft, one, "modifier.shared_heart", until);
     const held = draft.player(one.profileId) ?? one;
-    draft.setPlayer({ ...held, health: maxHealthOf(draft, held) });
+    // With v0.9 (5.12) it also fills everyone's Wellspring, up to their orb's cap.
+    const was = held.vitality ?? { stored: 0, orb: 0 };
+    const stored = Math.max(
+      was.stored,
+      Math.min(wellspringCap(draft, held), was.stored + rules.heartVitality),
+    );
+    draft.setPlayer({
+      ...held,
+      health: maxHealthOf(draft, held),
+      ...(stored > was.stored ? { vitality: { ...was, stored } } : {}),
+    });
+    if (stored > was.stored) draft.out.push({ type: "vitality", profileId: one.profileId });
     draft.out.push({ type: "vitals", profileId: one.profileId });
   }
   return undefined;

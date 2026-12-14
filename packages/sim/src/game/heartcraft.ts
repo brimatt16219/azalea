@@ -1,4 +1,5 @@
 import { refreshStarlight, starlightPlaced } from "./starlight";
+import { perkInZone } from "./callingHooks";
 import { RUNE_KINDS, orbTier, type RuneKind } from "@azalea/content";
 import type { TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -223,6 +224,7 @@ export function thorn(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell)
 /** Given hearts grow back, one each `heartBackSec`, never in a zone that fights (5.2). */
 export function heartsTick(draft: Draft): void {
   const rules = draft.balance.vitality;
+  fontKeyTick(draft);
   for (const player of draft.sortedPlayers()) {
     const hearts = player.heartsGiven ?? 0;
     if (hearts <= 0) continue;
@@ -330,6 +332,8 @@ function totemGives(draft: Draft, zone: ZoneDraft, cell: Cell): number {
     if (animal.zoneId !== zone.id || !near(animal.pos.x, animal.pos.y, rules.totemTiles)) continue;
     vt += rules.totem * (animal.affection / 100);
   }
+  // The Rancher's perk: a quarter more while one is in the zone (v0.9, 5.12).
+  vt *= perkInZone(draft, zone.id, "totemYield");
   for (const player of draft.sortedPlayers(zone.id)) {
     if (player.pet && player.petAt && near(player.petAt.x, player.petAt.y, rules.totemPetTiles)) {
       vt += rules.totemPet;
@@ -474,5 +478,37 @@ export function refreshHeartcraft(draft: Draft): void {
         heartcraftPlaced(draft, zone, entity);
       }
     }
+  }
+}
+
+/**
+ * The Heartwright's Font key links the Wellspring (v0.9, 5.12): each second,
+ * a character carrying it with the calling active draws from the fullest
+ * Font in their zone, at an orb's pour, up to their orb's cap.
+ */
+function fontKeyTick(draft: Draft): void {
+  for (const player of draft.sortedPlayers()) {
+    if (player.callings?.active !== "calling.heartwright") continue;
+    if (!player.inventory.some((stack) => stack?.item === "item.font_key")) continue;
+    const cap = wellspringCap(draft, player);
+    const was = player.vitality ?? { stored: 0, orb: 0 };
+    if (cap <= was.stored) continue;
+    const zone = draft.zone(player.zoneId);
+    if (!zone) continue;
+    let best: TileEntity | undefined;
+    for (const entity of zone.tileEntities.values()) {
+      if (entity.def !== "te.vitality_font") continue;
+      if (!best || stateOf(entity).vt > stateOf(best).vt) best = entity;
+    }
+    if (!best) continue;
+    const state = stateOf(best);
+    const poured = Math.max(
+      0,
+      Math.min(draft.balance.vitality.pourRate, state.vt, cap - was.stored),
+    );
+    if (poured <= 0) continue;
+    putFont(zone, best, { ...state, vt: state.vt - poured });
+    draft.setPlayer({ ...player, vitality: { ...was, stored: was.stored + poured } });
+    draft.out.push({ type: "vitality", profileId: player.profileId });
   }
 }

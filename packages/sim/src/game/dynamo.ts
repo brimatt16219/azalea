@@ -1,4 +1,5 @@
 import type { Draft, ZoneDraft } from "./draft";
+import { perkInZone } from "./callingHooks";
 import { addNectar, drawNectar, nectarHeld, nectarNode, nectarSource } from "./nectar";
 import { solveSparkAround } from "./spark";
 import type { Cell } from "./state";
@@ -62,7 +63,8 @@ export function dynamoGive(
   short: number,
 ): number {
   if (entity.state.dynamo?.toNectar === true) return 0;
-  const { rate, ratio } = draft.balance.dynamo;
+  const { rate } = draft.balance.dynamo;
+  const ratio = dynamoRatio(draft, zone);
   const want = Math.max(0, Math.min(rate * ratio, short));
   if (want <= 0) return 0;
   const pool = poolOf(draft, zone, entity);
@@ -91,7 +93,7 @@ export function dynamoEvent(draft: Draft, zone: ZoneDraft, cell: Cell): void {
   const entity = zone.entity(cell.x, cell.y, cell.z);
   if (!entity || !isDynamo(zone, entity)) return;
   zone.schedule({ atTick: zone.after(1), key: keyOf(cell), kind: "dynamo", ...cell });
-  const { ratio } = draft.balance.dynamo;
+  const ratio = dynamoRatio(draft, zone);
   const state = entity.state.dynamo;
   const flow = state?.flow ?? 0;
   const pool = poolOf(draft, zone, entity);
@@ -112,4 +114,10 @@ export function turnDynamo(draft: Draft, zone: ZoneDraft, entity: TileEntity): v
   const toNectar = entity.state.dynamo?.toNectar !== true;
   zone.putEntity({ ...entity, state: { ...entity.state, dynamo: { toNectar, flow: 0 } } });
   solveSparkAround(draft, zone, [cellOf(entity)]);
+}
+
+/** What a dynamo keeps of what it moves: the Engineer's perk halves the loss (v0.9, 5.12). */
+export function dynamoRatio(draft: Draft, zone: ZoneDraft): number {
+  const loss = 1 - draft.balance.dynamo.ratio;
+  return 1 - loss * perkInZone(draft, zone.id, "dynamoLoss");
 }

@@ -29,7 +29,8 @@ describe("v0.7 stage A content, callings", () => {
       const tool = items.get(calling.tool);
       expect(tool?.tags, calling.id).toContain("calling_tool");
       expect(tool?.maxStack, calling.id).toBe(1);
-      expect(calling.perks.map((one) => one.rank)).toEqual([2, 4, 6]);
+      // A fourth perk at rank 7 came with v0.9's calling hooks (D-369).
+      expect(calling.perks.map((one) => one.rank)).toEqual([2, 4, 6, 7]);
       for (const perk of calling.perks) expect(perk.effects.length).toBeGreaterThan(0);
       kinds.add(calling.capstone.kind);
     }

@@ -11,6 +11,7 @@ import {
   type ProgramStep,
 } from "@azalea/content";
 
+import { perkInZone } from "./callingHooks";
 import { createTileEntity, type ItemStack, type TileEntity } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { sells } from "./economy";
@@ -932,7 +933,9 @@ export function golemEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   // It works from beside the cell: a crop, a trunk or a chest stands in it.
   const path = golemPath(draft, zone, golem.at, plan.cell, true);
   if (!path) return rest(draft, zone, golem, "no_path", idle);
-  const sec = (path.steps / body.speed + golems.workSec) / golemLevel(draft, golem);
+  // The Mason's perk: build jobs a quarter faster while one is in the zone (v0.9, 5.12).
+  const mason = golem.job === "build" ? perkInZone(draft, zone.id, "golemBuild") : 1;
+  const sec = (path.steps / body.speed + golems.workSec) / (golemLevel(draft, golem) * mason);
   const task: GolemTask = {
     kind: plan.kind,
     cell: plan.cell,
