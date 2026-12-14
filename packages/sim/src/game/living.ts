@@ -56,8 +56,16 @@ export function learn(draft: Draft, player: Player, trait: LivingTrait, amount =
     const inst = { ...stack.inst, living: { ...points, [trait]: (points[trait] ?? 0) + gained } };
     return { ...stack, inst };
   });
-  if (changed) draft.out.push({ type: "inventory", profileId });
-  return changed ? { ...next, armor } : next;
+  if (!changed) return next;
+  draft.out.push({ type: "inventory", profileId });
+  // The most points any worn piece holds of one trait, for the Heartcraft chapter (5.11).
+  const best = Math.max(
+    0,
+    ...armor.flatMap((stack) => Object.values(pointsOf(stack)).map((value) => value ?? 0)),
+  );
+  const was = draft.counters["living_trait"] ?? 0;
+  if (best > was) draft.tally("living_trait", best - was);
+  return { ...next, armor };
 }
 
 /** What every living piece a character wears gives them. */

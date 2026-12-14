@@ -405,3 +405,19 @@ export function skyTonight(day: number): SkyTonight {
   }).map((one) => one.id);
   return { up, phase, shower };
 }
+
+/**
+ * Starfall's trace contest (v0.9, 5.10, D-367): the constellations of the
+ * list for a day, picked by a hash of the day from every constellation, so
+ * the host and the client name the same list with nothing sent.
+ */
+export function starfallList(day: number): readonly string[] {
+  return CONSTELLATIONS.map((one, i) => ({ id: one.id, at: hash(day, 7000 + i) }))
+    .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id))
+    .slice(0, balance.festival.starfall.list)
+    .map((one) => one.id);
+}
+
+/** True when a look is a costume: an outfit past the starting ones, or a dye (Hollow Eve, 5.10). */
+export const isCostume = (look: { readonly outfit: number; readonly dye?: string | undefined }) =>
+  look.outfit >= balance.wardrobe.outfits || look.dye !== undefined;

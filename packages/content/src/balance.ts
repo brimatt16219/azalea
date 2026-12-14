@@ -1010,6 +1010,19 @@ export const balance = {
      * find these shares of the rings, split by the players online.
      */
     kite: { rings: 12, sec: 150, radius: 14, rivals: [0.3, 0.18] },
+    /**
+     * Starfall's trace contest (v0.9, 5.10): `sec` to trace as many of `list`
+     * constellations as each player can, `perTrace` points each and
+     * `perSecondLeft` for each second left when all are traced, against the
+     * villagers' scores.
+     */
+    starfall: { sec: 150, list: 8, perTrace: 25, perSecondLeft: 5, rivals: [140, 100, 70] },
+    /**
+     * Hollow Eve's maze (v0.9, 5.10): a maze of `size` by `size` rooms (2 x size
+     * + 1 tiles a side) of hay `height` blocks high round home's spawn, open for
+     * `sec`. The first through score `first`, each after one less.
+     */
+    maze: { size: 7, height: 2, sec: 180, first: 100 },
     /** A villager's festival score grows by this much per player online past the first, at most `rivalMax` times. */
     rivalPerPlayer: 0.25,
     rivalMax: 2,
@@ -1044,7 +1057,17 @@ export const balance = {
    * this many of the tab's chapter capstones are done, for the first, second
    * and third bud, and each raises the plot cap by `plotCap`.
    */
-  buds: { chapters: [4, 8, 12], plotCap: 4 },
+  buds: {
+    chapters: [4, 8, 12],
+    plotCap: 4,
+    /** Home grows at the second bud by D-143's rule, to 120 by 120 (call 41). */
+    home: { 2: { minX: -58, minY: -58, maxX: 61, maxY: 61 } } as Record<
+      number,
+      { minX: number; minY: number; maxX: number; maxY: number }
+    >,
+    /** Temper levels every weapon slot attacks higher, by buds open (call 41). */
+    temper: [0, 0, 1, 1],
+  },
   /** Fishing (docs/24-milestone-v0.3-spec.md, 5.7 and 6.8). */
   fishing: {
     /** How far a line can be cast, in tiles. */

@@ -464,6 +464,18 @@ const plainInstances = [
   z.strictObject({ chart: z.string().startsWith("constellation.").max(48) }),
   // v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment.
   z.strictObject({ spell: SpellSchema }),
+  // v0.9 (5.10): Starfall's scroll of the year, the world's counters as it closed.
+  z.strictObject({
+    year: z.strictObject({
+      day: z.number().int().min(0).max(1_000_000_000),
+      harvested: z.number().int().min(0).max(1_000_000_000),
+      fished: z.number().int().min(0).max(1_000_000_000),
+      met: z.number().int().min(0).max(1_000_000_000),
+      festivals: z.number().int().min(0).max(1_000_000_000),
+      blooms: z.number().int().min(0).max(5),
+      dish: z.string().startsWith("item.").max(64).optional(),
+    }),
+  }),
   // v0.9 (call 37): a program card's steps.
   z.strictObject({ program: z.array(ProgramStepSchema).min(1).max(6).readonly() }),
 ] as const;

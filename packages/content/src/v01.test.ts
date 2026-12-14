@@ -83,7 +83,11 @@ describe("v0.1 content (docs/20-milestone-v0.1-spec.md, section 5)", () => {
     const home = <T extends { tags: readonly string[] }>(defs: readonly T[]) =>
       defs.filter(
         (d) =>
-          !d.tags.includes("dungeon") && !d.tags.includes("project") && !d.tags.includes("eddy"),
+          !d.tags.includes("dungeon") &&
+          !d.tags.includes("project") &&
+          !d.tags.includes("eddy") &&
+          // Hollow Eve's maze chest stands only while the maze does (v0.9, 5.10).
+          !d.tags.includes("maze_chest"),
       );
     expect(
       home(blocks)

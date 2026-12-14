@@ -249,6 +249,14 @@ export interface FestivalState {
   /** The games played, by index. */
   readonly done: readonly number[];
   readonly hunt: HuntState | null;
+  /** Hollow Eve's maze while it stands (v0.9, 5.10): the hay laid and its prize chest. */
+  readonly maze?: MazeState;
+}
+
+/** The hay Hollow Eve laid, only in empty cells, and the chest at its middle (v0.9, 5.10). */
+export interface MazeState {
+  readonly cells: readonly (readonly [number, number, number])[];
+  readonly chest: readonly [number, number, number] | null;
 }
 
 /** The seed hunt while it runs (5.14): its game, when it ends and the pods each character found. */
@@ -1028,6 +1036,8 @@ export interface Cell {
 export type CombatMode = "auto" | "manual";
 
 export interface Player {
+  /** Wearing a costume: an outfit past the starting ones, or a dye (Hollow Eve, v0.9 5.10). */
+  readonly costume?: boolean;
   readonly profileId: string;
   readonly zoneId: string;
   readonly body: Body;

@@ -2198,6 +2198,12 @@ export const COUNTER_KINDS = [
   /** Stargazing (v0.9, 5.3): constellations traced and attuned, perks taken, crystals worked, night rituals. */
   "traced",
   "glyphs",
+  /** The most points any worn living piece holds of one trait (v0.9, 5.11). */
+  "living_trait",
+  /** A program card written (v0.9, 5.5). */
+  "programs",
+  /** A spell of the longest kind inscribed, by holder (v0.9, 5.11). */
+  "long_spells",
   /** A familiar bound, by familiar (v0.9, 5.5). */
   "familiars",
   /** What a Nectar Dynamo made, by `nectar` or `spark` (v0.9, 5.6). */
@@ -3902,7 +3908,16 @@ const prize = z.strictObject({
  * seed hunt and the kite course hide things to be found as drops (`pod`), the
  * derby counts fish caught in its time (v0.5, D-198).
  */
-export const FESTIVAL_GAMES = ["seed_hunt", "grange", "cookoff", "derby", "kite"] as const;
+export const FESTIVAL_GAMES = [
+  "seed_hunt",
+  "grange",
+  "cookoff",
+  "derby",
+  "kite",
+  // v0.9 (5.10): Starfall's trace contest and Hollow Eve's maze.
+  "trace",
+  "maze",
+] as const;
 
 /**
  * A festival (5.14): a day of the calendar, from its opening flag on. Its
@@ -3919,6 +3934,12 @@ export const FestivalDefSchema = z.strictObject({
   to: scheduleHour,
   opensWith: otherId,
   stalls: z.array(VillagerIdSchema).min(1),
+  /** The hour sky lanterns are let go, drawn by the client only (Starfall, v0.9 5.10). */
+  lanterns: scheduleHour.optional(),
+  /** A treat a villager hands each player in a costume once (Hollow Eve, v0.9 5.10). */
+  treat: ItemIdSchema.optional(),
+  /** What every character who came is given as the festival closes (Starfall's scroll, v0.9 5.10). */
+  keepsake: ItemIdSchema.optional(),
   games: z
     .array(
       z.strictObject({

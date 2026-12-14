@@ -96,6 +96,9 @@ describe("v0.6 stage A content, Spark (docs/27-milestone-v0.6-spec.md, 5.2, D-20
           "culinary",
           "collections",
           "ark",
+          // v0.9's chapters (5.11).
+          "heartcraft",
+          "stargazing",
           // Starwatch (v0.9, 5.8).
           "starwatch",
         ],

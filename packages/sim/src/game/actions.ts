@@ -1,4 +1,5 @@
 import { livingEarn } from "./living";
+import { festivalTreat, mazeFinish } from "./festivals";
 import { bounces, doTrick, setFamiliar } from "./familiars";
 import { castBook, spellAction, turretSet } from "./spells";
 import { riteAction } from "./rites";
@@ -944,6 +945,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
         : feedAnimal(draft, player, zone, cell);
     case "talk": {
       const outcome = talk(draft, player, zone, cell, false);
+      // A villager hands a treat to a costume on Hollow Eve (v0.9, 5.10).
+      const talked = villagerAt(draft, cell)?.[0].id;
+      const me = draft.player(player.profileId);
+      if (!outcome && talked && me) festivalTreat(draft, me, talked);
       // Tally hands over the thanks kept for this character (5.18).
       const after = draft.player(player.profileId);
       if (!outcome && after && villagerAt(draft, cell)?.[0].id === "villager.tally") {
@@ -983,6 +988,10 @@ function interact(draft: Draft, player: Player, zone: ZoneDraft, a: ActionOf<"in
     case "travel":
       return travel(draft, player, zone, cell);
     case "activate":
+      // Hollow Eve's maze chest: whoever gets there opens it once (v0.9, 5.10).
+      if (zone.entity(cell.x, cell.y, cell.z)?.def === "te.maze_chest") {
+        return mazeFinish(draft, player);
+      }
       // A junction's switch is flipped (5.4).
       if (trackOf(zone, here)?.shape === "junction") return flipSwitch(zone, cell);
       return useFixture(draft, player, zone, cell);

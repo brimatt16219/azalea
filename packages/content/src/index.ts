@@ -66,6 +66,8 @@ export {
   moonPhase,
   seasonOfSkyDay,
   skyTonight,
+  starfallList,
+  isCostume,
   type ConstellationClass,
   type ConstellationDef,
   type SkyTonight,
