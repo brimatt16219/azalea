@@ -3,6 +3,7 @@ import {
   GROUND_Z,
   balance,
   columnOf,
+  constellationDef,
   statueWay,
   traceBeam,
   type BeamCell,
@@ -435,8 +436,20 @@ export class Delver {
         });
       }
       extra?.();
+      this.traceOpenings(foes);
       this.eatIfHurt();
       this.tick();
+    }
+  }
+
+  /** A boss that opens a constellation (the Fallen Star, D-370) has it traced while it is open. */
+  private traceOpenings(foes: readonly Creature[]): void {
+    const tick = this.world.state.tick;
+    for (const foe of foes) {
+      const open = foe.open;
+      if (!open || open.untilTick <= tick) continue;
+      const pairs = constellationDef(open.constellation)?.lines ?? [];
+      this.act({ type: "trace", constellation: open.constellation, pairs, creature: foe.id });
     }
   }
 
@@ -830,6 +843,57 @@ export class Delver {
         }
         case "beam": {
           if (this.turnStatues(room, reach)) return true;
+          break;
+        }
+        // Starwatch (v0.9, 5.8): valves set as the legend says, gears to their painted hour,
+        // plates traced, and star sockets charged together with the Starbeam Lens.
+        case "sap": {
+          for (const valve of this.piecesInReach(reach, ["sap_valve"]).filter(inRoom)) {
+            const open = valve.state.fixture?.look === "open";
+            if (open === (this.column(room, valve)?.feeds === true)) continue;
+            const spot = this.besideIn(reach, valve.x, valve.y);
+            if (!spot || !this.emptyHand()) continue;
+            this.standAt(spot);
+            if (this.activate(valve.x, valve.y) === undefined) return true;
+          }
+          break;
+        }
+        case "clock": {
+          for (const gear of this.piecesInReach(reach, ["gear"]).filter(inRoom)) {
+            const want = this.column(room, gear)?.time ?? "n";
+            if ((gear.state.fixture?.look ?? "n") === want) continue;
+            const spot = this.besideIn(reach, gear.x, gear.y);
+            if (!spot || !this.emptyHand()) continue;
+            this.standAt(spot);
+            if (this.activate(gear.x, gear.y) === undefined) return true;
+          }
+          break;
+        }
+        case "trace": {
+          for (const plate of this.piecesInReach(reach, ["trace_plate"]).filter(inRoom)) {
+            const constellation = this.column(room, plate)?.constellation;
+            if (plate.state.fixture?.look === "traced" || !constellation) continue;
+            const spot = this.besideIn(reach, plate.x, plate.y);
+            if (!spot) continue;
+            this.standAt(spot);
+            const pairs = constellationDef(constellation)?.lines ?? [];
+            const at = { x: plate.x, y: plate.y, z: plate.z };
+            if (this.act({ type: "trace", constellation, pairs, ...at }) === undefined) return true;
+          }
+          break;
+        }
+        case "stars": {
+          // Every socket charged at once: each shot in turn, while the first still holds.
+          const sockets = this.piecesInReach(reach, ["star_socket"]).filter(inRoom);
+          if (sockets.length === 0) break;
+          let shot = false;
+          for (const socket of sockets) {
+            if (this.shoot(this.options.sling, socket.x, socket.y)) shot = true;
+          }
+          if (shot) {
+            this.tick();
+            return true;
+          }
           break;
         }
         case "gust": {

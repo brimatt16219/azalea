@@ -5880,6 +5880,81 @@ function shelfSquare(me: Hearth, w: number, h: number, near: Cell2): Cell2 {
   return [best.x, best.y];
 }
 
+/**
+ * Starwatch (acceptance 403), which Astra opens: homes for Astra and Sable on
+ * a shelf, then the island played by the scripted delver with Assist off and
+ * the archmage focus fighting beside the blade: to the Head Golem, then with
+ * the Starbeam Lens until Otis is free and the Fallen Star soothed, traced in
+ * its openings. The Stargazing capstone follows.
+ */
+function starwatch(me: Hearth): void {
+  for (let i = 0; i < 2; i++) cottages(me, [shelfSquare(me, 7, 7, DEEP.font)]);
+  const home = (id: string) => !!me.world.state.villagers[id]?.home;
+  for (let days = 0; !home("villager.astra"); days++) {
+    if (days > 6) throw new Error("Astra never came");
+    dawn(me);
+  }
+  // The focus fights from the second weapon slot.
+  if (me.slotOf("item.focus_archmage") < 0) me.pull("item.focus_archmage");
+  me.do({
+    type: "equip",
+    from: { c: "inv", slot: me.slotOf("item.focus_archmage") },
+    to: { c: "weapon", slot: 1 },
+  });
+  soups(me, 30);
+  const island = content.islands.find((one) => one.id === "island.starwatch");
+  const dungeon = content.dungeons.find((one) => one.id === island?.dungeon);
+  if (!island || !dungeon) throw new Error("no Starwatch");
+  const kit = ["item.grappling_hook", "item.iron_pickaxe", "item.cobblestone"];
+  me.tidy(new Set([...kit, "item.turnip_soup"]), false);
+  for (const item of kit) ensure(me, item, 1);
+  me.pull("item.turnip_soup");
+  sailTo(me, island.id);
+  expect(me.world.state.assist).toBe(false);
+  const soothed = (creature: string) =>
+    me.world.state.zones[dungeon.template]?.dungeon?.soothed.includes(creature) ?? false;
+  const base = {
+    food: ["item.turnip_soup"],
+    pickaxe: "item.iron_pickaxe",
+    island,
+    hook: "item.grappling_hook",
+    spare: (item: string) => {
+      const def = defs.item(item);
+      return (
+        def?.tags.includes("seed") === true ||
+        def?.weapon !== undefined ||
+        def?.accessory !== undefined ||
+        def?.armor !== undefined ||
+        ["item.pebble", "item.fiber", "item.paper", "item.wood_bucket", "item.glass"].includes(item)
+      );
+    },
+  };
+  const first = new Delver(me.world, ME, dungeon, base);
+  first.run(() => soothed(dungeon.miniBoss));
+  me.world.tick(5);
+  const second = new Delver(me.world, ME, dungeon, { ...base, sling: dungeon.item });
+  second.report.rooms.push(...first.report.rooms);
+  second.run(
+    () => soothed(dungeon.keeper) && me.world.state.flags["freed.villager.otis"] === true,
+    4000,
+  );
+  EXPLORED.rooms += new Set(second.report.rooms).size;
+  EXPLORED.rolls += first.report.rolls + second.report.rolls;
+  sailHome(me);
+  me.claimAll();
+  for (const id of [
+    "the_starwatch",
+    "under_the_dome",
+    "the_head_golem",
+    "otis_wakes",
+    "the_fallen_star",
+  ]) {
+    me.expectDone(`quest.canopy.${id}`);
+  }
+  me.expectDone("quest.canopy.a_focus_fighting");
+  me.expectDone("quest.canopy.the_woven_sky");
+}
+
 /** v0.9, played on from the Life capstones. */
 function deepMagic(me: Hearth): void {
   DEEP_ON.on = true;
@@ -5891,4 +5966,5 @@ function deepMagic(me: Hearth): void {
   spellweaving(me);
   stargazing(me);
   crewKept(me);
+  starwatch(me);
 }
