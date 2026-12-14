@@ -5,7 +5,9 @@ import { SIM_TICK_RATE } from "../context";
 import { hidden, phialHit, ringOut, stunMachine, throwInto } from "./combat";
 import type { Draft, ZoneDraft } from "./draft";
 import {
+  aimMirror,
   chargePiece,
+  chargeStarSocket,
   checkPuzzle,
   fixtureRoleOf,
   growPad,
@@ -15,6 +17,7 @@ import {
   smokeWard,
 } from "./dungeons";
 import { chargeMachine } from "./spark";
+import { lensGrow } from "./starlight";
 import { createTileEntity } from "../world/tileEntities";
 import type { TileEntityDef } from "@azalea/content";
 import { growCrop, pick, showerAt } from "./growing";
@@ -60,6 +63,7 @@ export function slingShot(
     charge?: true | undefined;
     phial?: true | undefined;
     bellows?: true | undefined;
+    lens?: true | undefined;
   },
 ): GameReject | undefined {
   // The Phial Sling shoots the aspect it is loaded with (v0.7, 5.10).
@@ -162,6 +166,10 @@ export function slingShot(
         hit = "pollen";
       } else if (role === "comb_ward" && load === "smoke" && smokeWard(draft, zone, entity)) {
         hit = "smoke";
+      } else if (use.lens && chargeStarSocket(draft, zone, entity)) {
+        hit = "star";
+      } else if (use.lens && aimMirror(draft, zone, entity, [dx, dy])) {
+        hit = "mirror";
       } else if (use.charge && chargePiece(draft, zone, entity)) {
         hit = role === "pylon" ? "pylon" : "powered";
       } else if (entity.state.door && fixture.lock === "item" && !entity.state.door.open) {
@@ -184,7 +192,14 @@ export function slingShot(
       hit = "machine";
       break;
     }
-    if (!zone.dungeon && aspect) {
+    // At home the Starbeam Lens grows the crystal in a lightwell a size, once a night (5.8).
+    if (use.lens && !zone.dungeon && entity && lensGrow(draft, zone, entity)) {
+      hit = "lightwell";
+      break;
+    }
+    if (use.lens) {
+      // The lens's beam does nothing else at home.
+    } else if (!zone.dungeon && aspect) {
       // At home a phial does what its aspect does, where it lands (5.10).
       const did = phialAtHome(draft, zone, aspect, x, y, ground);
       if (did) {
@@ -219,7 +234,7 @@ export function slingShot(
     type: "slung",
     zoneId: zone.id,
     profileId: player.profileId,
-    tool: aspect ? "phial" : use.bellows ? "bellows" : "sling",
+    tool: aspect ? "phial" : use.bellows ? "bellows" : use.lens ? "lens" : "sling",
     ...(aspect ? { aspect } : {}),
     ...(load ? { load } : {}),
     x: body.x,

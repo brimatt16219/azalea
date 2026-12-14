@@ -6,6 +6,7 @@ import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
 import { patternCells, standingTurn } from "./foundry";
 import type { Cell, GameReject, Player } from "./state";
 import { maxHealthOf } from "./vitals";
+import { factorOf } from "./skills";
 
 /**
  * Heartcraft's Vitality (docs/30-milestone-v0.9-spec.md, 5.2 and 6.2, D-350):
@@ -213,12 +214,18 @@ export function thorn(draft: Draft, player: Player, zone: ZoneDraft, cell: Cell)
     health: player.health - rules.heartHealth,
     heartsGiven: hearts + 1,
     heartBackAt:
-      hearts > 0 ? (player.heartBackAt ?? draft.tick) : draft.tick + ticks(rules.heartBackSec),
+      hearts > 0 ? (player.heartBackAt ?? draft.tick) : draft.tick + heartBack(draft, player),
   });
   draft.count("vitality_given", "heart", given);
   draft.out.push({ type: "vitals", profileId: player.profileId });
   draft.out.push({ type: "vitality", profileId: player.profileId });
   return undefined;
+}
+
+/** How long a given heart takes to grow back: the heartstring band halves it (v0.9, 5.9). */
+function heartBack(draft: Draft, player: Player): number {
+  const faster = Math.max(1, factorOf(draft, player, "heartRegrow"));
+  return ticks(draft.balance.vitality.heartBackSec / faster);
 }
 
 /** Given hearts grow back, one each `heartBackSec`, never in a zone that fights (5.2). */
@@ -240,7 +247,7 @@ export function heartsTick(draft: Draft): void {
       ...player,
       health: Math.min(maxHealthOf(draft, player), player.health + rules.heartHealth),
       heartsGiven: left,
-      heartBackAt: left > 0 ? draft.tick + ticks(rules.heartBackSec) : 0,
+      heartBackAt: left > 0 ? draft.tick + heartBack(draft, player) : 0,
     });
     draft.out.push({ type: "vitals", profileId: player.profileId });
     draft.out.push({ type: "vitality", profileId: player.profileId });

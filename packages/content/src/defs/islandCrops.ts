@@ -261,6 +261,17 @@ const FLOWERS = {
     base: "poppy",
     look: "templerose",
   },
+  // Starwatch's starflower (v0.9, 5.8): it opens by night, star-white.
+  starflower: {
+    region: "region.home_skies",
+    type: "stellar",
+    rarity: "uncommon",
+    base: "daisy",
+    look: "starflower",
+    crosses: [
+      { a: "species.daisy", b: "species.moon_lily", chance: 0.1, condition: { time: "night" } },
+    ],
+  },
   star_edelweiss: {
     region: "region.shallows",
     type: "stellar",

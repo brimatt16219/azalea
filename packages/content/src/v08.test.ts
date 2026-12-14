@@ -16,8 +16,8 @@ describe("v0.8 stage A content, genetics and resource crops (5.1, 5.2)", () => {
 
   test("341: every cross and every resource seed can be reached from the starter island", () => {
     const crossed = allSpecies.filter((one) => one.kind !== "tree" && one.crosses);
-    // Six bred at home and four of the islands' plants (D-290).
-    expect(crossed).toHaveLength(10);
+    // Six bred at home and four of the islands' plants (D-290), and Starwatch's starflower (v0.9, 5.8).
+    expect(crossed).toHaveLength(11);
     for (const one of crossed) {
       const seed =
         one.kind === "crop"

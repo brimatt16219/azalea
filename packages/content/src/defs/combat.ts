@@ -10,6 +10,7 @@ import { emberWeapons } from "./emberCrag";
 import { silentStatuses, silentWeapons } from "./silentFoundry";
 import { reachWeapons } from "./wisteriaReach";
 import { arkWeapons } from "./overgrownArk";
+import { starwatchWeapons } from "./starwatch";
 import { frostWeapons } from "./frostSpire";
 import { duneWeapons } from "./duneAtoll";
 import { hollowWeapons } from "./mushroomHollow";
@@ -344,6 +345,15 @@ const signatureWeapons = [
     villager: "villager.sable",
     attacks: [{ pattern: "line", power: 0.9, count: 2 }],
   }),
+  // Otis, the clockmaker (v0.9, 5.7): a clockwork mallet that knocks and winds up a little helper.
+  weapon("clockwork_mallet", {
+    class: "sword",
+    villager: "villager.otis",
+    attacks: [
+      { pattern: "slash", power: 1 },
+      { pattern: "summon", power: 0.5, cooldownSec: 10, sec: 6 },
+    ],
+  }),
   // Brie, the artisan (v0.8, 5.14): a rolling pin, swung wide.
   weapon("rolling_pin", {
     class: "sword",
@@ -568,6 +578,7 @@ export const weapons = [
   ...sparkWeapons,
   ...reachWeapons,
   ...arkWeapons,
+  ...starwatchWeapons,
   ...spellWeapons,
   ...golemWeapons,
 ] as const;

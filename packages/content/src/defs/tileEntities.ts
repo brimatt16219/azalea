@@ -47,6 +47,7 @@ import { bigWorksTileEntities } from "./bigWorks";
 import { foundryPieces } from "./silentFoundry";
 import { reachPieces } from "./wisteriaReach";
 import { arkPieces } from "./overgrownArk";
+import { starwatchPieces } from "./starwatch";
 import { sparkMachineTileEntities } from "./sparkMachines";
 import { logisticsTileEntities } from "./logistics";
 import { signalTileEntities } from "./signals";
@@ -613,6 +614,7 @@ export const tileEntities = [
   ...foundryPieces,
   ...reachPieces,
   ...arkPieces,
+  ...starwatchPieces,
   ...sparkMachineTileEntities,
   ...logisticsTileEntities,
   ...signalTileEntities,

@@ -262,6 +262,14 @@ export const chainSteps = [
     // The last step ends on the Tender's seed packet, the last seeds the Ark carried.
     { hearts: 4, objectives: [counted("bred", 20)], items: { "item.tenders_seed_packet": 1 } },
   ]),
+  // Otis's chapter is the Tender's clock (v0.9, 5.7): golems built, wound and set to work.
+  ...chain("otis", [
+    { hearts: 0, objectives: [counted("golems", 1)], items: { "item.golem_bench": 1 } },
+    { hearts: 2, objectives: [counted("golems", 4)], items: { "item.satchel_common": 2 } },
+    { hearts: 3, objectives: [counted("golem_jobs", 50)], items: { "item.satchel_fine": 1 } },
+    // The last step ends on the key that wound the Tender's clock.
+    { hearts: 4, objectives: [counted("golem_jobs", 300)], items: { "item.tenders_clock_key": 1 } },
+  ]),
   // Rowan's chapter is the Heartwood Tree (v0.9, 5.7): what the island gives back.
   ...chain("rowan", [
     {

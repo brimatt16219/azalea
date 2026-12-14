@@ -262,6 +262,11 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
     report(`${path}.mural`, "needs exactly one mural stone");
   }
   checkIce(room, look, report);
+  for (const [x, y] of piecesOf(room, look, "wind_golem")) {
+    if (!golemWalk(room, look, x, y)) {
+      report(path, `the stalled golem at ${x},${y} walks onto no plate`);
+    }
+  }
   if (room.puzzle) {
     const kind = room.puzzle.kind;
     const pieces: Partial<Record<typeof kind, FixtureRole>> = {
@@ -283,6 +288,10 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
       pollen: "cross_lock",
       honey: "honey_door",
       cross: "cross",
+      sap: "root_bridge",
+      trace: "trace_plate",
+      clock: "gear",
+      stars: "star_socket",
     };
     const piece = pieces[kind];
     if (piece !== undefined && fixturesAt(piece).length === 0) {
@@ -290,9 +299,10 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
     }
     const given = (room.puzzle.gives ?? []).reduce((sum, one) => sum + one.count, 0);
     if (kind === "plates") {
-      // One player stands on one plate; a block holds every other (rule 7).
+      // One player stands on one plate; a block, or a stalled golem's, holds every other (rule 7).
       const plates = fixturesAt("plate").length;
-      if (given < plates - 1) {
+      const golems = fixturesAt("wind_golem").length;
+      if (given + golems < plates - 1) {
         report(`${path}.puzzle`, `${plates} plates need ${plates - 1} blocks for one player`);
       }
     }
@@ -312,6 +322,9 @@ function checkRoom(room: RoomDef, look: MapLookups, report: (p: string, m: strin
     }
     if (kind === "pollen" || kind === "honey" || kind === "cross") {
       for (const problem of arkProblems(room, look)) report(`${path}.puzzle`, problem);
+    }
+    if (kind === "sap" || kind === "trace" || kind === "clock") {
+      for (const problem of starwatchProblems(room, look)) report(`${path}.puzzle`, problem);
     }
     if (kind === "bridge") {
       const need = bridgeCost(room, look);
@@ -443,6 +456,83 @@ function checkIce(room: RoomDef, look: MapLookups, report: (p: string, m: string
       return;
     }
   }
+}
+
+/** The legend column a cell of a room stands in, if it is not plain ground, wall or chasm. */
+function legendAt(room: RoomDef, x: number, y: number) {
+  const char = room.rows[y]?.[x];
+  const column = char === undefined ? undefined : columnOf(room, char);
+  return typeof column === "object" ? column : undefined;
+}
+
+const WAY_STEPS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] } as const;
+
+/**
+ * Where a stalled golem's walk ends (Starwatch, v0.9, 5.8): it walks the way it
+ * faces over open ground, and stops beside a plate (setting its block on it),
+ * or before anything else. The cell of the plate it reaches, if any.
+ */
+export function golemWalk(
+  room: RoomDef,
+  look: MapLookups,
+  x: number,
+  y: number,
+): [number, number] | undefined {
+  const [dx, dy] = WAY_STEPS[legendAt(room, x, y)?.facing ?? "s"];
+  const { w, h } = sizeOf(room);
+  let cx = x;
+  let cy = y;
+  for (let step = 0; step < w + h; step++) {
+    const nx = cx + dx;
+    const ny = cy + dy;
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h) return undefined;
+    const te = teAt(room, nx, ny);
+    if (te !== undefined && look.role(te) === "plate") return [nx, ny];
+    if (te !== undefined || cellKind(room, nx, ny) !== "ground") return undefined;
+    cx = nx;
+    cy = ny;
+  }
+  return undefined;
+}
+
+/** What is wrong with a Starwatch puzzle room (v0.9, 5.8): its valves, plates or gears. */
+function starwatchProblems(room: RoomDef, look: MapLookups): string[] {
+  const out: string[] = [];
+  const kind = room.puzzle?.kind;
+  if (kind === "sap") {
+    const bridges = piecesOf(room, look, "root_bridge");
+    if (bridges.length !== 1) out.push("a sap room has exactly one root bridge");
+    const valves = piecesOf(room, look, "sap_valve");
+    if (!valves.some(([x, y]) => legendAt(room, x, y)?.feeds === true)) {
+      out.push("a sap room needs a valve that feeds its bridge");
+    }
+    if (valves.some(([x, y]) => legendAt(room, x, y)?.feeds === undefined)) {
+      out.push("every sap valve says whether it feeds the bridge");
+    }
+    for (const [x, y] of bridges) {
+      const gap = Object.values(WAY_STEPS).some(
+        ([dx, dy]) => cellKind(room, x + dx, y + dy) === "chasm",
+      );
+      if (!gap) out.push(`the root bridge at ${x},${y} has no gap beside it`);
+    }
+  }
+  if (kind === "trace") {
+    for (const [x, y] of piecesOf(room, look, "trace_plate")) {
+      if (!legendAt(room, x, y)?.constellation) {
+        out.push(`the trace plate at ${x},${y} names no constellation`);
+      }
+    }
+  }
+  if (kind === "clock") {
+    const gears = piecesOf(room, look, "gear");
+    if (gears.some(([x, y]) => legendAt(room, x, y)?.time === undefined)) {
+      out.push("every clock gear names the hour it must show");
+    }
+    if (gears.every(([x, y]) => (legendAt(room, x, y)?.time ?? "n") === "n")) {
+      out.push("a clock room's gears already show their hour");
+    }
+  }
+  return out;
 }
 
 /** The cells of a room's pieces of one role. */

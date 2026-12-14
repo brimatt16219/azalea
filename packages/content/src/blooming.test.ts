@@ -152,8 +152,8 @@ describe("v0.2 stage E content, the Blooming and the villagers (5.2, 5.9, 5.10)"
     expect(content.villagers.every((villager) => villager.buys !== undefined)).toBe(true);
     // Six wildflowers, five of the islands (v0.5, D-191, D-193) and the Silent Foundry's (v0.6, 5.8),
     // the four wildflowers of the types no flower had (v0.7, D-248) and Wisteria Reach's three (D-233).
-    // And the two flowers crossed on crop sticks (v0.8, 5.1).
-    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(21);
+    // And the two flowers crossed on crop sticks (v0.8, 5.1), and Starwatch's starflower (v0.9, 5.8).
+    expect(content.items.filter((item) => item.tags.includes("flower"))).toHaveLength(22);
   });
 
   test("the first Bloom opens with the capstone, and the Azalea has a look for every petal", () => {

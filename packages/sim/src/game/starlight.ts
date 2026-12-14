@@ -527,3 +527,26 @@ export function readStarChart(draft: Draft, player: Player, slot: number): Outco
   draft.count("traced", chart);
   return undefined;
 }
+
+/**
+ * The Starbeam Lens at home (v0.9, 5.8): by night, its beam on a lightwell
+ * grows the crystal in its pool a size, once a night for that lightwell.
+ * Returns false when it did nothing.
+ */
+export function lensGrow(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  if (!tagged(zone, entity, LIGHTWELL) || !isNight(draft)) return false;
+  const key = `lens_grew:${zone.id}:${entity.x},${entity.y},${entity.z}`;
+  if ((draft.daily[key] ?? 0) > 0) return false;
+  const slots = [...(entity.state.container?.slots ?? [null, null])];
+  const growing = slots[0];
+  if (!isCrystal(draft, growing)) return false;
+  const crystal = crystalOf(growing);
+  if (crystal.size >= maxOf(draft, growing)) return false;
+  slots[0] = { ...growing, inst: { crystal: { ...crystal, size: crystal.size + 1 } } };
+  const container = entity.state.container;
+  if (!container) return false;
+  zone.putEntity({ ...entity, state: { ...entity.state, container: { ...container, slots } } });
+  draft.daily = { ...draft.daily, [key]: 1 };
+  draft.count("crystal", "size");
+  return true;
+}

@@ -85,6 +85,7 @@ const SIGNATURE: Readonly<Record<string, string>> = {
   rowan: "heartwood_staff",
   astra: "star_chart_bow",
   sable: "ink_quill",
+  otis: "clockwork_mallet",
 };
 
 function villager<const Name extends string>(name: Name, person: Person) {
@@ -929,6 +930,33 @@ export const villagers = [
     requests: [
       { kind: "bring", refs: [item("paper")], count: [4, 8] },
       { kind: "bring", refs: [item("ink")], count: [2, 4] },
+    ],
+    scene: { lines: 5, walk: "work" },
+  }),
+  // A rescued villager (v0.9, 5.7, D-319): Otis the clockmaker was stuck between the gears of
+  // Starwatch's clock tower until they were turned to the painted hour.
+  villager("otis", {
+    jobs: ["machine"],
+    look: { hair: "tuft", outfit: "otis" },
+    arrival: [{ flag: "freed.villager.otis" }],
+    rescued: true,
+    buys: { refs: [tag("ore"), item("rock_crystal"), item("starstone")], perDay: 30 },
+    birthday: ["winter", 8],
+    loved: [item("starmetal_ingot"), item("rock_crystal"), item("flower_tea")],
+    liked: [tag("ore"), item("iron_ingot"), item("copper_ingot")],
+    disliked: [item("gravel")],
+    favoriteDishes: ["item.flower_tea"],
+    friends: ["villager.astra", "villager.cog"],
+    schedule: [
+      { from: 6, to: 9, at: "home" },
+      { from: 9, to: 13, at: "work", rain: "home" },
+      { from: 13, to: 17, at: "plaza", rain: "friend", festival: "plaza" },
+      { from: 17, to: 22, at: "work" },
+      { from: 22, to: 28, at: "bed" },
+    ],
+    requests: [
+      { kind: "bring", refs: [item("iron_ingot")], count: [3, 6] },
+      { kind: "bring", refs: [item("rock_crystal")], count: [1, 2] },
     ],
     scene: { lines: 5, walk: "work" },
   }),

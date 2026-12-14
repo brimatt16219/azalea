@@ -2261,6 +2261,67 @@ export const quests = [
       icon: "item.great_puffbun_trophy@royalcomb",
     }),
   ),
+  // The Starwatch chapter (v0.9, 5.8): the Tender's observatory, found and its star sent home.
+  defineQuest(
+    canopy("starwatch", "the_starwatch", {
+      objectives: [{ count: "landmark:island.starwatch", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.brass_telescope",
+    }),
+  ),
+  defineQuest(
+    canopy("starwatch", "starwatch_landmarks", {
+      needs: ["the_starwatch"],
+      objectives: [{ count: "landmark:island.starwatch", atLeast: 4 }],
+      items: { "item.rock_crystal": 4 },
+      icon: "te.light_crystal.idle@starcrystallit",
+    }),
+  ),
+  defineQuest(
+    canopy("starwatch", "starwatch_camps", {
+      needs: ["the_starwatch"],
+      objectives: [
+        { count: "camp:room.sw_scrap_camp", atLeast: 1 },
+        { count: "camp:room.sw_barkback_camp", atLeast: 1 },
+        { count: "camp:room.sw_heron_camp", atLeast: 1 },
+      ],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.twig_blade@gearhammer",
+    }),
+  ),
+  defineQuest(
+    canopy("starwatch", "under_the_dome", {
+      needs: ["the_starwatch"],
+      objectives: [{ count: "entered:room.clock_landing", atLeast: 1 }],
+      items: { "item.starstone": 8 },
+      icon: "te.burrow_stairs.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("starwatch", "the_head_golem", {
+      needs: ["under_the_dome"],
+      objectives: [{ count: "soothed:creature.head_golem", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.seed_sling@starbeam",
+    }),
+  ),
+  defineQuest(
+    canopy("starwatch", "otis_wakes", {
+      needs: ["under_the_dome"],
+      objectives: [{ count: "freed:villager.otis", atLeast: 1 }],
+      items: { "item.program_card": 1 },
+      icon: "te.turning_statue.idle@gear",
+    }),
+  ),
+  // The chapter's last quest: the Fallen Star soothed and sent home to the sky.
+  defineQuest(
+    canopy("starwatch", "the_fallen_star", {
+      needs: ["the_head_golem"],
+      objectives: [{ count: "soothed:creature.fallen_star", atLeast: 1 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.great_puffbun_trophy@starheart",
+    }),
+  ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.
   defineQuest(
     canopy("logistics", "duct_work", {
