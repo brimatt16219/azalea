@@ -2118,6 +2118,24 @@ export const balance = {
   },
   /** Spellweaving (v0.9, 5.4, D-359). */
   /** Golems (v0.9, 5.5, D-362). */
+  // Familiars and the Nectar Dynamo (v0.9, 5.5 and 5.6, D-364).
+  familiars: {
+    /** What the sporeling finds. */
+    mushroom: "item.button_cap",
+    /** How near a secret must be for the owl to hoot. */
+    secretTiles: 12,
+    snowballTiles: 6,
+    snowballSec: 1,
+    capacitorSp: 50,
+    /** Tiles from a hive within which a bumble's bees work faster. */
+    beeTiles: 8,
+  },
+  dynamo: {
+    /** What comes out for each one that goes in, either way. */
+    ratio: 0.6,
+    /** The most that goes in a second. */
+    rate: 64,
+  },
   golems: {
     /** Golems a world keeps: in Canopy, after the second bud, after the third. */
     caps: [8, 16, 24],

@@ -1,4 +1,5 @@
 import { livingEarn } from "./living";
+import { bounces, doTrick, setFamiliar } from "./familiars";
 import { castBook, spellAction, turretSet } from "./spells";
 import { riteAction } from "./rites";
 import { golemBuild, golemRecall, golemSet, programWrite } from "./golems";
@@ -1650,8 +1651,10 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       const glideDrop = statOf(draft, mover, ["glideDrop"]).add;
       // Cloud boots: a hop up a whole block without stairs (D-197).
       const stepUp = statOf(draft, mover, ["stepUp"]).add;
+      // The frost hare familiar: ice does not slide its character (v0.9, 5.5).
+      const iceGrip = statOf(draft, mover, ["iceGrip"]).add > 0;
       const config =
-        speed === 1 && cool === 1 && glide === 0 && glideDrop === 0 && stepUp === 0
+        speed === 1 && cool === 1 && glide === 0 && glideDrop === 0 && stepUp === 0 && !iceGrip
           ? draft.config
           : {
               ...draft.config,
@@ -1660,6 +1663,7 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
               glideTiles: draft.config.glideTiles + glide,
               glideDrop: draft.config.glideDrop + glideDrop,
               maxStepUpHalf: draft.config.maxStepUpHalf + stepUp,
+              ...(iceGrip ? { iceGrip } : {}),
             };
       // A fall ends beside the character's own bed, while it stands (6.10); in a
       // dungeon, at the door they came into the room by (call 47).
@@ -1669,7 +1673,12 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
         : mover.body.fallMs > 0 && mover.bed
           ? { ...zone.view, spawn: respawnOf(zone, mover) }
           : zone.view;
-      const body = stepMovement(mover.body, action.input, view, config);
+      const stepped = stepMovement(mover.body, action.input, view, config);
+      // The puffbun familiar's bounce (v0.9, 5.5): the day's first fall goes back up.
+      const body =
+        stepped.fallMs > 0 && mover.body.fallMs <= 0 && bounces(draft, mover)
+          ? mover.body
+          : stepped;
       draft.setPlayer({ ...mover, aim, attacking, body });
       // Living armor learns quick feet from tiles walked (v0.9, 5.2).
       const walked = Math.hypot(body.x - mover.body.x, body.y - mover.body.y);
@@ -1846,6 +1855,14 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
       );
     case "golemRecall":
       return golemRecall(draft, player, action.golem);
+    case "familiar": {
+      const zone = draft.zone(player.zoneId);
+      if (!zone) return "wrong_target";
+      const cell = { x: action.x, y: action.y, z: action.z };
+      return action.op === "set"
+        ? setFamiliar(draft, player, zone, cell, action.familiar ?? null)
+        : doTrick(draft, player, zone, cell);
+    }
     case "signature":
       return setSignature(draft, player, action.recipe, action.name);
     case "jobGive":

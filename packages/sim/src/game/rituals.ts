@@ -14,6 +14,7 @@ import {
   wobble,
 } from "./infusion";
 import { drawNectar, nectarHeld } from "./nectar";
+import { bindFamiliar, canBind } from "./familiars";
 import { addXp, conditionHolds, itemMatcher, reaches, statOf } from "./skills";
 import type { Cell, GameReject, Player } from "./state";
 
@@ -218,6 +219,9 @@ export function beginRitual(
   const recipe = draft.lookups.recipe(ritualId);
   if (!recipe?.ritual || recipe.station !== altar.station) return "wrong_target";
   if (recipe.requires && !conditionHolds(draft, recipe.requires, player)) return "locked";
+  // A familiar is bound once to each character (v0.9, 5.5).
+  const familiar = recipe.ritual.familiar;
+  if (familiar && !canBind(draft, player, familiar)) return "already_known";
   // What it lacks was told when the altar was opened; a refusal changes nothing.
   if (lacksOf(draft, zone, cell, recipe).length > 0) return "missing";
   // A Heartcraft ritual takes Vitality from its starter's Wellspring (v0.9, 5.2).
@@ -357,7 +361,9 @@ function finishRitual(
   }
   zone.putEntity({ ...entity, state: { ...state, container: { slots } } });
   zone.spawnDrops(spilled, cell.x + 0.5, cell.y + 0.5, 2 * cell.z + 2);
-  if (recipe?.ritual?.effect) doEffect(draft, zone, cell, recipe.ritual.effect, by);
+  if (recipe?.ritual?.effect === "familiar") {
+    if (by && recipe.ritual.familiar) bindFamiliar(draft, by, recipe.ritual.familiar);
+  } else if (recipe?.ritual?.effect) doEffect(draft, zone, cell, recipe.ritual.effect, by);
   draft.count("rituals", recipeId);
   if (instability !== undefined) draft.count("infusions", recipeId);
   // An infusion is Aspectry's ritual (D-237): the Arcanist earns it, the Heartwright the rest (D-272).

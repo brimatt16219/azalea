@@ -2035,6 +2035,16 @@ export const clientMessages = {
   /** A golem's body, core and load back into the bag, from beside its bench (5.5). */
   golemRecall: z.strictObject({ seq, golem: id }),
   /**
+   * A familiar set beside us (or put away with null) at a Calling Stone at the
+   * cell, or its trick, at the cell aimed at (v0.9, 5.5, D-364).
+   */
+  familiar: z.strictObject({
+    seq,
+    ...CellSchema.shape,
+    op: z.enum(["set", "trick"]),
+    familiar: z.string().startsWith("familiar.").max(64).nullable().optional(),
+  }),
+  /**
    * A constellation traced, as the pairs of its stars joined: with the Looking
    * Glass carried, or at an observatory's telescope at the cell (v0.9, 5.3).
    */
@@ -2260,6 +2270,7 @@ export const RATE_CLASS: Record<ClientMessageType, RateClass> = {
   golemSet: "action",
   programWrite: "action",
   golemRecall: "action",
+  familiar: "action",
   trace: "action",
   attune: "action",
   spell: "action",
@@ -3067,6 +3078,23 @@ export const serverMessages = {
    */
   compass: z.strictObject({
     target: z.strictObject({ x: z.number(), y: z.number() }).nullable(),
+  }),
+  /**
+   * Our familiars (v0.9, 5.5): those bound, the one beside us, whether its
+   * trick is ready today, and what a trick just found.
+   */
+  familiars: z.strictObject({
+    bound: z.array(z.string().max(64)).max(32),
+    active: z.string().max(64).nullable(),
+    trickReady: z.boolean(),
+    found: z
+      .strictObject({
+        trick: z.string().max(32),
+        at: z.strictObject({ x: z.number(), y: z.number() }).optional(),
+        aspect: z.string().max(64).optional(),
+        item: z.string().max(64).optional(),
+      })
+      .optional(),
   }),
   /** The Helm looked at (D-192): every sail joined to a mast on home, to whoever looked. */
   helm: z.strictObject({ ...cell, sails: z.number().int().nonnegative() }),

@@ -369,6 +369,8 @@ export interface TileEntityState {
    * at that speed, a generator is 1 while it gives. Found again on every change.
    */
   readonly spark?: { readonly share: number };
+  /** The Nectar Dynamo (v0.9, 5.6): which way it turns, and what it moves a second. */
+  readonly dynamo?: { readonly toNectar: boolean; readonly flow: number };
   /** Upgrade cards in a machine (v0.6, 6.3), a slot each. */
   readonly cards?: readonly (ItemStack | null)[];
   /** A chest's filter card list (call 45): what it allows, or refuses. */

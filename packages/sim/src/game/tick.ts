@@ -1,4 +1,5 @@
 import { livingEarn } from "./living";
+import { dynamoEvent } from "./dynamo";
 import { gatherTakes, ritesTick } from "./rites";
 import { statOf } from "./skills";
 import { charmsTick, phantomEvent } from "./charms";
@@ -383,6 +384,8 @@ export function runEvent(draft: Draft, zone: ZoneDraft, event: ScheduledEvent): 
       return turretEvent(draft, zone, cell);
     case "golem":
       return event.golem ? golemEvent(draft, zone, event.golem) : undefined;
+    case "dynamo":
+      return dynamoEvent(draft, zone, cell);
     case "phantom":
       return phantomEvent(draft, zone, cell);
     case "font":

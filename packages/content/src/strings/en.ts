@@ -9861,6 +9861,61 @@ export const en = {
     "Up to six steps a golem follows in a loop. Write it at a Scribe's Table.",
   "weapon.golem_slam.name": "Golem slam",
   "weapon.golem_slam.desc": "A guard golem's heavy fists, thumping all around it.",
+  "familiar.puffbun.name": "Puffbun spirit",
+  "familiar.puffbun.desc":
+    "Rolls come back a little sooner. Its trick: a soft bounce that saves you from your next fall.",
+  "familiar.glowmoth.name": "Glowmoth spirit",
+  "familiar.glowmoth.desc":
+    "Glows about you. Its trick: it flutters toward the nearest chest you have not opened.",
+  "familiar.sporeling.name": "Sporeling spirit",
+  "familiar.sporeling.desc":
+    "Crops near you grow a touch faster. Its trick: it turns up a mushroom once a day.",
+  "familiar.scarab.name": "Scarab spirit",
+  "familiar.scarab.desc":
+    "Buried treasure shows on your map. Its trick: it points to where treasure lies.",
+  "familiar.owl.name": "Owl spirit",
+  "familiar.owl.desc": "A dungeon's map shows from the start. Its trick: it hoots near a secret.",
+  "familiar.frost_hare.name": "Frost hare spirit",
+  "familiar.frost_hare.desc":
+    "Ice does not slide you. Its trick: a snowball that makes a creature dizzy for a second.",
+  "familiar.ember_newt.name": "Ember newt spirit",
+  "familiar.ember_newt.desc":
+    "Singed never sticks. Its trick: it lights a fire, slipping an ember into whatever burns.",
+  "familiar.static_eel.name": "Static eel spirit",
+  "familiar.static_eel.desc":
+    "Creatures stay shocked longer. Its trick: it charges a capacitor by 50.",
+  "familiar.thread_wisp.name": "Thread wisp spirit",
+  "familiar.thread_wisp.desc":
+    "Aether comes back a little quicker. Its trick: it reads one aspect of a thing.",
+  "familiar.bumble.name": "Bumble spirit",
+  "familiar.bumble.desc": "Bees near you work a little faster. Its trick: it finds a pollen bloom.",
+  "item.familiar_charm.name": "Familiar charm",
+  "item.familiar_charm.desc":
+    "Bind a creature's echo with it on the ritual circle, once its kind has been soothed 25 times.",
+  "item.nectar_dynamo.name": "Nectar Dynamo",
+  "item.nectar_dynamo.desc":
+    "Turns Nectar into Spark, or Spark into Nectar, at a loss. Turn it with a wrench to change the way.",
+  "te.nectar_dynamo.name": "Nectar Dynamo",
+  "recipe.bind_puffbun_vitality.name": "Bind the puffbun spirit with Vitality",
+  "recipe.bind_puffbun_nectar.name": "Bind the puffbun spirit with Nectar",
+  "recipe.bind_glowmoth_vitality.name": "Bind the glowmoth spirit with Vitality",
+  "recipe.bind_glowmoth_nectar.name": "Bind the glowmoth spirit with Nectar",
+  "recipe.bind_sporeling_vitality.name": "Bind the sporeling spirit with Vitality",
+  "recipe.bind_sporeling_nectar.name": "Bind the sporeling spirit with Nectar",
+  "recipe.bind_scarab_vitality.name": "Bind the scarab spirit with Vitality",
+  "recipe.bind_scarab_nectar.name": "Bind the scarab spirit with Nectar",
+  "recipe.bind_owl_vitality.name": "Bind the owl spirit with Vitality",
+  "recipe.bind_owl_nectar.name": "Bind the owl spirit with Nectar",
+  "recipe.bind_frost_hare_vitality.name": "Bind the frost hare spirit with Vitality",
+  "recipe.bind_frost_hare_nectar.name": "Bind the frost hare spirit with Nectar",
+  "recipe.bind_ember_newt_vitality.name": "Bind the ember newt spirit with Vitality",
+  "recipe.bind_ember_newt_nectar.name": "Bind the ember newt spirit with Nectar",
+  "recipe.bind_static_eel_vitality.name": "Bind the static eel spirit with Vitality",
+  "recipe.bind_static_eel_nectar.name": "Bind the static eel spirit with Nectar",
+  "recipe.bind_thread_wisp_vitality.name": "Bind the thread wisp spirit with Vitality",
+  "recipe.bind_thread_wisp_nectar.name": "Bind the thread wisp spirit with Nectar",
+  "recipe.bind_bumble_vitality.name": "Bind the bumble spirit with Vitality",
+  "recipe.bind_bumble_nectar.name": "Bind the bumble spirit with Nectar",
   "refuse.golemCap":
     "The island has all the golems it can keep for now. A bud opens room for more.",
   "refuse.wrongBody": "That body is not strong enough for this core's job.",

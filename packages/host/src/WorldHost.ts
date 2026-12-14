@@ -15,6 +15,7 @@ import {
   type AspectId,
   constellationDef,
   glyphDef,
+  familiarDef,
   glyphsOf,
   perkOf,
 } from "@azalea/content";
@@ -598,6 +599,21 @@ function starsView(player: Player) {
     ...(stars.attuned ? { attuned: stars.attuned } : {}),
     xp: stars.xp,
     perks: [...stars.perks],
+  };
+}
+
+/** A character's familiars as they are told of them (v0.9, 5.5). */
+function familiarsView(
+  player: Player,
+  daily: Readonly<Record<string, number>>,
+  found?: { trick: string; at?: { x: number; y: number }; aspect?: string; item?: string },
+) {
+  const familiars = player.familiars ?? { bound: [], active: null };
+  return {
+    bound: [...familiars.bound],
+    active: familiars.active,
+    trickReady: (daily[`familiar_trick:${player.profileId}`] ?? 0) < 1,
+    ...(found ? { found } : {}),
   };
 }
 
@@ -1418,6 +1434,12 @@ export class WorldHost {
         type: "vitality",
         payload: vitalityView(joined),
       });
+      if (joined.familiars) {
+        this.options.transport.send(request.sessionId, {
+          type: "familiars",
+          payload: familiarsView(joined, this.game.daily),
+        });
+      }
       if (joined.spells) {
         this.options.transport.send(request.sessionId, {
           type: "spells",
@@ -1657,6 +1679,18 @@ export class WorldHost {
             },
           }
         : {}),
+      // Familiars (v0.9, 5.5): one no longer in the game is left out.
+      ...(saved.familiars
+        ? {
+            familiars: {
+              bound: saved.familiars.bound.filter((id) => familiarDef(id)),
+              active:
+                saved.familiars.active && familiarDef(saved.familiars.active)
+                  ? saved.familiars.active
+                  : null,
+            },
+          }
+        : {}),
       // Stargazing (v0.9, 5.3): a constellation or perk no longer in the game is left out.
       ...(saved.stars
         ? {
@@ -1735,6 +1769,7 @@ export class WorldHost {
             },
           }
         : {}),
+      ...(player.familiars ? { familiars: player.familiars } : {}),
       ...(player.armor.some((stack) => stack) ? { armor: player.armor } : {}),
       ...(player.enchantSeed ? { enchantSeed: player.enchantSeed } : {}),
     };
@@ -2346,6 +2381,23 @@ export class WorldHost {
         case "spells":
           spellsChanged.add(event.profileId);
           break;
+        case "familiars": {
+          const player = this.game.players.get(event.profileId);
+          if (!player) break;
+          const found = event.found
+            ? {
+                trick: event.found.trick,
+                ...(event.found.at ? { at: { ...event.found.at } } : {}),
+                ...(event.found.aspect ? { aspect: event.found.aspect } : {}),
+                ...(event.found.item ? { item: event.found.item } : {}),
+              }
+            : undefined;
+          this.send(this.sessionOf.get(event.profileId), {
+            type: "familiars",
+            payload: familiarsView(player, this.game.daily, found),
+          });
+          break;
+        }
         case "stars":
           starsChanged.add(event.profileId);
           break;
@@ -3439,6 +3491,11 @@ export class WorldHost {
       case "programWrite": {
         const { seq, ...rest } = message.payload;
         act({ type: "programWrite", profileId, ...rest }, seq);
+        return;
+      }
+      case "familiar": {
+        const { seq, x, y, z, op, familiar } = message.payload;
+        act({ type: "familiar", profileId, x, y, z, op, familiar: familiar ?? null }, seq);
         return;
       }
       case "golemRecall": {

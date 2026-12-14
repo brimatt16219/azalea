@@ -1,4 +1,5 @@
 import type { Facing } from "@azalea/content";
+import { isDynamo, turnDynamo } from "./dynamo";
 import { facedBlockId } from "../world/grid";
 import type { Draft, ZoneDraft } from "./draft";
 import { addStack, takeFromSlot } from "./inventory";
@@ -62,6 +63,11 @@ export function turnPiece(draft: Draft, player: Player, zone: ZoneDraft, cell: C
   if (!holding(draft, player, "wrench")) return "wrong_target";
   if (!reaches(draft, player, cell)) return "too_far";
   const entity = zone.entity(cell.x, cell.y, cell.z);
+  // The Nectar Dynamo turns the other way (v0.9, 5.6).
+  if (entity && isDynamo(zone, entity)) {
+    turnDynamo(draft, zone, entity);
+    return undefined;
+  }
   if (entity) {
     const def = zone.entityDef(entity);
     if (!def?.faces) return "wrong_target";

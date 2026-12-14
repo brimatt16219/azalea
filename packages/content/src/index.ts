@@ -124,6 +124,14 @@ export {
   type ProgramIf,
   type ProgramStep,
 } from "./defs/golems";
+export {
+  FAMILIARS,
+  FAMILIAR_TRICKS,
+  bindRecipe,
+  familiarDef,
+  type FamiliarDef,
+  type FamiliarTrick,
+} from "./defs/familiars";
 export { BUGS, BUG_PLACES, BUG_RARITIES, type BugDef, type BugPlace } from "./defs/bugs";
 export { DISTRICTS, DISTRICT_KINDS, districtLevel } from "./defs/districts";
 export type { DistrictCount, DistrictDef, DistrictKind } from "./defs/districts";
