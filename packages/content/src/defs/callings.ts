@@ -77,6 +77,8 @@ export const callings = [
       perk("cranks", 2, "crankPower", "mul", 1.5),
       perk("loading", 4, "machineLoad", "mul", 0.9),
       perk("carts", 6, "cartAccel", "mul", 1.2),
+      // v0.9 (5.12): the Nectar Dynamo loses half as much.
+      perk("tuned_dynamos", 7, "dynamoLoss", "mul", 0.5),
     ],
     capstone: capstone("overdrive"),
     weapons: [
@@ -96,6 +98,8 @@ export const callings = [
       perk("bouquets", 2, "flowerYield", "add", 0.25),
       perk("green_thumb", 4, "flowerNectar", "add", 0.1),
       perk("pressing", 6, "pressYield", "add", 1),
+      // v0.9 (5.12): Starlight on a flower field at night grows it as a Growth Hyacinth.
+      perk("starlit_fields", 7, "starHyacinth", "add", 1),
     ],
     capstone: capstone("bloom_shower"),
     weapons: [
@@ -109,12 +113,23 @@ export const callings = [
     xp: [
       { skill: "skill.arcana", source: "aspectry" },
       { skill: "skill.arcana", source: "enchanting" },
+      // v0.9 (5.12): spells cast from a book or a focus.
+      { skill: "skill.arcana", source: "spell" },
     ],
     tool: "item.scrying_lens",
     perks: [
       perk("study", 2, "researchCost", "mul", 0.8),
       perk("distilling", 4, "alembicBonus", "add", 0.25),
       perk("insight", 6, "lecternOffers", "add", 1),
+      // v0.9 (5.12): glyphs cost less and the Aether comes back sooner.
+      {
+        rank: 7,
+        name: "calling.perk.spellcraft",
+        effects: [
+          { stat: "glyphCost", op: "mul", value: 0.85 },
+          { stat: "aetherRegen", op: "mul", value: 1.25 },
+        ],
+      },
     ],
     capstone: capstone("steady_hands"),
     weapons: [
@@ -131,6 +146,8 @@ export const callings = [
       perk("kind_gifts", 2, "giftFriendship", "mul", 1.1),
       perk("thrift", 4, "ritualNectar", "mul", 0.75),
       perk("mending", 6, "companionRegen", "add", 1),
+      // v0.9 (5.12): rituals and rites ask a quarter less Vitality.
+      perk("lifeblood", 7, "riteCost", "mul", 0.75),
     ],
     capstone: capstone("shared_heart"),
     weapons: [
@@ -147,6 +164,8 @@ export const callings = [
       perk("soft_hands", 2, "petAffection", "add", 5),
       perk("fine_products", 4, "productStar", "add", 0.2),
       perk("keen_noses", 6, "petFinds", "add", 1),
+      // v0.9 (5.12): a Hearth Totem gives a quarter more.
+      perk("hearth_herd", 7, "totemYield", "mul", 1.25),
     ],
     capstone: capstone("golden_morning"),
     weapons: [
@@ -163,6 +182,8 @@ export const callings = [
       perk("plating", 2, "dishStar", "add", 0.1),
       perk("slow_simmer", 4, "buffTime", "mul", 1.15),
       perk("warm_service", 6, "cafeTips", "mul", 1.2),
+      // v0.9 (5.12): a dish fills the Aether a little.
+      perk("aether_dishes", 7, "dishAether", "add", 20),
     ],
     capstone: capstone("island_feast"),
     weapons: [
@@ -179,6 +200,8 @@ export const callings = [
       perk("fair_winds", 2, "voyageSpeed", "add", 0.1),
       perk("light_feet", 4, "dodgeCooldown", "mul", 0.9),
       perk("long_glide", 6, "glideReach", "add", 1),
+      // v0.9 (5.12): the Sail's glide, as if attuned to it for gliding only.
+      perk("star_sail", 7, "glide", "add", 1),
     ],
     capstone: capstone("homeward"),
     weapons: [
@@ -196,6 +219,8 @@ export const callings = [
       perk("long_arms", 2, "buildReach", "add", 2),
       perk("light_work", 4, "breakPlaced", "mul", 1.5),
       perk("cozy_kits", 6, "kitComfort", "add", 1),
+      // v0.9 (5.12): golems on build jobs work a quarter faster.
+      perk("golem_masons", 7, "golemBuild", "mul", 1.25),
     ],
     capstone: capstone("raise"),
     weapons: [

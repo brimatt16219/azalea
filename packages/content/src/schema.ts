@@ -840,6 +840,13 @@ export const StatIdSchema = z.enum([
   "shockTime",
   "aetherRegen",
   "beeSpeed",
+  // v0.9's calling hooks (5.12, D-369): each read by the rule it touches.
+  "glyphCost",
+  "totemYield",
+  "starHyacinth",
+  "dynamoLoss",
+  "dishAether",
+  "golemBuild",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -3728,7 +3735,8 @@ export const CallingDefSchema = z
           effects: z.array(EffectSchema).min(1),
         }),
       )
-      .length(3),
+      .min(3)
+      .max(4),
     capstone: z.strictObject({
       kind: z.enum(CAPSTONE_KINDS),
       name: StringKeySchema,

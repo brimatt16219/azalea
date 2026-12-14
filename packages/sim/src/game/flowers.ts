@@ -1,4 +1,6 @@
 import type { ComponentDef } from "@azalea/content";
+import { perkInZone } from "./callingHooks";
+import { isNight } from "./skills";
 import { cellKey } from "../world/grid";
 import type { TileEntity } from "../world/tileEntities";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
@@ -84,5 +86,25 @@ export const lotusWaters = (draft: Draft, zone: ZoneDraft, cell: Cell): boolean 
 /** What a stage's time is divided by where a Growth Hyacinth works (6.3). */
 export function hyacinthMul(draft: Draft, zone: ZoneDraft, cell: Cell): number {
   const near = workingFlowers(draft, zone, "grow").some((one) => withinFlower(one, cell));
-  return near ? draft.balance.nectar.hyacinth.growthMul : 1;
+  return near || starlitField(draft, zone, cell) ? draft.balance.nectar.hyacinth.growthMul : 1;
+}
+
+/**
+ * The Florist's starlit fields (v0.9, 5.12): at night, a flower within a
+ * Growth Hyacinth's reach of a collector crystal grows as if one worked there,
+ * while a Florist with the perk is in the zone.
+ */
+function starlitField(draft: Draft, zone: ZoneDraft, cell: Cell): boolean {
+  if (!isNight(draft)) return false;
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const growable = componentOf(entity ? zone.entityDef(entity) : undefined, "growable");
+  const species = growable ? draft.lookups.species(growable.species) : undefined;
+  if (species?.kind !== "flower") return false;
+  if (perkInZone(draft, zone.id, "starHyacinth") <= 1) return false;
+  const reach = draft.balance.nectar.hyacinth.radius;
+  for (const entity of zone.tileEntities.values()) {
+    if (entity.def !== "te.collector_crystal") continue;
+    if (Math.max(Math.abs(entity.x - cell.x), Math.abs(entity.y - cell.y)) <= reach) return true;
+  }
+  return false;
 }

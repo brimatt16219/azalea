@@ -1,5 +1,5 @@
 import { learn, livingEarn } from "./living";
-import { castCost, focusWeapon, spendAether } from "./spells";
+import { castCost, castXp, focusWeapon, glyphCostOf, spendAether } from "./spells";
 import { wardTakes } from "./charms";
 import { foundGear } from "./gear";
 import type {
@@ -960,13 +960,14 @@ function playerWeapons(draft: Draft, zone: ZoneDraft, profileId: string): void {
       if (manual && AIMED_PATTERNS.has(attack.pattern) && !(player.drawn && player.attacking))
         return;
       // A focus casts only while its holder has the Aether, and otherwise rests (v0.9, 5.4).
-      const cost = castCost(stackIn(player, slot));
+      const cost = castCost(stackIn(player, slot)) * glyphCostOf(draft, player);
       if (cost > (player.spells?.aether ?? 0)) return;
       if (!fire(draft, zone, playerFighter(player), slot, index, manual)) return;
       if (cost > 0) {
         const caster = draft.player(profileId);
         if (caster) spendAether(draft, caster, cost);
         draft.count("spells_cast", "focus");
+        castXp(draft, profileId);
       }
       const after = draft.player(profileId) ?? player;
       const numbers = attackNumbers(draft, after, weapon, attack, stackIn(after, slot));
