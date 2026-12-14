@@ -323,32 +323,73 @@ function power(draft: Draft, zone: ZoneDraft, golem: Golem, take: boolean): bool
     }
     return true;
   }
-  const range = draft.balance.golems.powerTiles;
   const { bench } = golem;
+  const key = `${bench.x},${bench.y},${bench.z}`;
+  // The store it drew from last, while it still serves.
+  const last = zone.golemStores.get(key);
+  if (last && serves(draft, zone, golem, last, cost)) {
+    return drawFrom(draft, zone, golem, last, cost, take);
+  }
+  const range = draft.balance.golems.powerTiles;
   for (let dz = -2; dz <= 2; dz++) {
     for (let dy = -range; dy <= range; dy++) {
       for (let dx = -range; dx <= range; dx++) {
         const cell = { x: bench.x + dx, y: bench.y + dy, z: bench.z + dz };
-        const entity = zone.entity(cell.x, cell.y, cell.z);
-        if (!entity) continue;
-        if (golem.power === "nectar") {
-          if (nectarNode(zone, entity)?.role !== "storage") continue;
-          if (nectarHeld(draft, zone, cell) < cost) continue;
-          return take ? drawNectar(draft, zone, cell, cost) : true;
-        }
-        if (entity.state.starlight === undefined || starlightHeld(zone, cell) < cost) continue;
-        if (take) drawStarlight(zone, cell, cost);
-        return true;
+        if (!serves(draft, zone, golem, cell, cost)) continue;
+        zone.golemStores.set(key, cell);
+        return drawFrom(draft, zone, golem, cell, cost, take);
       }
     }
   }
+  zone.golemStores.delete(key);
   return false;
+}
+
+/** Whether a cell holds a store of the golem's power with a step's worth in it. */
+function serves(draft: Draft, zone: ZoneDraft, golem: Golem, cell: Cell, cost: number): boolean {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  if (!entity) return false;
+  if (golem.power === "nectar") {
+    return nectarNode(zone, entity)?.role === "storage" && nectarHeld(draft, zone, cell) >= cost;
+  }
+  return entity.state.starlight !== undefined && starlightHeld(zone, cell) >= cost;
+}
+
+function drawFrom(
+  draft: Draft,
+  zone: ZoneDraft,
+  golem: Golem,
+  cell: Cell,
+  cost: number,
+  take: boolean,
+): boolean {
+  if (!take) return true;
+  if (golem.power === "nectar") return drawNectar(draft, zone, cell, cost);
+  drawStarlight(zone, cell, cost);
+  return true;
 }
 
 // The work (5.5)
 
 /** The cells round a golem's flags, out to its reach, nearest to where it stands first. */
-function areaOf(golem: Golem, body: GolemBody): Cell[] {
+/**
+ * The areas worked out lately, by flags, reach and where the golem stood: a
+ * golem resting at its bench plans from the same spot each time (pure, so a
+ * cache across worlds is safe; it is dropped whole when it grows large).
+ */
+const AREAS = new Map<string, readonly Cell[]>();
+
+function areaOf(golem: Golem, body: GolemBody): readonly Cell[] {
+  const key = `${golem.flags.map((f) => `${f.x},${f.y},${f.z}`).join(";")}|${body.reach}|${golem.at.x},${golem.at.y}`;
+  const kept = AREAS.get(key);
+  if (kept) return kept;
+  if (AREAS.size >= 512) AREAS.clear();
+  const area = workArea(golem, body);
+  AREAS.set(key, area);
+  return area;
+}
+
+function workArea(golem: Golem, body: GolemBody): Cell[] {
   const seen = new Set<string>();
   const cells: Cell[] = [];
   for (const flag of golem.flags) {
