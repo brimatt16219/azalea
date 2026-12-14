@@ -88,12 +88,12 @@ interface Piece {
   readonly node: NodeDef;
 }
 
-/** The Nectar pieces of a zone, in a fixed order, kept while no tile entity comes or goes. */
+/** The Nectar pieces of a zone, in a fixed order, kept while no Nectar piece comes or goes. */
 const piecesFound = new WeakMap<ZoneDraft, { shapes: number; pieces: Piece[] }>();
 
 function piecesOf(zone: ZoneDraft): Piece[] {
   const known = piecesFound.get(zone);
-  if (known && known.shapes === zone.entityShapes) return known.pieces;
+  if (known && known.shapes === zone.nectarShapes) return known.pieces;
   const pieces: Piece[] = [];
   for (const entity of zone.tileEntities.values()) {
     const node = nectarNode(zone, entity);
@@ -108,7 +108,7 @@ function piecesOf(zone: ZoneDraft): Piece[] {
     known.pieces.length === pieces.length &&
     known.pieces.every((one, i) => one.key === pieces[i]?.key && one.node === pieces[i]?.node);
   const kept = same ? known.pieces : pieces;
-  piecesFound.set(zone, { shapes: zone.entityShapes, pieces: kept });
+  piecesFound.set(zone, { shapes: zone.nectarShapes, pieces: kept });
   return kept;
 }
 

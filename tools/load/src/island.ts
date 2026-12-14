@@ -13,6 +13,7 @@ import {
   type Cart,
   type TileEntity,
   type ScheduledEvent,
+  type Golem,
   type Villager,
 } from "@azalea/sim";
 import { World, house, type House } from "@azalea/sim/testing";
@@ -69,6 +70,11 @@ export interface IslandCounts {
   apiaries: number;
   sticks: number;
   workshops: number;
+  /** The v0.9 corner: the Font's tier, Starlight collectors, golems and spell turrets. */
+  fontTier: number;
+  collectors: number;
+  golems: number;
+  turrets: number;
 }
 
 type Cell = readonly [number, number];
@@ -499,6 +505,171 @@ const V8 = {
   banner: [-8, 11],
 } as const;
 
+// The v0.9 corner (14): a Font at tier 3, a Starlight field, a golem crew and spell turrets.
+
+const V9 = {
+  /** The Font west of the Foundry, its runes in the ground round it, clear of the cook's spot. */
+  font: [9, 13],
+  /** Four collectors round a lens east of the field, sending to a starlight altar. */
+  collectors: [
+    [2, 11],
+    [5, 11],
+    [2, 15],
+    [5, 15],
+  ],
+  lens: [3, 13],
+  altar: [5, 13],
+  /** Four golems on benches by the flower farm's pool: two harvest the field, two plant it again. */
+  benches: [
+    [-15, 16, "harvest"],
+    [-14, 16, "harvest"],
+    [-12, 16, "plant"],
+    [-11, 16, "plant"],
+  ],
+  take: [-13, 16],
+  put: [-10, 16],
+  flag: [-12, 11],
+  /** Two turrets facing the field, casting Grow every few seconds from their own pool. */
+  turrets: [
+    [-14, 12],
+    [-13, 12],
+  ],
+  turretPool: [-15, 11],
+  turretSec: 5,
+} as const;
+
+const FONT_RING_3 = [-1, 0, 1].flatMap((dy) =>
+  [-1, 0, 1].filter((dx) => dx !== 0 || dy !== 0).map((dx) => [dx, dy] as const),
+);
+const FONT_RING_5 = [
+  [-2, -1],
+  [-2, 1],
+  [2, -1],
+  [2, 1],
+  [-1, -2],
+  [1, -2],
+  [-1, 2],
+  [1, 2],
+] as const;
+const FONT_PILLARS = [
+  [-2, -2],
+  [2, -2],
+  [-2, 2],
+  [2, 2],
+] as const;
+
+function deepCorner(): { boxes: Box[]; entities: Entity[] } {
+  const boxes: Box[] = [];
+  const entities: Entity[] = [];
+  const [fx, fy] = V9.font;
+  for (const [dx, dy] of [...FONT_RING_3, ...FONT_RING_5]) {
+    boxes.push({ block: "block.heart_rune_capacity", from: [fx + dx, fy + dy, GROUND] });
+  }
+  for (const [dx, dy] of FONT_PILLARS) {
+    boxes.push({
+      block: "block.sapwood_pillar",
+      from: [fx + dx, fy + dy, ON],
+      to: [fx + dx, fy + dy, ON + 1],
+    });
+  }
+  entities.push({ def: "te.vitality_font", at: [fx, fy, ON] });
+  for (const [x, y] of V9.collectors)
+    entities.push({ def: "te.collector_crystal", at: [x, y, ON] });
+  entities.push({ def: "te.star_lens", at: [V9.lens[0], V9.lens[1], ON] });
+  entities.push({ def: "te.starlight_altar", at: [V9.altar[0], V9.altar[1], ON] });
+  for (const [x, y] of V9.benches) entities.push({ def: "te.golem_bench", at: [x, y, ON] });
+  entities.push(
+    { def: "te.wood_chest", at: [V9.take[0], V9.take[1], ON] },
+    { def: "te.wood_chest", at: [V9.put[0], V9.put[1], ON] },
+    { def: "te.field_flag", at: [V9.flag[0], V9.flag[1], ON] },
+    { def: "te.stone_pool", at: [V9.turretPool[0], V9.turretPool[1], ON] },
+  );
+  for (const [x, y] of V9.turrets) entities.push({ def: "te.spell_turret", at: [x, y, ON] });
+  return { boxes, entities };
+}
+
+const GROW_PARCHMENT: ItemStack = {
+  item: "item.spell_parchment",
+  count: 1,
+  inst: {
+    spell: {
+      name: "Grow",
+      color: 2,
+      form: "glyph.touch",
+      effects: [{ glyph: "glyph.grow", augments: [] }],
+    },
+  },
+};
+
+/**
+ * The v0.9 corner set going: the Font holding Vitality, crystals in the
+ * collectors and the lens with the beam bound, seeds for the planters, the
+ * turrets' parchments and timers, and the four golems with their first events.
+ */
+function stockDeep(entities: Map<string, TileEntity>): {
+  events: ScheduledEvent[];
+  golems: Golem[];
+} {
+  const events: ScheduledEvent[] = [];
+  const at = (x: number, y: number) => `${x},${y},${ON}`;
+  const cell = (x: number, y: number) => ({ x, y, z: ON });
+  const change = (x: number, y: number, state: Partial<TileEntity["state"]>) => {
+    const entity = entities.get(at(x, y));
+    if (!entity) throw new Error(`nothing at ${at(x, y)}`);
+    entities.set(at(x, y), { ...entity, state: { ...entity.state, ...state } });
+  };
+  const crystal: ItemStack = {
+    item: "item.rock_crystal",
+    count: 1,
+    inst: { crystal: { size: 5, purity: 6, collectivity: 6 } },
+  };
+  change(V9.font[0], V9.font[1], { font: { vt: 5_000, tier: 3 } });
+  for (const [x, y] of V9.collectors) {
+    change(x, y, { container: { slots: [crystal] }, bound: cell(V9.lens[0], V9.lens[1]) });
+  }
+  change(V9.lens[0], V9.lens[1], {
+    container: { slots: [crystal] },
+    bound: cell(V9.altar[0], V9.altar[1]),
+  });
+  change(V9.take[0], V9.take[1], {
+    container: {
+      slots: Array.from({ length: 27 }, (_, i) =>
+        i < 8 ? { item: "item.turnip_seeds", count: 64 } : null,
+      ),
+    },
+  });
+  change(V9.turretPool[0], V9.turretPool[1], { store: { stored: 100_000, rate: 0 } });
+  for (const [x, y] of V9.turrets) {
+    change(x, y, {
+      container: { slots: [GROW_PARCHMENT] },
+      facing: "s",
+      turret: { every: V9.turretSec },
+    });
+    events.push({ atTick: 40 - x, key: `turret:${x},${y},${ON}`, kind: "turret", x, y, z: ON });
+  }
+  const golems: Golem[] = V9.benches.map(([x, y, job], i) => {
+    const id = `golem.${i + 1}`;
+    events.push({ atTick: 30 + i, key: `golem:${id}`, kind: "golem", golem: id });
+    return {
+      id,
+      by: "bot0",
+      body: "clay",
+      job,
+      power: "nectar",
+      zone: HOME_ZONE,
+      bench: cell(x, y),
+      flags: [cell(V9.flag[0], V9.flag[1])],
+      take: [cell(V9.take[0], V9.take[1])],
+      put: [cell(V9.put[0], V9.put[1])],
+      carry: [null, null],
+      at: { x: x + 0.5, y: y - 0.5, h: 2 * ON },
+      steps: 0,
+      why: "nothing",
+    };
+  });
+  return { events, golems };
+}
+
 /** A queen that lives the whole load: the meadow bee, mated to its own kind. */
 function loadQueen(): ItemStack {
   const princess = beeStack("bee.meadow", "princess");
@@ -681,6 +852,10 @@ export function fullIsland(seed: number): {
   const life = lifeCorner();
   boxes.push(...life.boxes);
   entities.push(...life.entities);
+  // The v0.9 corner.
+  const deep = deepCorner();
+  boxes.push(...deep.boxes);
+  entities.push(...deep.entities);
 
   const world = World.of(boxes, entities, { rules: true, seed });
   const zoneId = Object.keys(world.state.zones)[0] ?? "home";
@@ -737,6 +912,8 @@ export function fullIsland(seed: number): {
   stockSparkBase(stocked);
   stockMagic(stocked, magic.bound);
   const lifeEvents = stockLife(stocked);
+  const deepWorks = stockDeep(stocked);
+  lifeEvents.push(...deepWorks.events);
   patch(V3.table[0], V3.table[1], (entity) =>
     entity.state.processor
       ? {
@@ -806,6 +983,7 @@ export function fullIsland(seed: number): {
     blooms: 1,
     flags: { ...world.state.flags, "bloom.1": true },
     villagers,
+    golems: deepWorks.golems,
   };
   // The Hollow Burrow docked at the island's edge (v0.4 spec, 14).
   const dungeon = content.dungeons.find((one) => one.id === LOAD_DUNGEON);
@@ -840,6 +1018,10 @@ export function fullIsland(seed: number): {
       apiaries: V8.apiaries.xs.length,
       sticks: V8.sticks.to - V8.sticks.from + 1,
       workshops: V8.shops.length,
+      fontTier: 3,
+      collectors: V9.collectors.length,
+      golems: V9.benches.length,
+      turrets: V9.turrets.length,
     },
   };
 }
@@ -1016,6 +1198,25 @@ export function lifeWork(state: GameState): LifeWork {
   return {
     cycles: state.counters["bee_cycles"] ?? 0,
     canned: state.counters["workshop_made"] ?? 0,
+  };
+}
+
+/** What the v0.9 corner did over the load: golem steps, turret casts, the Starlight stored and the Font's tier. */
+export interface DeepWork {
+  golemJobs: number;
+  turretCasts: number;
+  starlight: number;
+  fontTier: number;
+}
+
+export function deepWork(state: GameState): DeepWork {
+  const zone = state.zones[HOME_ZONE];
+  const entity = (x: number, y: number) => zone?.tileEntities.get(`${x},${y},${ON}`);
+  return {
+    golemJobs: state.counters["golem_jobs"] ?? 0,
+    turretCasts: state.counters["spells_cast:turret"] ?? 0,
+    starlight: entity(V9.altar[0], V9.altar[1])?.state.starlight?.stored ?? 0,
+    fontTier: entity(V9.font[0], V9.font[1])?.state.font?.tier ?? 0,
   };
 }
 

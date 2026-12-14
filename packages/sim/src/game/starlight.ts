@@ -93,10 +93,22 @@ export function gatherRate(draft: Draft, zone: ZoneDraft, cell: Cell): number {
   const height = Math.min(rules.heightMax, Math.max(1, 1 + rules.heightStep * (cell.z - 9)));
   const winter = seasonOfSkyDay(draft.clock.day) === "season.winter" ? rules.winter : 1;
   const shower = skyTonight(draft.clock.day).shower ? rules.shower : 1;
+  // The cells round it, not the whole zone: reading every piece would merge
+  // the draft's map again after each store it fed (D-199).
   let near = 0;
-  for (const other of zone.tileEntities.values()) {
-    if (!tagged(zone, other, COLLECTOR) || other.z !== cell.z) continue;
-    if (Math.hypot(other.x - cell.x, other.y - cell.y) <= rules.share) near++;
+  const r = Math.floor(rules.share);
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      if (Math.hypot(dx, dy) > rules.share) continue;
+      const other = zone.entity(cell.x + dx, cell.y + dy, cell.z);
+      if (
+        other &&
+        other.x === cell.x + dx &&
+        other.y === cell.y + dy &&
+        tagged(zone, other, COLLECTOR)
+      )
+        near++;
+    }
   }
   return (
     (crystalOf(stack).collectivity * rules.collect * height * winter * shower) / Math.max(1, near)
