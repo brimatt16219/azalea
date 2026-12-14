@@ -44,7 +44,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "roll", windupSec: 0.9, cooldownSec: 3, range: 4, damage: 11, count: 1 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(7),
-    sprite: "creature.shellbug@cogcrawler",
+    sprite: "creature.cog_crawler",
     tags: ["starwatch", "machine"],
   }),
   defineCreature({
@@ -58,7 +58,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "shot", windupSec: 0.8, cooldownSec: 2.4, range: 6, damage: 9 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.firefly@rustdrone",
+    sprite: "creature.rust_drone",
     tags: ["starwatch", "machine"],
   }),
   // The grove ring.
@@ -73,7 +73,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.9, cooldownSec: 2.8, range: 3, damage: 11 }],
     drops: drop("item.heartwood_log", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.glade_beetle@barkbeetle",
+    sprite: "creature.bark_beetle",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -97,7 +97,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.heartwood_planks", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.pollen_puff@sapslime",
+    sprite: "creature.sap_slime",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -112,7 +112,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.glow_moss", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.thread_wisp@rootwisp",
+    sprite: "creature.root_wisp",
     tags: ["starwatch", "light"],
   }),
   // The observatory ring: things the night left behind.
@@ -137,7 +137,7 @@ export const starwatchCreatures = [
     light: 3,
     drops: drop("item.stardust", 0.25),
     xp: COMBAT(6),
-    sprite: "creature.firefly@starmote",
+    sprite: "creature.star_mote",
     tags: ["starwatch", "light"],
   }),
   defineCreature({
@@ -152,7 +152,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(6),
-    sprite: "creature.lamp_moth@nightmoth",
+    sprite: "creature.night_moth",
     tags: ["starwatch", "light"],
   }),
   // The Clockwork Halls.
@@ -167,7 +167,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.7, cooldownSec: 2.2, range: 3, damage: 11 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(7),
-    sprite: "creature.drawer_mite@clockspider",
+    sprite: "creature.clock_spider",
     tags: ["starwatch", "machine"],
   }),
   defineCreature({
@@ -181,7 +181,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "sweep", windupSec: 1.1, cooldownSec: 3.6, range: 6, damage: 12, count: 4 }],
     drops: drop("item.copper_nugget", 0.5),
     xp: COMBAT(9),
-    sprite: "creature.great_sentry@brasssentry",
+    sprite: "creature.brass_sentry",
     tags: ["starwatch", "machine"],
   }),
   // The Root Galleries.
@@ -205,7 +205,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.heartwood_log", 0.3),
     xp: COMBAT(8),
-    sprite: "creature.vine_creeper@rootcrawler",
+    sprite: "creature.root_crawler",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -220,7 +220,7 @@ export const starwatchCreatures = [
     light: 3,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.papermoth@lanternbat",
+    sprite: "creature.lantern_bat",
     tags: ["starwatch", "light"],
   }),
   // The Star Vault.
@@ -236,7 +236,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.rock_crystal", 0.3),
     xp: COMBAT(9),
-    sprite: "creature.crystal_mite@prismmite",
+    sprite: "creature.prism_mite",
     tags: ["starwatch", "light"],
   }),
   defineCreature({
@@ -259,7 +259,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.stardust", 0.3),
     xp: COMBAT(8),
-    sprite: "creature.thread_wisp@voidwisp",
+    sprite: "creature.void_wisp",
     tags: ["starwatch"],
   }),
   // The three champions of the camps (5.8): each gives its weapon once to each friend.
@@ -278,7 +278,7 @@ export const starwatchCreatures = [
     drops: drop("item.copper_nugget", 1),
     champion: { gives: [{ item: "item.bolt_thrower", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.foreman@scrapgolem",
+    sprite: "creature.scrap_golem",
     tags: ["starwatch", "champion", "machine"],
   }),
   defineCreature({
@@ -296,7 +296,7 @@ export const starwatchCreatures = [
     drops: drop("item.heartwood_log", 1),
     champion: { gives: [{ item: "item.thorn_whip", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.thornking@barkback",
+    sprite: "creature.barkback",
     tags: ["starwatch", "champion"],
   }),
   defineCreature({
@@ -314,7 +314,7 @@ export const starwatchCreatures = [
     drops: drop("item.silk", 1),
     champion: { gives: [{ item: "item.feather_knives", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.gale_hen@nightheron",
+    sprite: "creature.night_heron",
     tags: ["starwatch", "champion"],
   }),
   // The Clockwork Halls' mini-boss (5.8): the workshop's old foreman, still keeping the halls.
@@ -361,7 +361,7 @@ export const starwatchCreatures = [
       stays: false,
     },
     xp: COMBAT(40),
-    sprite: "creature.icewright@headgolem",
+    sprite: "creature.head_golem",
     tags: ["starwatch", "mini_boss", "machine"],
   }),
   // The Keeper of the Star Vault (5.8, D-320): not a Keystone Keeper. A star that fell, and
@@ -450,7 +450,7 @@ export const starwatchCreatures = [
       stays: true,
     },
     xp: COMBAT(120),
-    sprite: "creature.unraveled@fallenstar",
+    sprite: "creature.fallen_star",
     tags: ["starwatch", "keeper", "light"],
   }),
 ] as const;
@@ -461,7 +461,7 @@ const item = <const Name extends string>(name: Name, tags: string[], maxStack = 
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags,
   });
 
@@ -471,7 +471,7 @@ const weaponItem = <const Name extends string>(name: Name) =>
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["weapon", "canopy_weapon", "starwatch"] as string[],
     weapon: `weapon.${name}`,
     instanceSchema: "weapon",
@@ -486,38 +486,10 @@ const accessory = <const Name extends string>(
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["accessory"] as string[],
     accessory: { effects },
   });
-
-/** Things of Starwatch that are a look of something already drawn (a ramp swap, D-083). */
-const LOOKS: Partial<Record<string, string>> = {
-  relic_star_atlas: "item.chart@staratlas",
-  relic_heartwood_cup: "item.honey@heartwoodcup",
-  relic_crane_hook: "item.lantern@cranehook",
-  relic_brass_astrolabe: "item.thistle_ring@astrolabe",
-  starwatch_map: "item.burrow_map@starwatch",
-  starbeam_lens: "item.seed_sling@starbeam",
-  fallen_star_heart: "item.great_puffbun_trophy@starheart",
-  tenders_clock_key: "item.chart@clockkey",
-  aether_locket: "item.thistle_ring@aether",
-  heartstring_band: "item.thistle_ring@heartstring",
-  star_pendant: "item.feather_sash@starpendant",
-  golemancer_gloves: "item.captains_sash@golemancer",
-  sap_charm_ring: "item.thistle_ring@sapcharm",
-  moon_earring: "item.thistle_ring@moon",
-  clockwork_brooch: "item.feather_sash@clockwork",
-  stardust_pin: "item.thistle_ring@stardust",
-  gear_hammer: "item.twig_blade@gearhammer",
-  bolt_thrower: "item.gale_longbow@boltthrower",
-  thorn_whip: "item.ivy_stiletto@thornwhip",
-  feather_knives: "item.thistle_knives@heron",
-  starfall_bow: "item.gale_longbow@starfall",
-  starmetal_sabre: "item.twig_blade@starmetal",
-  starmetal_longbow: "item.gale_longbow@starmetal",
-  sapsteel_greatblade: "item.twig_blade@sapsteel",
-};
 
 export const starwatchItems = [
   // The relic set (5.8), bought by Fennick.
@@ -532,7 +504,7 @@ export const starwatchItems = [
     name: "item.starbeam_lens.name",
     description: "item.starbeam_lens.desc",
     maxStack: 1,
-    sprite: "item.seed_sling@starbeam",
+    sprite: "item.starbeam_lens",
     tags: ["tool", "dungeon_item"] as string[],
     use: { kind: "sling", range: 6, pad: "block.root_span", lens: true },
   }),
@@ -2503,7 +2475,7 @@ export const starwatchMural = defineMural({
     "mural.starwatch.4",
     "mural.starwatch.5",
   ],
-  sprite: "ui.mural.rootcellar@starwatch",
+  sprite: "ui.mural.starwatch",
 });
 
 const at = (name: string, cell: [number, number]) => ({ room: `room.${name}`, at: cell }) as const;

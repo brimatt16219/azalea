@@ -2286,7 +2286,7 @@ export const quests = [
         { count: "camp:room.sw_heron_camp", atLeast: 1 },
       ],
       items: { "item.satchel_fine": 1 },
-      icon: "item.twig_blade@gearhammer",
+      icon: "item.gear_hammer",
     }),
   ),
   defineQuest(
@@ -2302,7 +2302,7 @@ export const quests = [
       needs: ["under_the_dome"],
       objectives: [{ count: "soothed:creature.head_golem", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.seed_sling@starbeam",
+      icon: "item.starbeam_lens",
     }),
   ),
   defineQuest(
@@ -2319,7 +2319,7 @@ export const quests = [
       needs: ["the_head_golem"],
       objectives: [{ count: "soothed:creature.fallen_star", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "item.great_puffbun_trophy@starheart",
+      icon: "item.fallen_star_heart",
     }),
   ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.

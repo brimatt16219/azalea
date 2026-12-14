@@ -11,6 +11,34 @@ import {
 import { lookups } from "../net/WorldMirror";
 import { selfSetPieces, type SelfCounts } from "./starwatchLooks";
 
+/** The island's relics, map, lens, heart, key, accessories and weapons (5.8). */
+const STARWATCH_ITEMS = [
+  "relic_star_atlas",
+  "relic_heartwood_cup",
+  "relic_crane_hook",
+  "relic_brass_astrolabe",
+  "starwatch_map",
+  "starbeam_lens",
+  "fallen_star_heart",
+  "tenders_clock_key",
+  "aether_locket",
+  "heartstring_band",
+  "star_pendant",
+  "golemancer_gloves",
+  "sap_charm_ring",
+  "moon_earring",
+  "clockwork_brooch",
+  "stardust_pin",
+  "gear_hammer",
+  "bolt_thrower",
+  "thorn_whip",
+  "feather_knives",
+  "starfall_bow",
+  "starmetal_sabre",
+  "starmetal_longbow",
+  "sapsteel_greatblade",
+];
+
 /**
  * Acceptance 404 (v0.9, 10.3 and 10.4), the drawing check of row 16: Starwatch's
  * natural blocks have their top looks, its rooms name decor, and every set piece
@@ -67,6 +95,26 @@ describe("404: Starwatch is drawn, varied and dressed, and 10.4's set pieces are
         if (piece.id !== "te.star_window") expect(sprite.includes("@"), sprite).toBe(false);
       }
     }
+  });
+
+  test("its creatures, bosses, items and mural are drawings of their own, not ramp swaps", () => {
+    const creatures = new Set<string>();
+    for (const id of rooms) {
+      for (const spawn of lookups.room(id)?.spawns ?? []) creatures.add(spawn.creature);
+    }
+    expect(creatures.size).toBeGreaterThanOrEqual(15);
+    for (const id of creatures) {
+      const sprite = content.creatures.find((one) => one.id === id)?.sprite ?? "";
+      expect(sprites.has(sprite), `${id} ${sprite}`).toBe(true);
+      expect(sprite.includes("@"), `${id} ${sprite}`).toBe(false);
+    }
+    for (const name of STARWATCH_ITEMS) {
+      const sprite = content.items.find((one) => one.id === `item.${name}`)?.sprite ?? "";
+      expect(sprite, name).toBe(`item.${name}`);
+      expect(sprites.has(sprite), sprite).toBe(true);
+    }
+    const mural = content.murals.find((one) => one.id === def.mural);
+    expect(mural?.sprite).toBe("ui.mural.starwatch");
   });
 
   test("every room names a decor set in the atlas, and the floors below are dim", () => {
