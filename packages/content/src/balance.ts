@@ -1006,6 +1006,19 @@ export const balance = {
      * find these shares of the rings, split by the players online.
      */
     kite: { rings: 12, sec: 150, radius: 14, rivals: [0.3, 0.18] },
+    /**
+     * Starfall's trace contest (v0.9, 5.10): `sec` to trace as many of `list`
+     * constellations as each player can, `perTrace` points each and
+     * `perSecondLeft` for each second left when all are traced, against the
+     * villagers' scores.
+     */
+    starfall: { sec: 150, list: 8, perTrace: 25, perSecondLeft: 5, rivals: [140, 100, 70] },
+    /**
+     * Hollow Eve's maze (v0.9, 5.10): a maze of `size` by `size` rooms (2 x size
+     * + 1 tiles a side) of hay `height` blocks high round home's spawn, open for
+     * `sec`. The first through score `first`, each after one less.
+     */
+    maze: { size: 7, height: 2, sec: 180, first: 100 },
     /** A villager's festival score grows by this much per player online past the first, at most `rivalMax` times. */
     rivalPerPlayer: 0.25,
     rivalMax: 2,

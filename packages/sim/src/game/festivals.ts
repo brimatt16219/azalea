@@ -1,6 +1,7 @@
 import { districtLevelAt } from "./districts";
 import type { TileEntity } from "../world/tileEntities";
-import { HOME_ZONE, type FestivalDef, type RecipeDef } from "@azalea/content";
+import { HOME_ZONE, starfallList, type FestivalDef, type RecipeDef } from "@azalea/content";
+import { createTileEntity, type YearScroll } from "../world/tileEntities";
 import { forEachBlock } from "../world/grid";
 import type { ItemStack } from "../world/tileEntities";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
@@ -9,7 +10,9 @@ import { hold } from "./days";
 import { befriend, hourOf } from "./friendship";
 import { roomComfort } from "./home";
 import { conditionHolds, seasonOf } from "./skills";
-import type { FestivalPlace, IslandRating, Player, RatingPart } from "./state";
+import type { FestivalPlace, GameReject, IslandRating, Player, RatingPart } from "./state";
+
+type Outcome = GameReject | undefined;
 import { happinessOf, villagerCap } from "./villagers";
 
 /**
@@ -101,6 +104,8 @@ export function festivalHour(draft: Draft): void {
     if (game.kind === "seed_hunt") startHunt(draft, def, index);
     else if (game.kind === "kite") startKites(draft, def, index);
     else if (game.kind === "derby") startDerby(draft, index);
+    else if (game.kind === "trace") startTimed(draft, index, draft.balance.festival.starfall.sec);
+    else if (game.kind === "maze") startMaze(draft, def, index);
     else if (game.kind === "grange") judge(draft, def, index, grangeScores(draft));
     else judge(draft, def, index, cookoffScores(draft));
   });
@@ -112,6 +117,16 @@ function closeFestival(draft: Draft, ran: boolean): void {
   const state = draft.festival;
   if (!state) return;
   if (state.hunt) clearPods(draft);
+  clearMaze(draft);
+  // Everyone who came and is here takes home the festival's keepsake (Starfall's scroll, 5.10).
+  const def = festivalDef(draft, state.id);
+  if (ran && def?.keepsake) {
+    const year = yearOf(draft);
+    for (const profileId of state.joined) {
+      if (!draft.player(profileId)) continue;
+      draft.give(profileId, [{ item: def.keepsake, count: 1, inst: { year } }]);
+    }
+  }
   if (ran) {
     const by = draft.balance.festival.friendship;
     const housed = Object.entries(draft.villagers).filter(([, one]) => one.home);
@@ -220,6 +235,228 @@ function startDerby(draft: Draft, index: number): void {
   draft.festival = { ...state, hunt: { game: index, endsAtTick, found: {} } };
 }
 
+/** A timed game starts its clock (Starfall's trace contest, v0.9 5.10). */
+function startTimed(draft: Draft, index: number, sec: number): void {
+  const state = draft.festival;
+  if (!state) return;
+  draft.festival = {
+    ...state,
+    hunt: { game: index, endsAtTick: draft.tick + ticks(sec), found: {} },
+  };
+}
+
+/** The game running now, if it is of this kind. */
+function runningGame(draft: Draft, kind: string): number | undefined {
+  const state = draft.festival;
+  const def = state ? festivalDef(draft, state.id) : undefined;
+  const hunt = state?.hunt;
+  if (!def || !hunt || draft.tick >= hunt.endsAtTick) return undefined;
+  return def.games[hunt.game]?.kind === kind ? hunt.game : undefined;
+}
+
+/**
+ * Starfall's trace contest (v0.9, 5.10): while it runs, the constellations of
+ * the day's list can be traced by anyone with no glass and whatever is up.
+ */
+export function contestOpen(draft: Draft, constellation: string): boolean {
+  return (
+    runningGame(draft, "trace") !== undefined &&
+    starfallList(draft.clock.day).includes(constellation)
+  );
+}
+
+/** A constellation of the list traced in the contest scores once for its tracer (5.10). */
+export function contestTraced(draft: Draft, profileId: string, constellation: string): void {
+  const state = draft.festival;
+  const hunt = state?.hunt;
+  if (!state || !hunt || !contestOpen(draft, constellation)) return;
+  const key = `starfall:${profileId}:${constellation}`;
+  if ((draft.daily[key] ?? 0) > 0) return;
+  draft.daily = { ...draft.daily, [key]: 1 };
+  const rules = draft.balance.festival.starfall;
+  const list = starfallList(draft.clock.day);
+  const done = list.filter((one) => (draft.daily[`starfall:${profileId}:${one}`] ?? 0) > 0);
+  let points = rules.perTrace;
+  // Every one of the list traced: each second left is worth a little more.
+  if (done.length === list.length) {
+    points += rules.perSecondLeft * Math.floor((hunt.endsAtTick - draft.tick) / ticks(1));
+  }
+  const found = { ...hunt.found, [profileId]: (hunt.found[profileId] ?? 0) + points };
+  draft.festival = { ...state, hunt: { ...hunt, found } };
+  draft.tally("starfall_traces");
+  draft.out.push({ type: "festival" });
+}
+
+/** A small seeded generator for the maze, from a hash of the day (never the world's dice). */
+function mazeRandom(seed: number): () => number {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) / 4294967296;
+  };
+}
+
+const STEPS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+/** The walls of a maze of `n` by `n` rooms, `2n + 1` tiles a side: true is a wall. */
+export function mazeWalls(n: number, seed: number): boolean[][] {
+  const side = 2 * n + 1;
+  const walls = Array.from({ length: side }, () => Array.from({ length: side }, () => true));
+  const open = (x: number, y: number) => {
+    const row = walls[y];
+    if (row) row[x] = false;
+  };
+  const random = mazeRandom(seed);
+  const seen = new Set<string>(["0,0"]);
+  const stack: [number, number][] = [[0, 0]];
+  open(1, 1);
+  for (let top = stack.at(-1); top; top = stack.at(-1)) {
+    const [cx, cy] = top;
+    const next = STEPS.map(([dx, dy]) => [cx + dx, cy + dy] as [number, number]).filter(
+      ([x, y]) => x >= 0 && y >= 0 && x < n && y < n && !seen.has(`${x},${y}`),
+    );
+    const pick = next[Math.floor(random() * next.length)];
+    if (!pick) {
+      stack.pop();
+      continue;
+    }
+    const [nx, ny] = pick;
+    seen.add(`${nx},${ny}`);
+    open(2 * nx + 1, 2 * ny + 1);
+    open(cx + nx + 1, cy + ny + 1);
+    stack.push(pick);
+  }
+  // The way in, in the middle of the south side.
+  open(n % 2 === 1 ? n : n + 1, side - 1);
+  return walls;
+}
+
+/**
+ * Hollow Eve's maze (v0.9, 5.10): hay laid round home's spawn on open ground,
+ * only in empty cells, by a hash of the day, with a prize chest at its middle.
+ * Nothing built is touched, and it all goes when the maze closes.
+ */
+function startMaze(draft: Draft, def: FestivalDef, index: number): void {
+  const zone = draft.zone(HOME_ZONE);
+  const state = draft.festival;
+  if (!zone || !state) return;
+  const rules = draft.balance.festival.maze;
+  const n = rules.size;
+  const spawn = zone.view.spawn;
+  const ox = Math.floor(spawn.x) - n;
+  const oy = Math.floor(spawn.y) - n;
+  const ground = new Map(huntCells(draft, zone).map((cell) => [`${cell.x},${cell.y}`, cell]));
+  const walls = mazeWalls(n, hashOf(`${def.id}:${draft.clock.day}`));
+  const standing = new Set(
+    draft.sortedPlayers().map((one) => `${Math.floor(one.body.x)},${Math.floor(one.body.y)}`),
+  );
+  const cells: [number, number, number][] = [];
+  walls.forEach((row, ty) =>
+    row.forEach((wall, tx) => {
+      const cell = ground.get(`${ox + tx},${oy + ty}`);
+      if (!wall || !cell || standing.has(`${cell.x},${cell.y}`)) return;
+      for (let h = 0; h < rules.height; h++) {
+        if (!zone.isEmpty(cell.x, cell.y, cell.z + h)) break;
+        zone.setBlock(cell.x, cell.y, cell.z + h, "block.hay_bale");
+        cells.push([cell.x, cell.y, cell.z + h]);
+      }
+    }),
+  );
+  // The prize chest at the middle, or the open ground nearest it inside the maze.
+  const middle = { x: ox + n, y: oy + n };
+  const spot = [...ground.values()]
+    .filter(
+      (cell) => walls[cell.y - oy]?.[cell.x - ox] === false && zone.isEmpty(cell.x, cell.y, cell.z),
+    )
+    .sort(
+      (a, b) =>
+        Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y) ||
+        a.y - b.y ||
+        a.x - b.x,
+    )[0];
+  const chestDef = draft.lookups.tileEntityDef("te.maze_chest");
+  let chest: [number, number, number] | null = null;
+  if (spot && chestDef) {
+    zone.putEntity(createTileEntity(chestDef, spot.x, spot.y, spot.z));
+    chest = [spot.x, spot.y, spot.z];
+  }
+  draft.festival = {
+    ...state,
+    maze: { cells, chest },
+    hunt: { game: index, endsAtTick: draft.tick + ticks(rules.sec), found: {} },
+  };
+}
+
+/** Takes the maze away: only the hay and the chest it laid that are still there. */
+function clearMaze(draft: Draft): void {
+  const state = draft.festival;
+  const maze = state?.maze;
+  const zone = draft.zone(HOME_ZONE);
+  if (!state || !maze || !zone) return;
+  for (const [x, y, z] of maze.cells) {
+    if (zone.blockDef(x, y, z)?.id === "block.hay_bale") zone.setBlock(x, y, z, null);
+  }
+  if (maze.chest) {
+    const [x, y, z] = maze.chest;
+    if (zone.entity(x, y, z)?.def === "te.maze_chest") zone.removeEntity(x, y, z);
+  }
+  const { id, day, joined, done, hunt } = state;
+  draft.festival = { id, day, joined, done, hunt };
+}
+
+/** Opening the maze's chest: the first through score the most, and each gets treats (5.10). */
+export function mazeFinish(draft: Draft, player: Player): Outcome {
+  const state = draft.festival;
+  const hunt = state?.hunt;
+  const def = state ? festivalDef(draft, state.id) : undefined;
+  if (!state || !hunt || !def || runningGame(draft, "maze") === undefined) return "not_ready";
+  if (hunt.found[player.profileId] !== undefined) return "already_claimed";
+  const rank = Object.keys(hunt.found).length;
+  const score = Math.max(1, draft.balance.festival.maze.first - rank);
+  const found = { ...hunt.found, [player.profileId]: score };
+  draft.festival = { ...state, hunt: { ...hunt, found } };
+  if (def.treat) draft.give(player.profileId, draft.stacksOf(def.treat, 3));
+  draft.tally("maze_finished");
+  draft.out.push({ type: "festival" });
+  return undefined;
+}
+
+/** A villager hands a treat to each player in a costume, once a festival (Hollow Eve, 5.10). */
+export function festivalTreat(draft: Draft, player: Player, villager: string): void {
+  const def = festivalNow(draft);
+  if (!def?.treat || player.costume !== true) return;
+  const key = `treat:${player.profileId}:${villager}`;
+  if ((draft.daily[key] ?? 0) > 0) return;
+  draft.daily = { ...draft.daily, [key]: 1 };
+  draft.give(player.profileId, draft.stacksOf(def.treat, 1));
+  draft.tally("treats");
+}
+
+/** The world's year, as Starfall's scroll writes it (5.10). */
+function yearOf(draft: Draft): YearScroll {
+  const counters = draft.counters;
+  const dish = Object.entries(counters)
+    .filter(([key]) => key.startsWith("cooked:item."))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
+    .slice("cooked:".length);
+  return {
+    day: draft.clock.day,
+    harvested: counters["harvested"] ?? 0,
+    fished: counters["fished"] ?? 0,
+    met: counters["met"] ?? 0,
+    festivals: counters["festival"] ?? 0,
+    blooms: draft.blooms,
+    ...(dish ? { dish } : {}),
+  };
+}
+
 /** A fish caught while the derby runs scores its size and its stars (D-198). */
 export function derbyCaught(draft: Draft, profileId: string, size: number, stars: number): void {
   const state = draft.festival;
@@ -255,14 +492,19 @@ export function huntTick(draft: Draft): void {
   const rules = draft.balance.festival;
   const online = Math.max(1, draft.sortedPlayers().length);
   const kind = def.games[hunt.game]?.kind;
+  if (kind === "maze") clearMaze(draft);
   // The villagers find their shares of what was hidden, split by the players online;
   // in the derby they catch their own fish, a little better with friends to beat.
   const rivals =
-    kind === "derby"
-      ? rules.derby.rivals.map((one) => Math.round(one * rivalMul(draft)))
-      : kind === "kite"
-        ? rules.kite.rivals.map((share) => Math.round((rules.kite.rings * share) / online))
-        : rules.hunt.rivals.map((share) => Math.round((rules.seedPods * share) / online));
+    kind === "maze"
+      ? []
+      : kind === "trace"
+        ? rules.starfall.rivals.map((one) => Math.round(one * rivalMul(draft)))
+        : kind === "derby"
+          ? rules.derby.rivals.map((one) => Math.round(one * rivalMul(draft)))
+          : kind === "kite"
+            ? rules.kite.rivals.map((share) => Math.round((rules.kite.rings * share) / online))
+            : rules.hunt.rivals.map((share) => Math.round((rules.seedPods * share) / online));
   const players = draft
     .sortedPlayers()
     .map((one) => ({ profileId: one.profileId, score: hunt.found[one.profileId] ?? 0 }))

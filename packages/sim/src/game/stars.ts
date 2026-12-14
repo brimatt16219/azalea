@@ -7,6 +7,7 @@ import {
   starLevel,
   type StarEffect,
 } from "@azalea/content";
+import { contestOpen, contestTraced } from "./festivals";
 import { takeFromSlot } from "./inventory";
 import type { Draft, ZoneDraft } from "./draft";
 import { isNight, reaches } from "./skills";
@@ -59,7 +60,12 @@ export function trace(
   const def = constellationDef(constellation);
   if (!def) return "wrong_target";
   if (!isNight(draft)) return "not_night";
-  if (at) {
+  // Starfall's contest: its list is traced with no glass and whatever is up (v0.9, 5.10).
+  const contest = contestOpen(draft, constellation);
+  if (contest) {
+    if (!checkTrace(constellation, pairs)) return "wrong_trace";
+    contestTraced(draft, player.profileId, constellation);
+  } else if (at) {
     const refused = formedAt(draft, player, zone, at, "te.brass_telescope");
     if (refused) return refused;
   } else {
@@ -67,7 +73,7 @@ export function trace(
     // The glass sees the bright ones only.
     if (def.class !== "bright") return "not_up";
   }
-  if (!skyTonight(draft.clock.day).up.includes(constellation)) return "not_up";
+  if (!contest && !skyTonight(draft.clock.day).up.includes(constellation)) return "not_up";
   if (!checkTrace(constellation, pairs)) return "wrong_trace";
   const stars = starsOf(player);
   // A faint constellation leaves stardust in the glass, once a night (v0.9, D-357).

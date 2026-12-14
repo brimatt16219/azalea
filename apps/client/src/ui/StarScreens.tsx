@@ -1,4 +1,4 @@
-import { balance, constellationDef, skyTonight, starLevel } from "@azalea/content";
+import { balance, constellationDef, skyTonight, starfallList, starLevel } from "@azalea/content";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../i18n";
 import { usePlay } from "../services";
@@ -198,7 +198,8 @@ export function StargazeScreen() {
     if (picked && traced.includes(picked)) setPicked(null);
   }, [picked, traced]);
   if (panel?.kind !== "stargaze") return null;
-  const list = traceable(day, panel.cell !== null);
+  // Starfall's contest lists its own constellations, whatever is up (v0.9, 5.10).
+  const list = panel.contest ? starfallList(day) : traceable(day, panel.cell !== null);
   return (
     <Sheet title={t("ui.stars.title")} onClose={close}>
       <div className="mt-3 flex flex-col gap-3" data-testid="stargaze">

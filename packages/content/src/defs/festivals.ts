@@ -1,6 +1,7 @@
 import { ISLAND_SEEDS } from "./islandCrops";
 import { balance } from "../balance";
 import {
+  defineBlock,
   defineCaravan,
   defineFestival,
   defineItem,
@@ -20,6 +21,8 @@ const SPROUT_DAY = "festival.sprout_day";
 const HARVEST_FAIR = "festival.harvest_fair";
 const FISHING_DERBY = "festival.fishing_derby";
 const KITE_FAIR = "festival.kite_fair";
+const STARFALL = "festival.starfall";
+const HOLLOW_EVE = "festival.hollow_eve";
 const CARAVAN = "station.caravan";
 
 const prize = (pels: number, items: Record<string, number> = {}) => ({
@@ -135,6 +138,59 @@ export const festivals = [
       },
     ],
   }),
+  // Winter 13, from the second bud: a trace contest under a star shower, lanterns at midnight
+  // and a scroll of the world's year for everyone who came (v0.9, 5.10, D-367).
+  defineFestival({
+    id: STARFALL,
+    name: "festival.starfall.name",
+    text: "festival.starfall.text",
+    season: "season.winter",
+    day: 13,
+    from: 18,
+    to: 26,
+    opensWith: "bud.2",
+    stalls: ["villager.astra", "villager.sable"],
+    lanterns: 24,
+    keepsake: "item.year_scroll",
+    games: [
+      {
+        kind: "trace",
+        at: 21,
+        judge: "villager.astra",
+        prizes: [
+          prize(500, { "item.festival_ribbon": 1, "item.shifting_star": 1 }),
+          prize(250, { "item.festival_ribbon": 1 }),
+          prize(100),
+        ],
+      },
+    ],
+  }),
+  // Autumn 14, from the third petal: carved gourds, treats for costumes and a gentle maze
+  // of hay at night (v0.9, 5.10, D-367). Halloween-level spooky at most.
+  defineFestival({
+    id: HOLLOW_EVE,
+    name: "festival.hollow_eve.name",
+    text: "festival.hollow_eve.text",
+    season: "season.autumn",
+    day: 14,
+    from: 12,
+    to: 24,
+    opensWith: "bloom.3",
+    stalls: ["villager.mabel", "villager.thimble"],
+    treat: "item.hollow_treat",
+    games: [
+      {
+        kind: "maze",
+        at: 20,
+        judge: "villager.mabel",
+        prizes: [
+          prize(400, { "item.festival_ribbon": 1, "item.carved_gourd": 3 }),
+          prize(200, { "item.festival_ribbon": 1 }),
+          prize(80),
+        ],
+      },
+    ],
+  }),
 ] as const;
 
 /** The glider loaned for the kite course (D-198): it glides as if held, for the course's length. */
@@ -202,6 +258,37 @@ export const festivalItems = [
   item("hunt_pod", "item.mystery_pod@hunt", ["keepsake"]),
   // The kite course's rings (D-198): flown through, counted and kept.
   item("cloud_ring", "item.thistle_ring@cloud", ["keepsake"]),
+  // v0.9 (5.10): Hollow Eve's treat and carved gourd, and Starfall's scroll of the year.
+  defineItem({
+    id: "item.hollow_treat",
+    name: "item.hollow_treat.name",
+    description: "item.hollow_treat.desc",
+    maxStack: 99,
+    sprite: "item.hollow_treat",
+    tags: ["sweet", "ingredient"] as string[],
+    sellPrice: 10,
+    food: { group: "sweet", flavors: { sweet: 2 }, heal: 8 },
+  }),
+  defineItem({
+    id: "item.carved_gourd",
+    name: "item.carved_gourd.name",
+    description: "item.carved_gourd.desc",
+    maxStack: 16,
+    sprite: "item.carved_gourd",
+    tags: ["decor"] as string[],
+    sellPrice: 30,
+    places: "te.carved_gourd",
+  }),
+  defineItem({
+    id: "item.carving_stand",
+    name: "item.carving_stand.name",
+    description: "item.carving_stand.desc",
+    maxStack: 1,
+    sprite: "te.workbench.idle@carving",
+    tags: [] as string[],
+    places: "te.carving_stand",
+  }),
+  item("year_scroll", "item.glyph_scroll@year", ["keepsake"], 1),
   accessory("flower_crown", "item.flower_crown", { stat: "luck", op: "add", value: 1 }),
   accessory("glow_bead", "item.puff_charm@glow", { stat: "light", op: "add", value: 2 }),
   defineItem({
@@ -226,7 +313,59 @@ export const festivalItems = [
 
 const one = (item: string) => ({ rolls: [{ item, min: 1, max: 1, chance: 1 }] });
 
+/** Hollow Eve's maze walls (5.10): hay laid only in empty cells and taken away at its end. */
+export const festivalBlocks = [
+  defineBlock({
+    solid: true,
+    walkableTop: false,
+    shape: "cube",
+    minTier: 0,
+    id: "block.hay_bale",
+    name: "block.hay_bale.name",
+    hardness: 0.4,
+    tool: "any",
+    drops: { rolls: [] },
+    sprite: "block.heartwood_planks",
+    faces: {
+      top: "block.heartwood_planks.top@hay",
+      front: "block.heartwood_planks.front@hay",
+    },
+    tags: ["hay", "plant", "festival"],
+  }),
+] as const;
+
 export const festivalTileEntities = [
+  // Hollow Eve (v0.9, 5.10): a gourd carved at the stand lights the lantern trail.
+  defineTileEntity({
+    id: "te.carved_gourd",
+    name: "te.carved_gourd.name",
+    footprint: [1, 1],
+    blocksMovement: false,
+    breakable: { hardness: 0.2, tool: "any", minTier: 0, drops: one("item.carved_gourd") },
+    components: [{ kind: "light", value: 4, color: "warm" }],
+    sprite: "item.carved_gourd",
+    tags: ["decor"],
+  }),
+  defineTileEntity({
+    id: "te.carving_stand",
+    name: "te.carving_stand.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    breakable: { hardness: 1, tool: "axe", minTier: 0, drops: one("item.carving_stand") },
+    components: [{ kind: "processor", station: "station.carving_stand" }],
+    sprite: "te.workbench.idle@carving",
+    tags: [],
+  }),
+  // The maze's middle (5.10): opened once by each player who gets there.
+  defineTileEntity({
+    id: "te.maze_chest",
+    name: "te.maze_chest.name",
+    footprint: [1, 1],
+    blocksMovement: true,
+    components: [],
+    sprite: "te.wood_chest.closed@hollow",
+    tags: ["maze_chest", "furniture"],
+  }),
   // Placed once from the Adventure chapter's reward (5.13): where the caravan docks.
   defineTileEntity({
     id: "te.caravan_dock",
@@ -300,6 +439,29 @@ function wares<const Gives extends string>(
 }
 
 export const festivalRecipes = [
+  // Hollow Eve (v0.9, 5.10): the carving stand, and a gourd carved at it.
+  defineRecipe({
+    id: "recipe.carving_stand",
+    station: "station.workbench",
+    inputs: [
+      { ref: { item: "item.heartwood_planks" }, count: 6 },
+      { ref: { item: "item.flint" }, count: 1 },
+    ],
+    outputs: [{ item: "item.carving_stand", count: 1 }],
+    timeSec: 4,
+    requires: { flag: "bloom.3" },
+  }),
+  defineRecipe({
+    id: "recipe.carved_gourd",
+    station: "station.carving_stand",
+    inputs: [{ ref: { item: "item.pumpkin" }, count: 1 }],
+    outputs: [{ item: "item.carved_gourd", count: 1 }],
+    timeSec: 3,
+  }),
+  stall("mabel", "eve_treats", HOLLOW_EVE, "item.hollow_treat", 15, 10),
+  stall("thimble", "eve_dye_orange", HOLLOW_EVE, "item.dye_orange", 25, 4),
+  stall("astra", "starfall_lens", STARFALL, "item.looking_glass", 300, 1),
+  stall("sable", "starfall_scroll", STARFALL, "item.spell_parchment", 40, 4),
   // Sprout Day stalls: Fern's rare seeds, Pip's satchels, a flower crown.
   stall("fern", "fair_tomato_seeds", SPROUT_DAY, "item.tomato_seeds", 60, 4),
   stall("fern", "fair_flower_crown", SPROUT_DAY, "item.flower_crown", 200, 1),
