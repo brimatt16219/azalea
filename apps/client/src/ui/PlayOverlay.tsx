@@ -1,4 +1,5 @@
 import { RiteScreen } from "./RiteScreen";
+import { GolemBenchScreen } from "./GolemScreens";
 import { CrystalScreen, StarAltarScreen, StargazeScreen } from "./StarScreens";
 import { ProbeScreen, SignalScreen } from "./SignalScreen";
 import { DuctScreen } from "./DuctScreen";
@@ -99,6 +100,8 @@ export function PlayOverlay() {
       return <EddyScreen />;
     case "callingStone":
       return <CallingScreen />;
+    case "golemBench":
+      return <GolemBenchScreen />;
     case "desk":
       return <ResearchScreen />;
     case "boons":

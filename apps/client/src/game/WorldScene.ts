@@ -1,6 +1,7 @@
 import { haptic } from "../haptics";
 import { hexColor, numColor } from "@azalea/art";
 import {
+  familiarDef,
   livingEffects,
   BUGS,
   HOME_ZONE,
@@ -66,7 +67,7 @@ import { floorIndexAt, placeAt } from "../ui/dungeonNotes";
 import { seasonOfDay } from "../ui/days";
 import { placeOfZone, regionOfZone } from "../ui/chart";
 import { CreatureLayer } from "./creatures";
-import { CritterLayer, animalFeeds, crittersOf, petLights } from "./critters";
+import { CritterLayer, animalFeeds, crittersOf, GolemWalks, petLights } from "./critters";
 import {
   CartLayer,
   TrainPrediction,
@@ -316,6 +317,7 @@ const PLACED_EVENTS = new Set<keyof GameEvents>([
   "world:helm",
   "world:masterStone",
   "world:callingStone",
+  "world:golemBench",
   "world:stargaze",
   "world:starAltar",
   "world:grindstone",
@@ -379,6 +381,8 @@ const FACING_STEP: Record<(typeof FACINGS)[number], { dx: -1 | 0 | 1; dy: -1 | 0
   right: { dx: 1, dy: 0 },
 };
 const ZONE_FADE_IN_MS = 260;
+/** How often walking golems are placed again between patches. */
+const GOLEM_REDRAW_MS = 100;
 /** Photo mode's pan (call 28): screen pixels a step at full tilt, and how far from the player. */
 const PHOTO_PAN_SPEED = 6;
 const PHOTO_PAN_TILES = 14;
@@ -767,6 +771,8 @@ export class WorldScene extends Phaser.Scene {
   /** The sun windows' light in a beam room (D-184). */
   private beams: Phaser.GameObjects.Graphics | null = null;
   private critters: CritterLayer | null = null;
+  private readonly golemWalks = new GolemWalks();
+  private golemsDrawnAt = 0;
   /** Carts on track (v0.5, 5.4), the one we sit in, and our own train run ahead while we drive. */
   private carts: CartLayer | null = null;
   private seat: SyncedCart | null = null;
@@ -1204,6 +1210,12 @@ export class WorldScene extends Phaser.Scene {
     this.drawRain(timeMs, deltaMs);
     this.drawSky();
     this.drawDrift(timeMs);
+    // A golem walks between patches, so its spot is worked out ten times a second (v0.9).
+    if (this.link.mirror.golems.length > 0 && timeMs - this.golemsDrawnAt >= GOLEM_REDRAW_MS) {
+      this.golemsDrawnAt = timeMs;
+      const snapshot = this.link.snapshot();
+      if (snapshot) this.syncCritters(snapshot, timeMs);
+    }
     this.stepSelf();
     this.rollDust();
     this.tellPlace();
@@ -1370,6 +1382,12 @@ export class WorldScene extends Phaser.Scene {
   private onMirrorChange(change: MirrorChange): void {
     this.eventMoments(change);
     switch (change.kind) {
+      // Golems are told apart from the patches: draw them now, a still world sends none.
+      case "golems": {
+        const snapshot = this.link.snapshot();
+        if (snapshot) this.syncCritters(snapshot, this.time.now);
+        return;
+      }
       case "chunk":
         this.rebuildChunk(change.cx, change.cy);
         this.buildCellsDrawn = null;
@@ -1846,6 +1864,23 @@ export class WorldScene extends Phaser.Scene {
 
   // Characters and drops
 
+  /** Barn animals, pets, bugs, familiars and this zone's golems, drawn by the critter layer. */
+  private syncCritters(snapshot: RoomSnapshot, now: number): void {
+    this.critters?.sync(
+      [
+        ...crittersOf(snapshot.animals ?? [], snapshot.players, snapshot.bugs ?? []),
+        // The world's golems in this zone, walking at their own pace (v0.9, 5.5).
+        ...this.golemWalks.critters(
+          this.link.mirror.golems,
+          this.link.mirror.zoneId ?? "",
+          this.link.mirror.golemsAt,
+          performance.now(),
+        ),
+      ],
+      now,
+    );
+  }
+
   private onSnapshot(snapshot: RoomSnapshot): void {
     const now = this.time.now;
     this.heard = { tick: snapshot.tick, atMs: now };
@@ -1880,10 +1915,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.syncVillagers(snapshot.villagers, now);
     this.creatures?.sync(snapshot.creatures, now);
-    this.critters?.sync(
-      crittersOf(snapshot.animals ?? [], snapshot.players, snapshot.bugs ?? []),
-      now,
-    );
+    this.syncCritters(snapshot, now);
     const boss = this.bossView();
     this.emit("world:boss", { boss });
     this.creatures?.shield(boss?.shield && boss.shield.cut < boss.shield.down ? boss.id : null);
@@ -4835,6 +4867,8 @@ export class WorldScene extends Phaser.Scene {
       ...(me?.statuses ?? []).flatMap((id) => lookups.status(id)?.effects ?? []),
       // What the held item gives while held (the glider, D-197).
       ...(lookups.item(mirror.inventory[mirror.selected]?.item ?? "")?.held?.effects ?? []),
+      // The familiar beside us (v0.9, 5.5): the puffbun's roll, the frost hare's grip on ice.
+      ...(mirror.familiars.active ? (familiarDef(mirror.familiars.active)?.effects ?? []) : []),
       // The active calling's perks (v0.7, 5.1): the Wayfarer's roll and glide.
       ...perkEffects(lookups, {
         active: mirror.callings.active,
@@ -5873,6 +5907,9 @@ export class WorldScene extends Phaser.Scene {
         return;
       case "callingStone":
         this.emit("world:callingStone", { cell: use.action.cell });
+        return;
+      case "golemBench":
+        this.emit("world:golemBench", { cell: use.action.cell });
         return;
       case "stargaze":
         this.emit("world:stargaze", { cell: use.action.cell });
