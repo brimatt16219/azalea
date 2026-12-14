@@ -62,7 +62,9 @@ export function golemCap(draft: Draft): number {
 function golemPace(draft: Draft, golem: Golem): number {
   const builder = draft.player(golem.by);
   const gloves = builder ? Math.max(1, factorOf(draft, builder, "golemSpeed")) : 1;
-  return golemLevel(draft, golem) * gloves;
+  // Wound by Otis, it works twice as fast for a game hour (v0.9, 5.7, D-370).
+  const wound = (golem.woundUntil ?? 0) > draft.tick ? draft.balance.starwatch.windMul : 1;
+  return golemLevel(draft, golem) * gloves * wound;
 }
 
 /** A golem's job level (1 to 3) from its steps of work. */
@@ -276,6 +278,62 @@ export function programWrite(
   inventory[slot] = { item: CARD, count: 1, inst: { program: steps } };
   draft.setPlayer({ ...player, inventory });
   draft.count("programs", "written");
+  return undefined;
+}
+
+/** The golem on a bench of a zone, at any distance (Otis's services, v0.9, 5.7). */
+function golemAtBench(draft: Draft, zone: ZoneDraft, cell: Cell): Golem | undefined {
+  return draft.golems.find((one) => one.zone === zone.id && same(one.bench, cell));
+}
+
+/** Otis winds a golem (D-370): it works twice as fast for a game hour. */
+export function windGolemService(draft: Draft, zone: ZoneDraft, cell: Cell): Outcome {
+  const golem = golemAtBench(draft, zone, cell);
+  if (!golem) return "wrong_target";
+  if ((golem.woundUntil ?? 0) > draft.tick) return "already_claimed";
+  const hour = draft.balance.time.ticksPerHour;
+  setGolem(draft, { ...golem, woundUntil: draft.tick + hour }, golem.id);
+  draft.out.push({ type: "golems" });
+  return undefined;
+}
+
+/**
+ * Otis moves a golem's core into a body from the bag (D-370): the old body
+ * comes back to the bag, its load and steps stay. A body that cannot take
+ * the core's job is refused.
+ */
+export function tuneCore(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  slot: number | undefined,
+): Outcome {
+  const golem = golemAtBench(draft, zone, cell);
+  if (!golem) return "wrong_target";
+  const stack = slot === undefined ? undefined : player.inventory[slot];
+  const body = stack ? bodyOfItem(stack.item) : undefined;
+  if (!body || slot === undefined) return "missing";
+  if (body.name === golem.body) return "already_known";
+  if (!body.jobs.includes(golem.job as never)) return "wrong_body";
+  const taken = takeFromSlot(player.inventory, slot, 1);
+  if (!taken) return "missing";
+  const old = { item: bodyItem(golem.body), count: 1 };
+  const added = addStack(taken.slots, old, draft.lookups.item);
+  if (added.left) return "inventory_full";
+  draft.setPlayer({ ...player, inventory: added.slots });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  // Its load stays: what the new body cannot carry falls by its bench.
+  const carry = emptySlots(body.carry);
+  const left: ItemStack[] = [];
+  golem.carry.forEach((one, i) => {
+    if (!one) return;
+    if (i < carry.length) carry[i] = one;
+    else left.push(one);
+  });
+  if (left.length > 0) zone.spawnDrops(left, golem.at.x, golem.at.y, golem.at.h);
+  setGolem(draft, { ...golem, body: body.name, carry }, golem.id);
+  draft.out.push({ type: "golems" });
   return undefined;
 }
 

@@ -23,6 +23,7 @@ import { addXp, itemMatcher, reaches, seasonOf } from "./skills";
 import type { GameReject, Player, ServiceUse } from "./state";
 import { villagerCell } from "./villagers";
 import { buryAtHome } from "./treasure";
+import { tuneCore, windGolemService } from "./golems";
 
 /**
  * The villagers' services (docs/25-milestone-v0.4-spec.md, 5.17 and 6.4a):
@@ -287,6 +288,12 @@ function runService(
       ]);
       return undefined;
     }
+    case "wind_golem":
+      if (!use.cell) return "missing";
+      return windGolemService(draft, zone, use.cell);
+    case "tune_core":
+      if (!use.cell) return "missing";
+      return tuneCore(draft, player, zone, use.cell, use.slot);
     case "reset_living": {
       // Rowan coaxes a living piece to forget its traits (v0.9, 5.2).
       const found = heldThing(player, use);

@@ -103,6 +103,9 @@ const ASKS: Record<ServiceDef["kind"], ServiceAsk> = {
   // Sable reads a spell, and moves one to another holder (v0.9, 5.4, D-360).
   read_spell: "spell",
   reinscribe: "spell",
+  // Otis winds a golem whose bench is picked in the world, and tunes its core (v0.9, 5.7).
+  wind_golem: "field",
+  tune_core: "field",
 };
 
 /** The brew bases in the bag, each item once: water in a bucket, milk or flower tea (5.4). */

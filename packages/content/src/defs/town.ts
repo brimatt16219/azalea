@@ -646,6 +646,9 @@ export const services = [
   service("astra", "copy_constellation", 3, 30, 2),
   service("sable", "read_spell", 0, 0, 5),
   service("sable", "reinscribe", 3, 40, 3),
+  // Otis winds a golem and tunes its core into another body (v0.9, 5.7, D-370).
+  service("otis", "wind_golem", 2, 30, 2),
+  service("otis", "tune_core", 4, 60, 1),
   // Fennick's dig (D-186): a chest buried on the home island today, for a shovel.
   service("fennick", "dig", 6, 50, 1, {
     rolls: [

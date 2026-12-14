@@ -173,6 +173,11 @@ export const CreatureState = schema(
     statuses: t.string(),
     /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
     strands: t.string(),
+    /**
+     * A boss that shifts (the Fallen Star, v0.9, 5.8): the constellation of its
+     * set, then `|` and the one it opened as `id@untilTick` (empty when none).
+     */
+    sky: t.string(),
   },
   "CreatureState",
 );

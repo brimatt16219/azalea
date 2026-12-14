@@ -1,6 +1,6 @@
 import { balance, livingEffects, livingLevel, livingSpent, museum } from "@azalea/content";
 import { describe, expect, test } from "vitest";
-import { BIG_LAWN, house, stacks, World, type House } from "../testing/game";
+import { BIG_LAWN, HOME, house, stacks, World, type House } from "../testing/game";
 import { fishOfDay, seedsInSeason } from "./services";
 import { enchantsOf, withEnchants } from "./gear";
 import { statOf } from "./skills";
@@ -715,5 +715,71 @@ describe("Sable (v0.9, 5.7, D-360)", () => {
     expect(serve(world, "service.sable.reinscribe", { slot: from, to })).toBeUndefined();
     expect(world.player("ada").inventory[to]?.inst).toEqual({ spell: pick });
     expect(world.player("ada").inventory[from]?.inst).toBeUndefined();
+  });
+});
+
+describe("Otis's services (v0.9, 5.7, D-370)", () => {
+  const OTIS = "villager.otis";
+  const BENCH = { x: 6, y: 6, z: 9 };
+
+  function workshop(items: (ItemStack | null)[] = []): World {
+    const world = townWith([OTIS], 6, items, [
+      { def: "te.golem_bench", at: [BENCH.x, BENCH.y, BENCH.z] },
+    ]);
+    world.state = { ...world.state, flags: { ...world.state.flags, "freed.villager.otis": true } };
+    world.state = {
+      ...world.state,
+      golems: [
+        {
+          id: "golem.1",
+          by: "ada",
+          body: "clay",
+          job: "harvest",
+          power: "nectar",
+          zone: HOME,
+          bench: BENCH,
+          flags: [],
+          take: [],
+          put: [],
+          carry: [{ item: "item.turnip", count: 3 }, null],
+          at: { x: BENCH.x + 0.5, y: BENCH.y + 1.5, h: 18 },
+          steps: 0,
+        },
+      ],
+    };
+    return world;
+  }
+  const golem = (world: World) => world.state.golems?.[0];
+
+  test("winding a golem makes it work twice as fast for a game hour, once at a time", () => {
+    const world = workshop();
+    expect(serve(world, "service.otis.wind_golem", { cell: { x: 1, y: 1, z: 9 } })).toBe(
+      "wrong_target",
+    );
+    expect(serve(world, "service.otis.wind_golem", { cell: BENCH })).toBeUndefined();
+    const until = golem(world)?.woundUntil ?? 0;
+    expect(until - world.state.tick).toBe(PER_HOUR);
+    expect(serve(world, "service.otis.wind_golem", { cell: BENCH })).toBe("already_claimed");
+  });
+
+  test("tuning moves the core into a body from the bag, and gives the old one back", () => {
+    const world = workshop([{ item: "item.golem_body_copper", count: 1 }]);
+    expect(serve(world, "service.otis.tune_core", { cell: BENCH, slot: 0 })).toBeUndefined();
+    expect(golem(world)?.body).toBe("copper");
+    expect(golem(world)?.job).toBe("harvest");
+    // Its load stays with it.
+    expect(golem(world)?.carry[0]).toEqual({ item: "item.turnip", count: 3 });
+    expect(world.has("ada", "item.golem_body_clay")).toBe(1);
+    expect(world.has("ada", "item.golem_body_copper")).toBe(0);
+  });
+
+  test("a body that cannot take the core's job is refused, and nothing is taken", () => {
+    const world = workshop([{ item: "item.golem_body_copper", count: 1 }]);
+    world.state = {
+      ...world.state,
+      golems: (world.state.golems ?? []).map((one) => ({ ...one, job: "build" })),
+    };
+    expect(serve(world, "service.otis.tune_core", { cell: BENCH, slot: 0 })).toBe("wrong_body");
+    expect(world.has("ada", "item.golem_body_copper")).toBe(1);
   });
 });

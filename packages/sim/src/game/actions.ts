@@ -160,7 +160,7 @@ import { drawerStore, drawerTake, upgradeChest } from "./storage";
 import { isJar, jarStore, jarTake } from "./infusion";
 import { freshTool, toolLevelFor, toolOf, toolStats } from "./tools";
 import type { Aim, Cell, EquipSlot, GameAction, GameReject, Player, SlotRef } from "./state";
-import { inviteCompanion, landGlide, setAssist, weaponSlotsOpen } from "./combat";
+import { inviteCompanion, landGlide, setAssist, traceStar, weaponSlotsOpen } from "./combat";
 import { changeWardrobe, clearSign, dyePiece, setFilter, writeSign } from "./home";
 import { buyLicense, isLocker, openLocker, placeKit } from "./town";
 import { claimChain, playScene, talk, tradePrice } from "./friendship";
@@ -1812,6 +1812,9 @@ export function applyPlayerAction(draft: Draft, action: PlayerAction): Outcome {
     case "charm":
       return charmAction(draft, player, action);
     case "trace":
+      if (action.creature !== undefined) {
+        return traceStar(draft, player, zone, action.creature, action.constellation, action.pairs);
+      }
       return trace(
         draft,
         player,

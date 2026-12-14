@@ -73,6 +73,8 @@ export interface SyncCreature {
   readonly statuses: string;
   /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
   readonly strands: string;
+  /** A boss that shifts: its set's constellation, `|`, and the one it opened as `id@untilTick`. */
+  readonly sky: string;
 }
 
 /** A barn animal as every player in its zone sees it (v0.4, 5.9). */

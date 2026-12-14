@@ -3192,6 +3192,32 @@ export const CreatureDefSchema = z.strictObject({
       dizzyMul: z.number().gt(1),
     })
     .optional(),
+  /**
+   * A boss that shifts between constellations (the Fallen Star, v0.9, 5.8,
+   * D-370). Every `everySec` once it has a foe it takes the next set of
+   * attacks, in turn, and opens that set's constellation in the sky for
+   * `openSec`: traced at it then, it sits dizzy for `dizzySec` with hits
+   * counting `dizzyMul` times. A set that `reflects` sends a shot back at
+   * its shooter while it is not dizzy, at `reflectMul` of the hit.
+   */
+  shifts: z
+    .strictObject({
+      everySec: z.number().positive(),
+      openSec: z.number().positive(),
+      dizzySec: z.number().positive(),
+      dizzyMul: z.number().gt(1),
+      reflectMul: z.number().min(0).max(1),
+      sets: z
+        .array(
+          z.strictObject({
+            constellation: z.string().startsWith("constellation."),
+            attacks: z.array(CreatureAttackDefSchema).min(1),
+            reflects: z.literal(true).optional(),
+          }),
+        )
+        .min(2),
+    })
+    .optional(),
   drops: LootTableSchema,
   soothed: z
     .strictObject({
@@ -3642,6 +3668,10 @@ export const SERVICE_KINDS = [
   "reinscribe",
   /** Astra copies a constellation the character traced onto a star chart (v0.9, 5.7). */
   "copy_constellation",
+  /** Otis winds a golem: it works twice as fast for a game hour (v0.9, 5.7). */
+  "wind_golem",
+  /** Otis moves a golem's core into another body from the bag (v0.9, 5.7). */
+  "tune_core",
 ] as const;
 export type ServiceKind = (typeof SERVICE_KINDS)[number];
 

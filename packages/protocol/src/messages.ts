@@ -2069,6 +2069,8 @@ export const clientMessages = {
     x: CellSchema.shape.x.optional(),
     y: CellSchema.shape.y.optional(),
     z: CellSchema.shape.z.optional(),
+    /** A boss traced against: the constellation it opened (the Fallen Star, v0.9, 5.8). */
+    creature: z.number().int().min(0).optional(),
   }),
   /** Attuned at an attunement altar to a bright constellation traced (v0.9, 5.3). */
   attune: z.strictObject({ seq, ...CellSchema.shape, constellation: ConstellationIdSchema }),

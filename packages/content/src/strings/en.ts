@@ -10158,6 +10158,12 @@ export const en = {
   "item.golem_core_guard.name": "Guard core",
   "recipe.spell_turret.name": "Spell turret",
   "te.rune_trap.name": "Rune trap",
+  "service.wind_golem.name": "Wind a golem",
+  "service.wind_golem.text":
+    "Otis gives a golem's spring a good few turns. It works twice as fast for an hour.",
+  "service.tune_core.name": "Tune a core",
+  "service.tune_core.text":
+    "Otis eases a golem's core into another body from your bag, and hands back the old one.",
   "service.copy_constellation.name": "Copy a constellation",
   "service.copy_constellation.text":
     "Astra copies a constellation you traced onto a star chart, for a friend to learn.",

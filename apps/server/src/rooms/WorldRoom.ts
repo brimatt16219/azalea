@@ -144,6 +144,7 @@ const CREATURE_FIELDS = [
   "health",
   "statuses",
   "strands",
+  "sky",
 ] as const satisfies readonly (keyof SyncCreature)[];
 
 /** Join refusals reach the client as an error whose message is a RejectReason. */

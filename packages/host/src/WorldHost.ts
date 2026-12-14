@@ -1042,6 +1042,22 @@ function ownBlueprintView(one: OwnBlueprint): {
   };
 }
 
+/**
+ * A boss that shifts (the Fallen Star, v0.9, 5.8): the constellation of its
+ * set, then `|` and the one it opened as `id@untilTick`. Empty for any other.
+ */
+function skyOfCreature(creature: {
+  readonly def: string;
+  readonly shift?: number;
+  readonly open?: { readonly constellation: string; readonly untilTick: number } | null;
+}): string {
+  if (creature.shift === undefined) return "";
+  const def = content.creatures.find((one) => one.id === creature.def);
+  const set = def && "shifts" in def ? def.shifts?.sets[creature.shift] : undefined;
+  const open = creature.open ? `${creature.open.constellation}@${creature.open.untilTick}` : "";
+  return `${set?.constellation ?? ""}|${open}`;
+}
+
 export class WorldHost {
   private readonly sessions = new Map<string, Session>();
   /** The session playing each character. A character with none is waiting out a disconnect. */
@@ -4106,6 +4122,7 @@ export class WorldHost {
           strands: (creature.strands ?? [])
             .map((one) => `${one.undone ? "~" : ""}${one.aspect}`)
             .join(","),
+          sky: skyOfCreature(creature),
         });
       }
     }
