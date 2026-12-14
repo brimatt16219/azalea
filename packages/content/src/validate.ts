@@ -273,6 +273,19 @@ export interface ValidationResult {
  * the recipes of its station, and every item, recipe and quest is reachable
  * from the starter island.
  */
+
+/** The jobs a golem counts its steps by (v0.9, 5.5). */
+const GOLEM_JOBS_KEYS: readonly string[] = [
+  "harvest",
+  "plant",
+  "water",
+  "chop",
+  "feed",
+  "carry",
+  "craft",
+  "build",
+  "guard",
+];
 export function validateContent(raw: RawContent, options: ValidateOptions = {}): ValidationResult {
   const issues: ContentIssue[] = [];
   const report = (code: ContentIssueCode, path: string, message: string) =>
@@ -550,7 +563,14 @@ export function validateContent(raw: RawContent, options: ValidateOptions = {}):
           /^[a-z]+$/.test(of)) ||
         (kind === "exhibited" && (MUSEUM_WINGS as readonly string[]).includes(of)) ||
         ((kind === "callings_chosen" || kind === "capstones") &&
-          callings.some((one) => one.id === of));
+          callings.some((one) => one.id === of)) ||
+        // v0.9's counters keyed by what did it (5.11).
+        (kind === "spells_cast" && ["book", "focus", "turret"].includes(of)) ||
+        (kind === "golem_jobs" && GOLEM_JOBS_KEYS.includes(of)) ||
+        (kind === "crystal" && ["size", "cut", "merged", "celestial", "attuned"].includes(of)) ||
+        (kind === "starmetal" && of === "ore") ||
+        (kind === "vitality_given" && of === "heart") ||
+        (kind === "programs" && of === "written");
       if (!known) report("dangling_ref", `${path}.count`, `"${of}" is not defined`);
     } else if ("distinct" in objective) {
       if (objective.tag !== undefined && !tileEntityTags.has(objective.tag)) {

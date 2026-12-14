@@ -50,9 +50,13 @@ describe("the Life capstones (acceptance 364)", () => {
     expect(holds(world, id, { cafe_rating: 5, ...districts })).toBe(true);
   });
 
-  test("364: Collections has no capstone, so seven Canopy capstones open no second bud", () => {
+  test("364: Collections has no capstone, so v0.8 left seven Canopy capstones (v0.9 adds two)", () => {
     const capstones = content.quests.filter((one) => one.tab === "canopy" && one.capstone);
     expect(capstones.map((one) => one.chapter)).not.toContain("collections");
-    expect(capstones).toHaveLength(7);
+    // v0.9's Heartcraft and Stargazing capstones (5.11, D-366) bring it to nine.
+    expect(
+      capstones.filter((one) => !["heartcraft", "stargazing"].includes(one.chapter)),
+    ).toHaveLength(7);
+    expect(capstones).toHaveLength(9);
   });
 });

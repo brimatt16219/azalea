@@ -1,4 +1,5 @@
 import {
+  spellLength,
   effectScale,
   glyphDef,
   glyphOfScroll,
@@ -211,6 +212,9 @@ export function spellAction(
     inventory: withSlot(player.inventory, op.slot, { ...stack, inst: { spell } }),
   });
   draft.out.push({ type: "inventory", profileId: player.profileId });
+  // A spell of the longest kind on its holder, for the Stargazing capstone (5.11).
+  if (spellLength(spell) >= (draft.balance.spells.capacity.at(-1) ?? 10))
+    draft.count("long_spells", stack.item);
   return undefined;
 }
 

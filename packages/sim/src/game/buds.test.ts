@@ -156,16 +156,19 @@ describe("Canopy's first bud (acceptance 332)", () => {
 
   test("332: the Canopy tab has its chapter capstones, one a chapter", () => {
     const closing = defs.quests.filter((quest) => quest.tab === "canopy" && quest.capstone);
-    // v0.7's four, then v0.8's three Life capstones (5.17, D-311): seven, short of the second bud.
+    // v0.7's four, v0.8's three Life capstones (5.17, D-311) and v0.9's two (D-366): nine, past
+    // the second bud's eight.
     expect(closing.map((quest) => quest.id).sort()).toEqual(
       [
         ...CAPSTONES,
         "quest.canopy.the_perfect_herd",
         "quest.canopy.a_skysilver_harvest",
         "quest.canopy.a_five_star_town",
+        "quest.canopy.the_radiant_font",
+        "quest.canopy.the_woven_sky",
       ].sort(),
     );
-    expect(closing.length).toBeLessThan(balance.buds.chapters[1] ?? 0);
+    expect(closing.length).toBeGreaterThanOrEqual(balance.buds.chapters[1] ?? 0);
     expect(new Set(closing.map((quest) => quest.chapter)).size).toBe(closing.length);
   });
 
