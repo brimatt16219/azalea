@@ -2274,7 +2274,7 @@ export const quests = [
       needs: ["the_starwatch"],
       objectives: [{ count: "landmark:island.starwatch", atLeast: 4 }],
       items: { "item.rock_crystal": 4 },
-      icon: "te.light_crystal.idle@starcrystallit",
+      icon: "te.star_crystal.lit",
     }),
   ),
   defineQuest(
@@ -2286,7 +2286,7 @@ export const quests = [
         { count: "camp:room.sw_heron_camp", atLeast: 1 },
       ],
       items: { "item.satchel_fine": 1 },
-      icon: "item.twig_blade@gearhammer",
+      icon: "item.gear_hammer",
     }),
   ),
   defineQuest(
@@ -2302,7 +2302,7 @@ export const quests = [
       needs: ["under_the_dome"],
       objectives: [{ count: "soothed:creature.head_golem", atLeast: 1 }],
       items: { "item.satchel_fine": 1 },
-      icon: "item.seed_sling@starbeam",
+      icon: "item.starbeam_lens",
     }),
   ),
   defineQuest(
@@ -2310,7 +2310,7 @@ export const quests = [
       needs: ["under_the_dome"],
       objectives: [{ count: "freed:villager.otis", atLeast: 1 }],
       items: { "item.program_card": 1 },
-      icon: "te.turning_statue.idle@gear",
+      icon: "te.clock_gear.idle",
     }),
   ),
   // The chapter's last quest: the Fallen Star soothed and sent home to the sky.
@@ -2319,7 +2319,7 @@ export const quests = [
       needs: ["the_head_golem"],
       objectives: [{ count: "soothed:creature.fallen_star", atLeast: 1 }],
       items: { "item.satchel_rare": 1 },
-      icon: "item.great_puffbun_trophy@starheart",
+      icon: "item.fallen_star_heart",
     }),
   ),
   // The Logistics and Signals chapter (v0.6, 5.11): ducts, pipes and the first logic.

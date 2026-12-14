@@ -1252,3 +1252,41 @@ describe("Wisteria Reach's pieces in the aim (v0.7, row 12, D-268)", () => {
     expect(resolve(cauldron, actor(), GRASS).use?.action).toMatchObject({ verb: "open" });
   });
 });
+
+describe("Starwatch's pieces (v0.9, row 16, D-371)", () => {
+  test("a stalled golem is wound, and a walked one asks nothing", () => {
+    const golem = world(standing("te.stalled_golem", { fixture: { look: null } }));
+    expect(resolve(golem, actor(), GRASS).use).toMatchObject({
+      action: { kind: "interact", verb: "activate" },
+      prompt: { key: "ui.prompt.windGolem" },
+    });
+    const done = world(standing("te.stalled_golem", { fixture: { look: "done" } }));
+    expect(resolve(done, actor(), GRASS).use).toBeNull();
+  });
+  test("a valve says which way it turns, a gear turns, a mirror is a mirror", () => {
+    const shut = world(standing("te.sap_valve", { fixture: { look: null } }));
+    expect(resolve(shut, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.openValve" });
+    const open = world(standing("te.sap_valve", { fixture: { look: "open" } }));
+    expect(resolve(open, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.shutValve" });
+    const gear = world(standing("te.clock_gear", { fixture: { look: "e" } }));
+    expect(resolve(gear, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.turnGear" });
+    const mirror = world(standing("te.star_mirror", { fixture: { look: null } }));
+    expect(resolve(mirror, actor(), GRASS).use?.prompt).toEqual({ key: "ui.prompt.turnMirror" });
+  });
+  test("a sap spring fills an empty bucket and nothing else", () => {
+    const spring = world(standing("te.sap_spring", { fixture: { look: null } }));
+    expect(resolve(spring, actor(stack("item.wood_bucket")), GRASS).use?.prompt).toEqual({
+      key: "ui.prompt.drawSap",
+    });
+    expect(resolve(spring, actor(), GRASS).use).toBeNull();
+  });
+  test("a trace plate opens its board until it is traced", () => {
+    const plate = world(standing("te.trace_plate", { fixture: { look: null } }));
+    expect(resolve(plate, actor(), GRASS).use).toMatchObject({
+      action: { kind: "stargaze" },
+      prompt: { key: "ui.prompt.tracePlate" },
+    });
+    const traced = world(standing("te.trace_plate", { fixture: { look: "traced" } }));
+    expect(resolve(traced, actor(), GRASS).use).toBeNull();
+  });
+});

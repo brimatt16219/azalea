@@ -39,6 +39,20 @@ export function partsIn(inventory: readonly Stack[]): {
   return { bodies, cores };
 }
 
+/**
+ * The bodies in the bag a golem's core could move into (Otis's tune a core,
+ * D-370): any other body that can take its job.
+ */
+export function bodiesFor(
+  golem: Pick<Golem, "body" | "job">,
+  inventory: readonly Stack[],
+): { slot: number; item: string }[] {
+  return partsIn(inventory).bodies.filter(({ item }) => {
+    const body = bodyOfItem(item);
+    return body !== undefined && body.name !== golem.body && body.jobs.includes(golem.job as never);
+  });
+}
+
 /** Whether a body can take a core's job (5.5): the host refuses `wrong_body` otherwise. */
 export function bodyTakes(bodyItem: string, coreItem: string): boolean {
   const body = bodyOfItem(bodyItem);

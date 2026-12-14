@@ -29,6 +29,7 @@ import { createWorldViewStore, type WorldViewState } from "./stores/worldView";
 import { createWorldsStore, type WorldsState } from "./stores/worlds";
 import { openIdbKv } from "./local/idbKv";
 import { createLocalConnection } from "./local/LocalWorkerConnection";
+import { plateConstellation } from "./game/starwatchLooks";
 import {
   createLocalWorldsStore,
   localProfile,
@@ -293,7 +294,11 @@ gameBus.on("world:helm", ({ cell }) => play().open({ kind: "helm", cell }));
 gameBus.on("world:masterStone", (rite) => play().open({ kind: "rite", ...rite }));
 gameBus.on("world:callingStone", ({ cell }) => play().open({ kind: "callingStone", cell }));
 gameBus.on("world:golemBench", ({ cell }) => play().open({ kind: "golemBench", cell }));
-gameBus.on("world:stargaze", ({ cell }) => play().open({ kind: "stargaze", cell }));
+gameBus.on("world:stargaze", ({ cell }) => {
+  // A trace plate of Starwatch's vault opens its own constellation (5.8, D-371).
+  const plate = plateConstellation(play().dungeon, cell);
+  play().open({ kind: "stargaze", cell, ...(plate ? { plate } : {}) });
+});
 gameBus.on("world:starAltar", ({ cell }) => play().open({ kind: "starAltar", cell }));
 gameBus.on("world:grindstone", ({ cell }) => play().open({ kind: "crystals", cell, op: "cut" }));
 gameBus.on("world:desk", ({ cell }) =>

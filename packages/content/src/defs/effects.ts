@@ -307,7 +307,24 @@ export const SET_PIECES = [
   "font_tier",
   "vitality_give",
   "rite_begin",
+  // The rest of v0.9's 10.4 (D-371).
+  "attune",
+  "trace_done",
+  "starmetal",
+  "glyph_learn",
+  "spell_burst",
+  "golem_wake",
+  "familiar_bind",
+  "fallen_star_rise",
+  "bud_open_2",
+  "starfall",
+  "hollow_lantern",
 ] as const;
+
+/** Set pieces that also play on another hook: the Fallen Star rises home when soothed (D-371). */
+const SET_HOOKS: Partial<Record<(typeof SET_PIECES)[number], string[]>> = {
+  fallen_star_rise: ["soothe:creature.fallen_star"],
+};
 
 export const EFFECTS: readonly EffectDef[] = [
   // Hits (rows 0 and 1): a look per weapon class, a spark for anything else.
@@ -486,7 +503,7 @@ export const EFFECTS: readonly EffectDef[] = [
     sprite: `fx.${name}`,
     kind: "once",
     layer: "front",
-    on: [`set:${name}`],
+    on: [`set:${name}`, ...(SET_HOOKS[name] ?? [])],
   })),
 ];
 

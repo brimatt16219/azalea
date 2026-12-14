@@ -237,7 +237,15 @@ export type PlayPanel =
    * Tracing tonight's sky (v0.9, 11.1): through the Looking Glass (no cell)
    * or the observatory's telescope at its cell.
    */
-  | { kind: "stargaze"; cell: Cell | null; contest?: boolean }
+  | {
+      kind: "stargaze";
+      cell: Cell | null;
+      contest?: boolean;
+      /** A trace plate's painted constellation, or the one a boss has opened (D-371). */
+      plate?: string;
+      /** The shifting boss traced at (D-370). */
+      creature?: number;
+    }
   /** The attunement altar (v0.9, 11.1): attuning, a crystal's ritual and the web. */
   | { kind: "starAltar"; cell: Cell }
   /** Crystals cut at a grindstone or merged at the starlight altar (v0.9, 5.3). */
@@ -837,6 +845,8 @@ export interface PlayState {
   trace(constellation: string, pairs: readonly (readonly [number, number])[]): void;
   /** Opens Starfall's trace contest: its list, with no glass (v0.9, 5.10). */
   openContest(): void;
+  /** Opens the board for the constellation a shifting boss has opened (D-370, D-371). */
+  openBossTrace(creature: number, constellation: string): void;
   /** At the open attunement altar: attunes to a bright constellation (5.3). */
   attuneStars(constellation: string): void;
   /** Takes a perk of the web attuned to (5.3). */
@@ -3403,6 +3413,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       openContest() {
         set({ panel: { kind: "stargaze", cell: null, contest: true } });
       },
+      openBossTrace(creature, constellation) {
+        set({ panel: { kind: "stargaze", cell: null, creature, plate: constellation } });
+      },
       trace(constellation, pairs) {
         const { panel } = get();
         if (!link || panel?.kind !== "stargaze") return;
@@ -3413,6 +3426,7 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             constellation: constellation as never,
             pairs: pairs.map(([a, b]) => [a, b] as [number, number]),
             ...(panel.cell ?? {}),
+            ...(panel.creature !== undefined ? { creature: panel.creature } : {}),
           },
         });
       },

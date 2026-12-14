@@ -1077,7 +1077,9 @@ function useTarget(
               : null;
           case "statue":
             // A turn clockwise sends the sun window's beam on another way (D-184).
-            return interact("activate", { key: "ui.prompt.turnStatue" });
+            return interact("activate", {
+              key: def.id === "te.star_mirror" ? "ui.prompt.turnMirror" : "ui.prompt.turnStatue",
+            });
           case "mural":
             return look === "found" ? null : interact("activate", { key: "ui.prompt.mural" });
           case "totem":
@@ -1120,6 +1122,30 @@ function useTarget(
           case "honey_tap":
             // A tap gives an empty hand one honey, once a character.
             return held ? null : interact("activate", { key: "ui.prompt.drawHoney" });
+          case "wind_golem":
+            // Starwatch (5.8): a stalled golem wound by hand walks its old path.
+            return look === "done" ? null : interact("activate", { key: "ui.prompt.windGolem" });
+          case "sap_valve":
+            return interact("activate", {
+              key: look === "open" ? "ui.prompt.shutValve" : "ui.prompt.openValve",
+            });
+          case "sap_spring":
+            // An empty bucket in hand fills with sap, endlessly.
+            return held && lookups.item(held.item)?.fills?.["fluid.sap"]
+              ? interact("activate", { key: "ui.prompt.drawSap" })
+              : null;
+          case "gear":
+            return interact("activate", { key: "ui.prompt.turnGear" });
+          case "trace_plate":
+            // A painted constellation over the plate: its board opens, by day as well (D-371).
+            return look === "traced"
+              ? null
+              : {
+                  action: { kind: "stargaze" as const, cell },
+                  ...at,
+                  reject: reach(cell),
+                  prompt: { key: "ui.prompt.tracePlate" },
+                };
           case "cross":
             // A seed in hand is set in the old crop sticks; the host says which seeds fit.
             return look === null && held && lookups.item(held.item)?.tags.includes("seed")
@@ -2062,7 +2088,9 @@ function fireTarget(lookups: GameLookups, actor: Actor): Target["use"] {
         : bell
           ? "ui.prompt.bell"
           : kind === "sling"
-            ? "ui.prompt.sling"
+            ? use?.kind === "sling" && use.lens
+              ? "ui.prompt.lens"
+              : "ui.prompt.sling"
             : "ui.prompt.lantern",
     },
   };

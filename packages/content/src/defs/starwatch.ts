@@ -44,7 +44,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "roll", windupSec: 0.9, cooldownSec: 3, range: 4, damage: 11, count: 1 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(7),
-    sprite: "creature.shellbug@cogcrawler",
+    sprite: "creature.cog_crawler",
     tags: ["starwatch", "machine"],
   }),
   defineCreature({
@@ -58,7 +58,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "shot", windupSec: 0.8, cooldownSec: 2.4, range: 6, damage: 9 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.firefly@rustdrone",
+    sprite: "creature.rust_drone",
     tags: ["starwatch", "machine"],
   }),
   // The grove ring.
@@ -73,7 +73,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.9, cooldownSec: 2.8, range: 3, damage: 11 }],
     drops: drop("item.heartwood_log", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.glade_beetle@barkbeetle",
+    sprite: "creature.bark_beetle",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -97,7 +97,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.heartwood_planks", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.pollen_puff@sapslime",
+    sprite: "creature.sap_slime",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -112,7 +112,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.glow_moss", 0.4),
     xp: COMBAT(6),
-    sprite: "creature.thread_wisp@rootwisp",
+    sprite: "creature.root_wisp",
     tags: ["starwatch", "light"],
   }),
   // The observatory ring: things the night left behind.
@@ -137,7 +137,7 @@ export const starwatchCreatures = [
     light: 3,
     drops: drop("item.stardust", 0.25),
     xp: COMBAT(6),
-    sprite: "creature.firefly@starmote",
+    sprite: "creature.star_mote",
     tags: ["starwatch", "light"],
   }),
   defineCreature({
@@ -152,7 +152,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(6),
-    sprite: "creature.lamp_moth@nightmoth",
+    sprite: "creature.night_moth",
     tags: ["starwatch", "light"],
   }),
   // The Clockwork Halls.
@@ -167,7 +167,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "lunge", windupSec: 0.7, cooldownSec: 2.2, range: 3, damage: 11 }],
     drops: drop("item.copper_nugget", 0.4),
     xp: COMBAT(7),
-    sprite: "creature.drawer_mite@clockspider",
+    sprite: "creature.clock_spider",
     tags: ["starwatch", "machine"],
   }),
   defineCreature({
@@ -181,7 +181,7 @@ export const starwatchCreatures = [
     attacks: [{ kind: "sweep", windupSec: 1.1, cooldownSec: 3.6, range: 6, damage: 12, count: 4 }],
     drops: drop("item.copper_nugget", 0.5),
     xp: COMBAT(9),
-    sprite: "creature.great_sentry@brasssentry",
+    sprite: "creature.brass_sentry",
     tags: ["starwatch", "machine"],
   }),
   // The Root Galleries.
@@ -205,7 +205,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.heartwood_log", 0.3),
     xp: COMBAT(8),
-    sprite: "creature.vine_creeper@rootcrawler",
+    sprite: "creature.root_crawler",
     tags: ["starwatch"],
   }),
   defineCreature({
@@ -220,7 +220,7 @@ export const starwatchCreatures = [
     light: 3,
     drops: drop("item.silk", 0.3),
     xp: COMBAT(7),
-    sprite: "creature.papermoth@lanternbat",
+    sprite: "creature.lantern_bat",
     tags: ["starwatch", "light"],
   }),
   // The Star Vault.
@@ -236,7 +236,7 @@ export const starwatchCreatures = [
     light: 2,
     drops: drop("item.rock_crystal", 0.3),
     xp: COMBAT(9),
-    sprite: "creature.crystal_mite@prismmite",
+    sprite: "creature.prism_mite",
     tags: ["starwatch", "light"],
   }),
   defineCreature({
@@ -259,7 +259,7 @@ export const starwatchCreatures = [
     ],
     drops: drop("item.stardust", 0.3),
     xp: COMBAT(8),
-    sprite: "creature.thread_wisp@voidwisp",
+    sprite: "creature.void_wisp",
     tags: ["starwatch"],
   }),
   // The three champions of the camps (5.8): each gives its weapon once to each friend.
@@ -278,7 +278,7 @@ export const starwatchCreatures = [
     drops: drop("item.copper_nugget", 1),
     champion: { gives: [{ item: "item.bolt_thrower", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.foreman@scrapgolem",
+    sprite: "creature.scrap_golem",
     tags: ["starwatch", "champion", "machine"],
   }),
   defineCreature({
@@ -296,7 +296,7 @@ export const starwatchCreatures = [
     drops: drop("item.heartwood_log", 1),
     champion: { gives: [{ item: "item.thorn_whip", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.thornking@barkback",
+    sprite: "creature.barkback",
     tags: ["starwatch", "champion"],
   }),
   defineCreature({
@@ -314,7 +314,7 @@ export const starwatchCreatures = [
     drops: drop("item.silk", 1),
     champion: { gives: [{ item: "item.feather_knives", count: 1 }] },
     xp: COMBAT(16),
-    sprite: "creature.gale_hen@nightheron",
+    sprite: "creature.night_heron",
     tags: ["starwatch", "champion"],
   }),
   // The Clockwork Halls' mini-boss (5.8): the workshop's old foreman, still keeping the halls.
@@ -361,7 +361,7 @@ export const starwatchCreatures = [
       stays: false,
     },
     xp: COMBAT(40),
-    sprite: "creature.icewright@headgolem",
+    sprite: "creature.head_golem",
     tags: ["starwatch", "mini_boss", "machine"],
   }),
   // The Keeper of the Star Vault (5.8, D-320): not a Keystone Keeper. A star that fell, and
@@ -450,7 +450,7 @@ export const starwatchCreatures = [
       stays: true,
     },
     xp: COMBAT(120),
-    sprite: "creature.unraveled@fallenstar",
+    sprite: "creature.fallen_star",
     tags: ["starwatch", "keeper", "light"],
   }),
 ] as const;
@@ -461,7 +461,7 @@ const item = <const Name extends string>(name: Name, tags: string[], maxStack = 
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags,
   });
 
@@ -471,7 +471,7 @@ const weaponItem = <const Name extends string>(name: Name) =>
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["weapon", "canopy_weapon", "starwatch"] as string[],
     weapon: `weapon.${name}`,
     instanceSchema: "weapon",
@@ -486,38 +486,10 @@ const accessory = <const Name extends string>(
     name: `item.${name}.name`,
     description: `item.${name}.desc`,
     maxStack: 1,
-    sprite: LOOKS[name] ?? `item.${name}`,
+    sprite: `item.${name}`,
     tags: ["accessory"] as string[],
     accessory: { effects },
   });
-
-/** Things of Starwatch that are a look of something already drawn (a ramp swap, D-083). */
-const LOOKS: Partial<Record<string, string>> = {
-  relic_star_atlas: "item.chart@staratlas",
-  relic_heartwood_cup: "item.honey@heartwoodcup",
-  relic_crane_hook: "item.lantern@cranehook",
-  relic_brass_astrolabe: "item.thistle_ring@astrolabe",
-  starwatch_map: "item.burrow_map@starwatch",
-  starbeam_lens: "item.seed_sling@starbeam",
-  fallen_star_heart: "item.great_puffbun_trophy@starheart",
-  tenders_clock_key: "item.chart@clockkey",
-  aether_locket: "item.thistle_ring@aether",
-  heartstring_band: "item.thistle_ring@heartstring",
-  star_pendant: "item.feather_sash@starpendant",
-  golemancer_gloves: "item.captains_sash@golemancer",
-  sap_charm_ring: "item.thistle_ring@sapcharm",
-  moon_earring: "item.thistle_ring@moon",
-  clockwork_brooch: "item.feather_sash@clockwork",
-  stardust_pin: "item.thistle_ring@stardust",
-  gear_hammer: "item.twig_blade@gearhammer",
-  bolt_thrower: "item.gale_longbow@boltthrower",
-  thorn_whip: "item.ivy_stiletto@thornwhip",
-  feather_knives: "item.thistle_knives@heron",
-  starfall_bow: "item.gale_longbow@starfall",
-  starmetal_sabre: "item.twig_blade@starmetal",
-  starmetal_longbow: "item.gale_longbow@starmetal",
-  sapsteel_greatblade: "item.twig_blade@sapsteel",
-};
 
 export const starwatchItems = [
   // The relic set (5.8), bought by Fennick.
@@ -532,7 +504,7 @@ export const starwatchItems = [
     name: "item.starbeam_lens.name",
     description: "item.starbeam_lens.desc",
     maxStack: 1,
-    sprite: "item.seed_sling@starbeam",
+    sprite: "item.starbeam_lens",
     tags: ["tool", "dungeon_item"] as string[],
     use: { kind: "sling", range: 6, pad: "block.root_span", lens: true },
   }),
@@ -676,12 +648,12 @@ const cube = { solid: true, walkableTop: true, shape: "cube", minTier: 0 } as co
 export const starwatchBlocks = [
   // The three rings' ground (10.3): the workshop's iron deck, the grove's heartwood ground,
   // the observatory's starstone mosaic, and brass for the walls.
-  dungeonBlock("sw_deck", { top: "block.iron_block.top", front: "block.iron_block.front" }),
-  dungeonBlock("sw_grove", { top: "block.ark_glade.top", front: "block.ark_glade.front" }, 3),
-  dungeonBlock("sw_mosaic", { top: "block.starstone.top", front: "block.starstone.front" }),
-  dungeonBlock("sw_brass", { top: "block.vault_wall.top", front: "block.vault_wall.front" }),
+  dungeonBlock("sw_deck", { top: "block.sw_deck.top", front: "block.sw_deck.front" }, 3),
+  dungeonBlock("sw_grove", { top: "block.sw_grove.top", front: "block.sw_grove.front" }, 3),
+  dungeonBlock("sw_mosaic", { top: "block.sw_mosaic.top", front: "block.sw_mosaic.front" }, 3),
+  dungeonBlock("sw_brass", { top: "block.sw_brass.top", front: "block.sw_brass.front" }, 3),
   // The Old Crane's iron, and the glowing roots of the grove.
-  dungeonBlock("crane_iron", { top: "block.iron_block.top", front: "block.iron_block.front" }),
+  dungeonBlock("crane_iron", { top: "block.sw_deck.top", front: "block.sw_deck.front" }),
   dungeonBlock(
     "glow_root",
     { top: "block.glow_moss_patch.top", front: "block.glow_moss_patch.front" },
@@ -690,15 +662,18 @@ export const starwatchBlocks = [
   ),
   // The floors below (10.3): the Clockwork Halls' brass, the Root Galleries' living walls and
   // the Star Vault's crystal.
-  dungeonBlock("clock_floor", { top: "block.iron_block.top", front: "block.iron_block.front" }),
-  dungeonBlock("clock_wall", { top: "block.vault_wall.top", front: "block.vault_wall.front" }),
-  dungeonBlock("roots_floor", { top: "block.root_floor.top", front: "block.root_wall.front" }),
-  dungeonBlock("roots_wall", { top: "block.root_wall.top", front: "block.root_wall.front" }),
+  dungeonBlock("clock_floor", { top: "block.clock_floor.top", front: "block.clock_floor.front" }),
+  dungeonBlock("clock_wall", { top: "block.clock_wall.top", front: "block.clock_wall.front" }),
+  dungeonBlock("roots_floor", { top: "block.roots_floor.top", front: "block.roots_floor.front" }),
+  dungeonBlock("roots_wall", { top: "block.roots_wall.top", front: "block.roots_wall.front" }),
   dungeonBlock("starvault_floor", {
-    top: "block.reach_geode.top",
-    front: "block.reach_rock.front",
+    top: "block.starvault_floor.top",
+    front: "block.starvault_floor.front",
   }),
-  dungeonBlock("starvault_wall", { top: "block.reach_rock.top", front: "block.reach_rock.front" }),
+  dungeonBlock("starvault_wall", {
+    top: "block.starvault_wall.top",
+    front: "block.starvault_wall.front",
+  }),
   dungeonBlock(
     "star_crystal_block",
     { top: "block.geode.top", front: "block.geode.front" },
@@ -789,30 +764,28 @@ const piece = (
 
 export const starwatchPieces = [
   // A stalled golem (5.8): wound by hand, it walks its old path and sets its block on a plate.
-  piece("stalled_golem", "wind_golem", true, "creature.foreman@stalledgolem", {
-    done: "creature.foreman@stalledgolem",
+  piece("stalled_golem", "wind_golem", true, "te.stalled_golem.idle", {
+    done: "te.stalled_golem.done",
   }),
   // A sap valve (5.8): turned open or shut by hand, as a vent is plugged (D-114).
-  piece("sap_valve", "sap_valve", true, "te.wind_vent.idle@sapvalve", {
-    open: "te.wind_vent.plugged@sapvalve",
-  }),
+  piece("sap_valve", "sap_valve", true, "te.sap_valve.idle", { open: "te.sap_valve.open" }),
   // A root bridge's root: it grows over the gap beside it while sap reaches it.
-  piece("root_bridge", "root_bridge", true, "te.sprout_socket.idle@rootbridge", {
-    grown: "te.sprout_socket.grown@rootbridge",
+  piece("root_bridge", "root_bridge", true, "te.root_bridge.idle", {
+    grown: "te.root_bridge.grown",
   }),
   // A sap spring (5.8): an empty bucket held to it fills with sap, endlessly.
-  piece("sap_spring", "sap_spring", true, "te.birdbath.idle@sapspring", {}, [
+  piece("sap_spring", "sap_spring", true, "te.sap_spring.idle", {}, [
     { kind: "light", value: 1, color: "warm" },
   ]),
   // A trace plate (5.8): a constellation painted over it, traced there by day as well.
-  piece("trace_plate", "trace_plate", false, "te.pressure_plate.idle@traceplate", {
-    traced: "te.pressure_plate.pressed@traceplate",
+  piece("trace_plate", "trace_plate", false, "te.trace_plate.idle", {
+    traced: "te.trace_plate.traced",
   }),
   // A gear of the clock tower (5.8): turned a quarter by hand.
-  piece("clock_gear", "gear", true, "te.turning_statue.idle@gear", {
-    e: "te.turning_statue.e@gear",
-    s: "te.turning_statue.s@gear",
-    w: "te.turning_statue.w@gear",
+  piece("clock_gear", "gear", true, "te.clock_gear.idle", {
+    e: "te.clock_gear.e",
+    s: "te.clock_gear.s",
+    w: "te.clock_gear.w",
   }),
   // The beam rooms (5.8, D-184): a lightwell throws starlight south, a mirror sends it on the
   // way it faces (the Starbeam Lens turns it to face the way its holder faces), a star
@@ -820,26 +793,21 @@ export const starwatchPieces = [
   piece("star_window", "beam", true, "te.lightwell", {}, [
     { kind: "light", value: 2, color: "sky" },
   ]),
-  piece("star_mirror", "statue", true, "te.turning_statue.idle@mirror", {
-    e: "te.turning_statue.e@mirror",
-    s: "te.turning_statue.s@mirror",
-    w: "te.turning_statue.w@mirror",
+  piece("star_mirror", "statue", true, "te.star_mirror.idle", {
+    e: "te.star_mirror.e",
+    s: "te.star_mirror.s",
+    w: "te.star_mirror.w",
   }),
-  piece(
-    "star_crystal",
-    "crystal",
-    true,
-    "te.light_crystal.idle@starcrystal",
-    { lit: "te.light_crystal.idle@starcrystallit" },
-    [{ kind: "light", value: 2, color: "sky" }],
-  ),
+  piece("star_crystal", "crystal", true, "te.star_crystal.idle", { lit: "te.star_crystal.lit" }, [
+    { kind: "light", value: 2, color: "sky" },
+  ]),
   // A star socket (5.8): the Starbeam Lens charges it for a while.
   piece(
     "star_socket",
     "star_socket",
     true,
-    "te.sprout_socket.idle@starsocket",
-    { charged: "te.sprout_socket.grown@starsocket" },
+    "te.star_socket.idle",
+    { charged: "te.star_socket.charged" },
     [{ kind: "light", value: 1, color: "sky" }],
   ),
 ] as const;
@@ -2507,7 +2475,7 @@ export const starwatchMural = defineMural({
     "mural.starwatch.4",
     "mural.starwatch.5",
   ],
-  sprite: "ui.mural.rootcellar@starwatch",
+  sprite: "ui.mural.starwatch",
 });
 
 const at = (name: string, cell: [number, number]) => ({ room: `room.${name}`, at: cell }) as const;

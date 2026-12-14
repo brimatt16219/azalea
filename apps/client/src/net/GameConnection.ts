@@ -118,6 +118,8 @@ export interface SyncedCreature {
   statusEnds?: readonly number[];
   /** Its strands' aspects joined by commas, an unravelled one marked `~` (v0.7, 5.10). */
   strands?: string;
+  /** The constellation a shifting boss stands in, and the tick its opening closes at (D-370). */
+  sky?: string;
 }
 
 /** A barn animal on our island (v0.4, 5.9). */
