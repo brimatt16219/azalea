@@ -84,6 +84,7 @@ function addZone(snapshot: RoomSnapshot, zone: ZoneSyncState): void {
       petX: player.petX,
       petY: player.petY,
       petH: player.petH,
+      familiar: player.familiar,
       lastSeq: player.lastSeq,
       woozy: player.woozy,
       line: player.line,

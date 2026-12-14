@@ -2141,6 +2141,15 @@ export type GameAction =
       readonly callings: readonly string[];
       readonly rank: number;
     }
+  /** Dev tools only: the world's counts raised to at least these, by kind and id (v0.9). */
+  | {
+      readonly type: "devCount";
+      readonly counts: readonly {
+        readonly kind: string;
+        readonly id: string;
+        readonly to: number;
+      }[];
+    }
   /** Dev tools only: Field Journal entries known straight away (v0.7 row 7b, section 8). */
   | {
       readonly type: "devResearch";

@@ -1,4 +1,5 @@
 import { balance, type StringKey } from "@azalea/content";
+import { FamiliarPicker } from "./GolemScreens";
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { input, usePlay, useWorldView } from "../services";
@@ -133,6 +134,7 @@ export function CallingScreen() {
           />
         ))}
       </ul>
+      <FamiliarPicker />
     </Sheet>
   );
 }

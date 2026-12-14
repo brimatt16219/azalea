@@ -26,6 +26,8 @@ export interface DevKit {
   readonly callings?: { readonly callings: readonly string[]; readonly rank: number };
   /** Field Journal entries known at once, with what they need (v0.7 row 7b). */
   readonly research?: readonly string[];
+  /** The world's counts raised to at least these (soothed creatures for familiars, v0.9). */
+  readonly counts?: readonly { readonly kind: string; readonly id: string; readonly to: number }[];
 }
 
 const sproutCapstone = content.blooms.find((bloom) => bloom.index === 1)?.capstone;
@@ -865,6 +867,32 @@ export const DEV_KITS: readonly DevKit[] = [
       { item: "item.torch", count: 2 },
     ],
     hour: balance.sleep.fromHour,
+  },
+  {
+    id: "golems",
+    label: "Canopy: Golems and familiars",
+    flags: ["bloom.1", "bloom.2", "bloom.3"],
+    // A bench, two bodies and cores, flags, a program card, a pool, familiar charms and
+    // owls and puffbuns soothed enough to bind (v0.9, 5.5).
+    items: [
+      { item: "item.golem_bench", count: 2 },
+      { item: "item.golem_body_clay", count: 1 },
+      { item: "item.golem_body_wood", count: 1 },
+      { item: "item.golem_core_harvest_nectar", count: 1 },
+      { item: "item.golem_core_carry_nectar", count: 1 },
+      { item: "item.field_flag", count: 4 },
+      { item: "item.program_card", count: 1 },
+      { item: "item.stone_pool", count: 1 },
+      { item: "item.wood_chest", count: 2 },
+      { item: "item.familiar_charm", count: 2 },
+      { item: "item.ritual_altar", count: 1 },
+      { item: "item.nectar_dynamo", count: 1 },
+      { item: "item.scribes_table", count: 1 },
+    ],
+    counts: [
+      { kind: "soothed", id: "creature.mirror_owl", to: 25 },
+      { kind: "soothed", id: "creature.puffbun", to: 25 },
+    ],
   },
   { id: "rain", label: "Rain", items: [], weather: "weather.rain" },
 ];

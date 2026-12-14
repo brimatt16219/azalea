@@ -1181,6 +1181,7 @@ export class WorldHost {
         if (kit.items.length > 0) act({ type: "devGive", profileId, items: kit.items });
         if (kit.callings) act({ type: "devCallings", profileId, ...kit.callings });
         if (kit.research) act({ type: "devResearch", profileId, entries: kit.research });
+        if (kit.counts) this.apply({ type: "devCount", counts: kit.counts });
         return;
       }
       case "give":
@@ -4010,6 +4011,7 @@ export class WorldHost {
         petX: player.petAt?.x ?? 0,
         petY: player.petAt?.y ?? 0,
         petH: player.petAt?.h ?? 0,
+        familiar: player.familiars?.active ?? "",
         lastSeq: meta.lastSeq,
         woozy: player.modifiers.some((held) => held.id === balance.time.woozy),
         hearts: Math.ceil(player.health / balance.character.hpPerHeart),

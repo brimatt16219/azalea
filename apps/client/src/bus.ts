@@ -131,6 +131,8 @@ export interface GameEvents extends Record<string, unknown> {
   "world:sign": { cell: Cell };
   /** The player used a Calling Stone (v0.7, 11.1). The UI opens the callings. */
   "world:callingStone": { cell: Cell };
+  /** The player used a golem bench (v0.9, 11.1). The UI opens its screen. */
+  "world:golemBench": { cell: Cell };
   /** Stargazing pieces (v0.9, 11.1): the telescope, the attunement altar and the grindstone. */
   "world:stargaze": { cell: Cell };
   "world:starAltar": { cell: Cell };

@@ -1,4 +1,5 @@
 import { balance, content, type RecipeDef, type StringKey } from "@azalea/content";
+import { ProgramPanel } from "./GolemScreens";
 import type { ItemStack } from "@azalea/protocol";
 import { toolOf, toolStats } from "@azalea/sim";
 import { t } from "../i18n";
@@ -47,6 +48,10 @@ export function WorkbenchScreen() {
       {station === "station.font" && panel?.kind === "workbench" && <FontPanel cell={panel.cell} />}
       {/* The Scribe's Table composes spells (v0.9, 11.1). */}
       {station === "station.scribes_table" && <ScribePanel />}
+      {/* Program cards are written there too (v0.9, call 37). */}
+      {station === "station.scribes_table" && panel?.kind === "workbench" && panel.cell && (
+        <ProgramPanel cell={panel.cell} />
+      )}
       {/* The starlight altar also merges crystals (v0.9, 5.3). */}
       {station === "station.starlight_altar" && panel?.kind === "workbench" && panel.cell && (
         <Button

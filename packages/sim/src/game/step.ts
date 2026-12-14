@@ -229,6 +229,12 @@ export function stepGame(state: GameState, action: GameAction, ctx: GameContext)
     draft.almanacDirty = true;
     return settled(draft);
   }
+  if (action.type === "devCount") {
+    for (const { kind, id, to } of action.counts) {
+      draft.count(kind, id, to - (draft.counters[`${kind}:${id}`] ?? 0));
+    }
+    return settled(draft);
+  }
   if (action.type === "setRegion") {
     if (!draft.lookups.region(action.region) || draft.sky.region === action.region) {
       return { state, events: [], reject: "not_allowed" };

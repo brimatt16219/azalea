@@ -191,6 +191,7 @@ type PlayerAction = Exclude<
       | "setWeather"
       | "setClock"
       | "setRegion"
+      | "devCount"
       | "finishQuests"
       | "refresh"
       | "spawnCreature";

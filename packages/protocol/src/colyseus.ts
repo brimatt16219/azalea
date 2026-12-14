@@ -35,6 +35,8 @@ export const PlayerState = schema(
     petX: t.float32(),
     petY: t.float32(),
     petH: t.int8(),
+    /** The familiar beside the character, or empty for none (v0.9, 5.5). */
+    familiar: t.string(),
     /** The last movement input the host has applied, so the client can replay the rest. */
     lastSeq: t.uint32(),
     /** True while the character is woozy from a night without sleep. */

@@ -1,5 +1,6 @@
 import { HOME_TEMPLATE, balance, content, zoneTemplates, type CookNeed } from "@azalea/content";
 import type {
+  Golems,
   Activity,
   Appearance,
   Pet,
@@ -61,6 +62,20 @@ import {
   type ZoneView,
 } from "@azalea/sim";
 
+/** Our familiars as the host tells us of them (v0.9, 5.5). */
+export interface FamiliarsView {
+  readonly bound: readonly string[];
+  readonly active: string | null;
+  readonly trickReady: boolean;
+}
+
+/** What a familiar's trick found: a spot, an aspect or an item. */
+export interface FamiliarFound {
+  readonly trick: string;
+  readonly at?: { readonly x: number; readonly y: number } | undefined;
+  readonly aspect?: string | undefined;
+  readonly item?: string | undefined;
+}
 /** The lookups every client module shares: block numbers and every definition by id. */
 /** The probe's reading of a signal network (v0.6, 5.5). */
 export type ProbedView = Extract<ServerMessage, { type: "probed" }>["payload"]["pieces"];
@@ -212,6 +227,10 @@ export type MirrorChange =
   | { kind: "aboard" }
   /** The compass we carry points somewhere new, or nowhere (D-247). */
   | { kind: "compass" }
+  /** The world's golems moved, worked or rested (v0.9, 5.5). */
+  | { kind: "golems" }
+  /** Our familiars changed, or a trick found something (v0.9, 5.5). */
+  | { kind: "familiars"; found?: FamiliarFound }
   /** The Helm we looked at, with home's sail area (D-192). */
   | { kind: "helm"; x: number; y: number; z: number; sails: number }
   /** What the probe read, for us (v0.6, 5.5). */
@@ -435,6 +454,11 @@ export interface WorldMirror {
   readonly aboard: { x: number; y: number; z: number; helm: boolean } | null;
   /** Where the compass we carry points, a spot in our zone (D-247). */
   readonly compass: { x: number; y: number } | null;
+  /** The world's golems, and when (in `performance.now()` time) they were told (v0.9, 5.5). */
+  readonly golems: Golems["list"];
+  readonly golemsAt: number;
+  /** Our familiars: those bound, the one beside us, and whether its trick is ready today. */
+  readonly familiars: FamiliarsView;
   /** The villagers' jobs (6.7). */
   readonly jobs: readonly VillagerJob[];
   /** Plots the players raised, by `plotKey`, with the feature each came with. */
@@ -544,6 +568,9 @@ export function createWorldMirror(): WorldMirror {
   let eddy: EddyView | null = null;
   let aboard: { x: number; y: number; z: number; helm: boolean } | null = null;
   let compass: { x: number; y: number } | null = null;
+  let golems: Golems["list"] = [];
+  let golemsAt = 0;
+  let familiars: FamiliarsView = { bound: [], active: null, trickReady: false };
   let jobs: readonly VillagerJob[] = [];
   const plots = new Map<string, { feature?: string }>();
   const offers = new Map<string, readonly string[]>();
@@ -1133,6 +1160,17 @@ export function createWorldMirror(): WorldMirror {
         compass = message.payload.target;
         emit({ kind: "compass" });
         return;
+      case "golems":
+        golems = message.payload.list;
+        golemsAt = typeof performance === "undefined" ? 0 : performance.now();
+        emit({ kind: "golems" });
+        return;
+      case "familiars": {
+        const { found, ...rest } = message.payload;
+        familiars = rest;
+        emit(found ? { kind: "familiars", found } : { kind: "familiars" });
+        return;
+      }
       case "voyage":
         voyage = message.payload;
         aboard = null;
@@ -1422,6 +1460,15 @@ export function createWorldMirror(): WorldMirror {
     },
     get compass() {
       return compass;
+    },
+    get golems() {
+      return golems;
+    },
+    get golemsAt() {
+      return golemsAt;
+    },
+    get familiars() {
+      return familiars;
     },
     get jobs() {
       return jobs;

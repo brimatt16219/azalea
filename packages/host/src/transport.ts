@@ -27,6 +27,7 @@ export interface SyncPlayer {
   readonly petX: number;
   readonly petY: number;
   readonly petH: number;
+  readonly familiar: string;
   readonly lastSeq: number;
   readonly woozy: boolean;
   /** Hearts left, for friends to see. */

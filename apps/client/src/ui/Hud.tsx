@@ -1,4 +1,5 @@
 import { Minimap } from "./Minimap";
+import { familiarSees } from "./golems";
 import { balance, content, type StringKey } from "@azalea/content";
 import { SIM_TICK_RATE } from "@azalea/sim";
 import { lookups } from "../net/WorldMirror";
@@ -28,6 +29,7 @@ import { downSecondsLeft, readyShare } from "./weapons";
 import { hasDungeonMap } from "./dungeonNotes";
 import { EddyBar } from "./EddyScreens";
 import { CallingBadge, CompassDial } from "./CallingScreen";
+import { FamiliarBadge } from "./GolemScreens";
 
 const HOTBAR = balance.inventory.hotbarSlots;
 /** Chat lines stay this long after the last one arrived. */
@@ -160,6 +162,7 @@ function DownScreen() {
 /** In a dungeon: the small keys of this floor, the Keeper's key and the map (6.9). */
 function DungeonBar() {
   const dungeon = usePlay((state) => state.dungeon);
+  const mapSight = usePlay((state) => familiarSees(state.familiar, "mapSight"));
   const floor = usePlay((state) => state.floor);
   const open = usePlay((state) => state.open);
   const inventory = usePlay((state) => state.inventory);
@@ -173,7 +176,7 @@ function DungeonBar() {
       {dungeon.keeperKey && (
         <span className={`${frame} px-2 py-1 text-sm`}>{t("ui.dungeon.keeperKey")}</span>
       )}
-      {hasDungeonMap(dungeon, inventory) && (
+      {hasDungeonMap(dungeon, inventory, mapSight) && (
         <Button quiet onClick={() => open({ kind: "map" })}>
           {t("ui.map.title")}
         </Button>
@@ -541,6 +544,7 @@ export function Hud() {
         <PlacingLine />
         <AssigningLine />
         <ServicePickLine />
+        <GolemPickLine />
         <NoteLine />
         <div className="flex flex-wrap items-center justify-center gap-1">
           <AimLine />
@@ -555,6 +559,7 @@ export function Hud() {
         <div className="flex flex-wrap items-end justify-center gap-1">
           <CompassDial />
           <CallingBadge />
+          <FamiliarBadge />
           <WeaponBars />
         </div>
         <Hotbar />
@@ -597,6 +602,21 @@ function AssigningLine() {
           : t(`ui.hud.jobSite.${assigning.kind}`, { name })}
       </span>
       <Button quiet className="pointer-events-auto" onClick={() => assignJob(null)}>
+        {t("ui.hud.stopPlacing")}
+      </Button>
+    </div>
+  );
+}
+
+/** A golem's flag or chest being picked in the world (v0.9, 11.1): what to aim at, and a way out. */
+function GolemPickLine() {
+  const pick = usePlay((state) => state.golemPick);
+  const pickForGolem = usePlay((state) => state.pickForGolem);
+  if (!pick) return null;
+  return (
+    <div role="status" className={`${frame} flex items-center gap-2 px-2 py-1`}>
+      <span>{t(pick.list === "flags" ? "ui.hud.pickFlag" : "ui.hud.pickGolemChest")}</span>
+      <Button quiet className="pointer-events-auto" onClick={() => pickForGolem(null)}>
         {t("ui.hud.stopPlacing")}
       </Button>
     </div>
