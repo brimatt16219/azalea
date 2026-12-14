@@ -2,6 +2,7 @@ import {
   GROUND_Z,
   HOME_ZONE,
   blownDoors,
+  checkTrace,
   columnOf,
   doorCell,
   statueWay,
@@ -29,9 +30,9 @@ import { spawnCreature } from "./combat";
 import { bounce } from "./traversal";
 import { ruleEvents } from "./tick";
 import { componentOf, ticks, type Draft, type ZoneDraft } from "./draft";
-import { addXp } from "./skills";
+import { addXp, reaches } from "./skills";
 import { islandBossSoothed, wakeWaystone } from "./sky";
-import { addStacks, takeFromSlot } from "./inventory";
+import { addStack, addStacks, hasRoomFor, takeFromSlot, withSlot } from "./inventory";
 import type { GameLookups } from "./lookups";
 import type { Cell, DungeonState, GameReject, Player, Spot, ZoneState } from "./state";
 
@@ -339,6 +340,7 @@ export function dungeonTick(draft: Draft): void {
       if (room.def.puzzle?.kind === "gust") blowGusts(draft, zone, room);
       thawPillars(draft, zone, room);
       warmVents(draft, zone, room);
+      dimSockets(draft, zone, room);
     }
     // A trial nobody is in any more ends where it was, with nothing lost (D-115).
     for (const room of found.rooms) {
@@ -447,6 +449,206 @@ function warmVents(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
     void until;
     const look = solved ? "cooled" : null;
     zone.putEntity({ ...vent, state: { ...vent.state, fixture: { ...rest, look } } });
+  }
+}
+
+// Starwatch (v0.9, 5.8, D-368)
+
+/** What a stalled golem sets down on the plate it walks onto. */
+const GOLEM_BLOCK = "te.stalled_golem";
+
+/** The root a sap room's bridge grows of (5.8). */
+const ROOT_SPAN = "block.root_span";
+
+const WAY_STEPS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] } as const;
+
+/**
+ * A stalled golem wound by hand walks the way its map faces it, over open
+ * ground, and stops beside the first plate it meets with its block set down
+ * on it for good (rule 7: one player holds one plate, the golem the other).
+ * It walks once; someone standing in its way holds it up (`blocked`), and a
+ * golem that has walked is done.
+ */
+function windGolem(
+  draft: Draft,
+  zone: ZoneDraft,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  if (!fixture || fixture.look === "done") return "not_allowed";
+  const [dx, dy] = WAY_STEPS[columnAt(room, entity)?.facing ?? "s"];
+  let x = entity.x;
+  let y = entity.y;
+  for (let step = 0; step < room.w + room.h; step++) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (!inRoom(room, nx, ny)) return "blocked";
+    const next = zone.entity(nx, ny, entity.z);
+    const plate = next?.state.fixture;
+    if (next && plate && fixtureRole(draft.lookups, next.def) === "plate") {
+      zone.putEntity({
+        ...next,
+        state: { ...next.state, fixture: { ...plate, block: GOLEM_BLOCK, look: "pressed" } },
+      });
+      zone.removeEntity(entity.x, entity.y, entity.z);
+      zone.putEntity({
+        ...entity,
+        x,
+        y,
+        state: { ...entity.state, fixture: { ...fixture, look: "done" } },
+      });
+      checkPuzzle(draft, zone, room);
+      return undefined;
+    }
+    if (next || standsIn(draft, zone, nx, ny) || !standable(zone, nx, ny)) return "blocked";
+    x = nx;
+    y = ny;
+  }
+  return "blocked";
+}
+
+/**
+ * A sap valve is turned open or shut by hand (5.8), and the room's root
+ * bridge grows over its gap once every valve that feeds it is open and
+ * every valve that leaks is shut. A grown bridge stays (D-095).
+ */
+function turnValve(
+  draft: Draft,
+  zone: ZoneDraft,
+  room: PlacedRoom,
+  entity: TileEntity,
+): GameReject | undefined {
+  const fixture = entity.state.fixture;
+  if (!fixture) return "not_allowed";
+  const look = fixture.look === "open" ? null : "open";
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
+  const valves = piecesOfRole(draft, zone, room, "sap_valve");
+  const right = valves.every(
+    (one) => (one.state.fixture?.look === "open") === (columnAt(room, one)?.feeds === true),
+  );
+  if (right) {
+    for (const bridge of piecesOfRole(draft, zone, room, "root_bridge")) {
+      const own = bridge.state.fixture;
+      if (!own || own.look === "grown") continue;
+      zone.putEntity({ ...bridge, state: { ...bridge.state, fixture: { ...own, look: "grown" } } });
+      const way = CARDINALS.find(([sx, sy]) => chasmAt(zone, bridge.x + sx, bridge.y + sy));
+      if (way) growPad(draft, zone, bridge.x, bridge.y, bridge.z - 1, way[0], way[1], ROOT_SPAN);
+    }
+  }
+  checkPuzzle(draft, zone, room);
+  return undefined;
+}
+
+/** A sap spring fills the empty bucket in hand with sap, endlessly (5.8). */
+function drawSap(draft: Draft, player: Player): GameReject | undefined {
+  const held = player.inventory[player.selected];
+  const full = held ? draft.lookups.item(held.item)?.fills?.["fluid.sap"] : undefined;
+  if (!held || !full) return "wrong_target";
+  const filled = draft.stacksOf(full, 1)[0] ?? null;
+  const left = held.count > 1 ? { ...held, count: held.count - 1 } : null;
+  let inventory = withSlot(player.inventory, player.selected, left);
+  if (filled) {
+    if (!left) inventory = withSlot(inventory, player.selected, filled);
+    else if (!hasRoomFor(inventory, filled, draft.lookups.item)) return "inventory_full";
+    else inventory = addStack(inventory, filled, draft.lookups.item).slots;
+  }
+  draft.setPlayer({ ...player, inventory });
+  draft.out.push({ type: "inventory", profileId: player.profileId });
+  return undefined;
+}
+
+/** Whether a clock gear shows the hour painted for it (5.8): north is where it starts. */
+function gearShows(room: PlacedRoom, gear: TileEntity): boolean {
+  const time = columnAt(room, gear)?.time ?? "n";
+  return (gear.state.fixture?.look ?? "n") === time;
+}
+
+/**
+ * A trace plate in reach traced with the constellation painted over it (5.8):
+ * by day as well, since the vault's ceiling is painted. It shows it is traced
+ * for good, and its room's puzzle is looked at.
+ */
+export function tracePlate(
+  draft: Draft,
+  player: Player,
+  zone: ZoneDraft,
+  cell: Cell,
+  constellation: string,
+  pairs: readonly (readonly [number, number])[],
+): GameReject | undefined {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  const fixture = entity?.state.fixture;
+  const room = entity ? roomOfCell(draft, zone, cell.x, cell.y) : undefined;
+  if (!entity || !fixture || !room) return "wrong_target";
+  if (fixtureRole(draft.lookups, entity.def) !== "trace_plate") return "wrong_target";
+  if (!reaches(draft, player, cell)) return "too_far";
+  if (fixture.look === "traced") return "already_claimed";
+  if (columnAt(room, entity)?.constellation !== constellation) return "wrong_trace";
+  if (!checkTrace(constellation, pairs)) return "wrong_trace";
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, look: "traced" } },
+  });
+  checkPuzzle(draft, zone, room);
+  return undefined;
+}
+
+/** Whether a cell holds a trace plate (5.8), for the `trace` action. */
+export function isTracePlate(draft: Draft, zone: ZoneDraft, cell: Cell): boolean {
+  const entity = zone.entity(cell.x, cell.y, cell.z);
+  return !!entity && fixtureRole(draft.lookups, entity.def) === "trace_plate";
+}
+
+/**
+ * The Starbeam Lens on a star socket (5.8): charged for `socketSec`. Charging
+ * it again starts its time over. Returns false for anything else.
+ */
+export function chargeStarSocket(draft: Draft, zone: ZoneDraft, entity: TileEntity): boolean {
+  const fixture = entity.state.fixture;
+  if (!fixture || fixtureRole(draft.lookups, entity.def) !== "star_socket") return false;
+  const until = draft.tick + ticks(draft.balance.starwatch.socketSec);
+  zone.putEntity({
+    ...entity,
+    state: { ...entity.state, fixture: { ...fixture, look: "charged", until } },
+  });
+  return true;
+}
+
+/**
+ * The Starbeam Lens on a mirror (5.8): it turns to face the way the lens's
+ * holder faces. Returns false for anything that is not a turning statue.
+ */
+export function aimMirror(
+  draft: Draft,
+  zone: ZoneDraft,
+  entity: TileEntity,
+  way: readonly [number, number],
+): boolean {
+  const fixture = entity.state.fixture;
+  if (!fixture || fixtureRole(draft.lookups, entity.def) !== "statue") return false;
+  const [dx, dy] = way;
+  const look = dx > 0 ? "e" : dx < 0 ? "w" : dy > 0 ? "s" : null;
+  zone.putEntity({ ...entity, state: { ...entity.state, fixture: { ...fixture, look } } });
+  const room = roomOfCell(draft, zone, entity.x, entity.y);
+  if (room?.def.puzzle?.kind === "beam") shine(draft, zone, room);
+  return true;
+}
+
+/**
+ * A charged star socket goes dark when its time is up, unless its room's
+ * puzzle is solved: then it stays charged for good (D-095).
+ */
+function dimSockets(draft: Draft, zone: ZoneDraft, room: PlacedRoom): void {
+  const solved = (zone.dungeon?.solved ?? []).includes(room.def.id);
+  for (const socket of piecesOfRole(draft, zone, room, "star_socket")) {
+    const fixture = socket.state.fixture;
+    if (fixture?.look !== "charged" || fixture.until === undefined) continue;
+    if (!solved && draft.tick < fixture.until) continue;
+    const { until, ...rest } = fixture;
+    void until;
+    const look = solved ? "charged" : null;
+    zone.putEntity({ ...socket, state: { ...socket.state, fixture: { ...rest, look } } });
   }
 }
 
@@ -1142,6 +1344,10 @@ const PIECE_ROLES: readonly string[] = [
   "cross_lock",
   "honey_door",
   "cross",
+  "root_bridge",
+  "trace_plate",
+  "gear",
+  "star_socket",
 ];
 
 /** What each piece shows when it is done. */
@@ -1164,6 +1370,9 @@ const DONE_LOOK: Readonly<Record<string, string>> = {
   cross_lock: "open",
   honey_door: "open",
   cross: "sprouted",
+  root_bridge: "grown",
+  trace_plate: "traced",
+  star_socket: "charged",
 };
 
 /** The leaf pad a vine root grows over a gap (5.12). */
@@ -1313,7 +1522,11 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
       (one.role !== "brew" || kind === "brew") &&
       (one.role !== "cross_lock" || kind === "pollen") &&
       (one.role !== "honey_door" || kind === "honey") &&
-      (one.role !== "cross" || kind === "cross"),
+      (one.role !== "cross" || kind === "cross") &&
+      (one.role !== "root_bridge" || kind === "sap") &&
+      (one.role !== "trace_plate" || kind === "trace") &&
+      (one.role !== "gear" || kind === "clock") &&
+      (one.role !== "star_socket" || kind === "stars"),
   );
   if (pieces.length === 0) return false;
   const vents = pieces.filter((one) => one.role === "vent");
@@ -1321,7 +1534,12 @@ function puzzleDone(draft: Draft, zone: ZoneDraft, room: PlacedRoom): boolean {
   if (vents.length > 0 && plugged < vents.length - 1) return false;
   return pieces
     .filter((one) => one.role !== "vent")
-    .every((one) => one.entity.state.fixture?.look === DONE_LOOK[one.role]);
+    .every((one) =>
+      // A clock gear is done when it shows the hour painted for it (Starwatch, 5.8).
+      one.role === "gear"
+        ? gearShows(room, one.entity)
+        : one.entity.state.fixture?.look === DONE_LOOK[one.role],
+    );
 }
 
 /**
@@ -1692,6 +1910,21 @@ export function useFixture(
       return drawHoney(draft, zone, player, entity);
     case "cross":
       return sowCross(draft, zone, player, room, entity);
+    case "wind_golem":
+      return windGolem(draft, zone, room, entity);
+    case "sap_valve":
+      return turnValve(draft, zone, room, entity);
+    case "sap_spring":
+      return drawSap(draft, player);
+    case "gear": {
+      // A quarter clockwise; the clock is looked at at once (5.8).
+      zone.putEntity({
+        ...entity,
+        state: { ...entity.state, fixture: { ...fixture, look: turnedLook(fixture.look) } },
+      });
+      checkPuzzle(draft, zone, room);
+      return undefined;
+    }
     case "reagent": {
       // A reagent shelf gives one of its reagent each time, endlessly (5.10).
       const gives = columnAt(room, cell)?.gives;

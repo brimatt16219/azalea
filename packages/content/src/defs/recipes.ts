@@ -43,6 +43,7 @@ import { ritualRecipes } from "./rituals";
 import { aspectryRecipes, infusionRecipes } from "./aspectry";
 import { bigWorksRecipes } from "./bigWorks";
 import { sparkMachineRecipes } from "./sparkMachines";
+import { starwatchRecipes } from "./starwatch";
 import { logisticsRecipes } from "./logistics";
 import { signalRecipes } from "./signals";
 import { railRecipes } from "./rails";
@@ -964,6 +965,35 @@ export const recipes = [
   }),
   trade("hollis", "vial_golden", { out: ["item.vial_golden", 1], pels: 400, perDay: 1, hearts: 4 }),
   trade("hollis", "vial_giant", { out: ["item.vial_giant", 1], pels: 400, perDay: 1, hearts: 4 }),
+  // Otis the clockmaker (v0.9, 5.7): golem bodies, cores, benches, flags and program cards.
+  trade("otis", "golem_bench", { out: ["item.golem_bench", 1], pels: 200, perDay: 2 }),
+  trade("otis", "field_flag", { out: ["item.field_flag", 4], pels: 40, perDay: 4 }),
+  trade("otis", "program_card", { out: ["item.program_card", 1], pels: 80, perDay: 2 }),
+  trade("otis", "golem_body_clay", { out: ["item.golem_body_clay", 1], pels: 150, perDay: 2 }),
+  trade("otis", "golem_body_wood", {
+    out: ["item.golem_body_wood", 1],
+    pels: 200,
+    perDay: 2,
+    hearts: 1,
+  }),
+  trade("otis", "golem_body_copper", {
+    out: ["item.golem_body_copper", 1],
+    pels: 320,
+    perDay: 1,
+    hearts: 3,
+  }),
+  trade("otis", "golem_core_harvest_nectar", {
+    out: ["item.golem_core_harvest_nectar", 1],
+    pels: 250,
+    perDay: 1,
+    hearts: 2,
+  }),
+  trade("otis", "golem_core_carry_nectar", {
+    out: ["item.golem_core_carry_nectar", 1],
+    pels: 250,
+    perDay: 1,
+    hearts: 2,
+  }),
   // Rowan, the heartwright (v0.9, 5.7): runes, the Font's pieces and the Thorn Charm.
   trade("rowan", "heart_rune_blank", { out: ["item.heart_rune_blank", 2], pels: 60, perDay: 8 }),
   trade("rowan", "thorn_charm", { out: ["item.thorn_charm", 1], pels: 80, perDay: 1 }),
@@ -1093,6 +1123,7 @@ export const recipes = [
   ...sparkRecipes,
   ...bigWorksRecipes,
   ...sparkMachineRecipes,
+  ...starwatchRecipes,
   ...logisticsRecipes,
   ...signalRecipes,
   ...railRecipes,

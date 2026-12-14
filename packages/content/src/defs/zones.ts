@@ -6,6 +6,7 @@ import { emberZone } from "./emberCrag";
 import { silentZone } from "./silentFoundry";
 import { reachZone } from "./wisteriaReach";
 import { arkZone } from "./overgrownArk";
+import { starwatchZone } from "./starwatch";
 import { stormReefZone } from "./galeRoost";
 import { frostZone } from "./frostSpire";
 import { duneZone } from "./duneAtoll";
@@ -56,6 +57,7 @@ export const zoneTemplates = [
   silentZone,
   reachZone,
   arkZone,
+  starwatchZone,
   // v0.5 (3.2): a voyage's strip of sky and a drifting island are made by the
   // rules with bounds of their own; these only name their kind.
   defineZoneTemplate({

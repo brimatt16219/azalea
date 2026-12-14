@@ -39,6 +39,7 @@ import { emberItems } from "./emberCrag";
 import { silentItems } from "./silentFoundry";
 import { reachItems } from "./wisteriaReach";
 import { arkItems } from "./overgrownArk";
+import { starwatchItems } from "./starwatch";
 import { roostItems } from "./galeRoost";
 import { frostItems } from "./frostSpire";
 import { treasureItems } from "./treasure";
@@ -392,6 +393,7 @@ export const items = priced([
   ...silentItems,
   ...reachItems,
   ...arkItems,
+  ...starwatchItems,
   ...treasureItems,
   ...festivalItems,
   // v0.4 stage C, the Town.

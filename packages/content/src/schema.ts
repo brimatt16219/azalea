@@ -332,6 +332,13 @@ export const ItemUseSchema = z.discriminatedUnion("kind", [
      * runs out. At home it is a Seed Sling.
      */
     bellows: z.literal(true).optional(),
+    /**
+     * The Starbeam Lens (v0.9, 5.8, D-368): its short beam turns the first
+     * mirror it meets to face the way its holder faces, or charges a star
+     * socket for a while. At home it grows a crystal in a lightwell a size,
+     * once a night.
+     */
+    lens: z.literal(true).optional(),
   }),
   /**
    * Used up when placed: its structure goes up at once, into empty cells only,
@@ -840,6 +847,14 @@ export const StatIdSchema = z.enum([
   "shockTime",
   "aetherRegen",
   "beeSpeed",
+  // v0.9 Starwatch (5.9): more Aether, hearts given grow back sooner, more star XP, golems
+  // you built work faster, and light and luck that only count at night.
+  "aether",
+  "heartRegrow",
+  "starXp",
+  "golemSpeed",
+  "nightLight",
+  "nightLuck",
 ]);
 export type StatId = z.infer<typeof StatIdSchema>;
 
@@ -1242,6 +1257,22 @@ export const FIXTURE_ROLES = [
   "comb_ward",
   "smoker",
   "cross",
+  /**
+   * Starwatch (v0.9, 5.8, D-368): a stalled golem walks its old path when
+   * wound and sets its block on a plate; a sap valve is turned open or shut
+   * by hand; a root bridge grows over its gap while every feeding valve of
+   * its room is open and every other shut; a sap spring fills an empty
+   * bucket with sap; a trace plate opens to its constellation traced at it;
+   * a clock gear turns a quarter by hand; a star socket is charged a while
+   * by the Starbeam Lens.
+   */
+  "wind_golem",
+  "sap_valve",
+  "root_bridge",
+  "sap_spring",
+  "trace_plate",
+  "gear",
+  "star_socket",
 ] as const;
 export type FixtureRole = (typeof FIXTURE_ROLES)[number];
 
@@ -3253,10 +3284,25 @@ export const PUZZLE_KINDS = [
   "honey",
   // The room's cross sprouted in its crop sticks, from the parents on its shelves (5.15).
   "cross",
+  // Starwatch (v0.9, 5.8): a root bridge grown by the room's sap valves set right.
+  "sap",
+  // Every trace plate traced with its constellation.
+  "trace",
+  // Every clock gear turned to the hour painted on the clock face.
+  "clock",
+  // Every star socket charged at once, by the Starbeam Lens.
+  "stars",
 ] as const;
 export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
 /** Puzzles only the dungeon item solves. */
-export const ITEM_PUZZLES: readonly PuzzleKind[] = ["bells", "sockets", "vents", "moss", "pollen"];
+export const ITEM_PUZZLES: readonly PuzzleKind[] = [
+  "bells",
+  "sockets",
+  "vents",
+  "moss",
+  "pollen",
+  "stars",
+];
 
 /** The air that drifts in a room (v0.7, 10.2): engine particles, drawing only. */
 export const ROOM_AIRS = ["petals", "fireflies", "glints", "pages", "threads"] as const;
@@ -3285,6 +3331,12 @@ export const RoomColumnSchema = z.strictObject({
   gives: ItemIdSchema.optional(),
   /** The species of a cross lock or a pollen bloom (v0.8, 5.15). */
   species: SpeciesIdSchema.optional(),
+  /** Whether a sap valve's channel feeds its room's root bridge (v0.9, 5.8); else it leaks. */
+  feeds: z.boolean().optional(),
+  /** The constellation painted over a trace plate (v0.9, 5.8). */
+  constellation: z.string().startsWith("constellation.").optional(),
+  /** The hour a clock gear must show, the way its hand points (north is where it starts). */
+  time: z.enum(["n", "e", "s", "w"]).optional(),
 });
 export type RoomColumn = z.infer<typeof RoomColumnSchema>;
 

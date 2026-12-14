@@ -183,6 +183,10 @@ export const balance = {
    * sits stunned this long; at home the glove powers a machine this long, and
    * throws again only after its wait.
    */
+  // Starwatch (v0.9, 5.8, D-368): how long the Starbeam Lens charges a star socket.
+  starwatch: {
+    socketSec: 12,
+  },
   foundryIsland: {
     socketSec: 10,
     pylonSec: 12,

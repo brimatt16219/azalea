@@ -2826,7 +2826,7 @@ export const serverMessages = {
   slung: z.strictObject({
     profileId: id,
     /** A seed from the sling, the Ember Lantern's flame (D-142), a phial of an aspect (v0.7, 5.10), or a puff of the Bellows (v0.8, 5.15). */
-    tool: z.enum(["sling", "lantern", "phial", "bellows"]),
+    tool: z.enum(["sling", "lantern", "phial", "bellows", "lens"]),
     aspect: AspectIdSchema.optional(),
     /** What a puff of the Bellows carried: a species' pollen, or smoke. */
     load: z.union([SpeciesIdSchema, z.literal("smoke")]).optional(),
@@ -2862,6 +2862,9 @@ export const serverMessages = {
         "lamp",
         "pollen",
         "smoke",
+        "star",
+        "mirror",
+        "lightwell",
       ])
       .nullable(),
   }),

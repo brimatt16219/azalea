@@ -7,9 +7,10 @@ import {
   starLevel,
   type StarEffect,
 } from "@azalea/content";
+import { isTracePlate, tracePlate } from "./dungeons";
 import { takeFromSlot } from "./inventory";
 import type { Draft, ZoneDraft } from "./draft";
-import { isNight, reaches } from "./skills";
+import { factorOf, isNight, reaches } from "./skills";
 import type { Cell, GameReject, Player, StarsState } from "./state";
 
 /**
@@ -58,6 +59,10 @@ export function trace(
 ): Outcome {
   const def = constellationDef(constellation);
   if (!def) return "wrong_target";
+  // A trace plate of Starwatch's vault, by day as well: its sky is painted (5.8).
+  if (at && isTracePlate(draft, zone, at)) {
+    return tracePlate(draft, player, zone, at, constellation, pairs);
+  }
   if (!isNight(draft)) return "not_night";
   if (at) {
     const refused = formedAt(draft, player, zone, at, "te.brass_telescope");
@@ -147,7 +152,9 @@ export function earnStarXp(draft: Draft, profileId: string, gained: number): voi
   const rules = draft.balance.stars;
   const top = rules.maxLevel * rules.levelXp;
   if (stars.xp >= top) return;
-  const xp = Math.min(top, stars.xp + gained * rules.xpShare);
+  // The star pendant adds a tenth more (v0.9, 5.9).
+  const share = rules.xpShare * Math.max(0, factorOf(draft, player, "starXp"));
+  const xp = Math.min(top, stars.xp + gained * share);
   const next = { ...player, stars: { ...stars, xp } };
   draft.setPlayer(next);
   if (starLevel(xp) !== starLevel(stars.xp)) {

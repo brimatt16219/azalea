@@ -18,7 +18,7 @@ import { hourOf } from "./friendship";
 import { growCrop, harvestCropInto, startGrowth } from "./growing";
 import { addStack, addStacks, countWhere, emptySlots, takeFromSlot, takeWhere } from "./inventory";
 import { craftOutputs } from "./machines";
-import { itemMatcher, reaches } from "./skills";
+import { factorOf, itemMatcher, reaches } from "./skills";
 import { crafterRefusal } from "./arms";
 import { draftSource, ghostMissing, turnedSize } from "./blueprints";
 import { blockAt } from "../world/grid";
@@ -52,6 +52,16 @@ export function golemCap(draft: Draft): number {
   const caps = draft.balance.golems.caps;
   const at = draft.buds >= 3 ? 2 : draft.buds >= 2 ? 1 : 0;
   return caps[Math.min(at, caps.length - 1)] ?? 0;
+}
+
+/**
+ * How much faster than plain a golem works: its level, and the golemancer's
+ * gloves its builder wears while they are here (v0.9, 5.9).
+ */
+function golemPace(draft: Draft, golem: Golem): number {
+  const builder = draft.player(golem.by);
+  const gloves = builder ? Math.max(1, factorOf(draft, builder, "golemSpeed")) : 1;
+  return golemLevel(draft, golem) * gloves;
 }
 
 /** A golem's job level (1 to 3) from its steps of work. */
@@ -932,7 +942,7 @@ export function golemEvent(draft: Draft, zone: ZoneDraft, id: string): void {
   // It works from beside the cell: a crop, a trunk or a chest stands in it.
   const path = golemPath(draft, zone, golem.at, plan.cell, true);
   if (!path) return rest(draft, zone, golem, "no_path", idle);
-  const sec = (path.steps / body.speed + golems.workSec) / golemLevel(draft, golem);
+  const sec = (path.steps / body.speed + golems.workSec) / golemPace(draft, golem);
   const task: GolemTask = {
     kind: plan.kind,
     cell: plan.cell,

@@ -232,8 +232,16 @@ export function statOf(
     .filter((one) => one.stat === "perkBoost")
     .reduce((sum, one) => sum + (one.op === "add" ? one.value : 0), 0);
   effects.push(...perkStarEffects(player, boost));
+  // Starwatch's moon earring and stardust pin count only at night (v0.9, 5.9).
+  const night = isNight(draft);
   for (const effect of [...effects, ...heldToolEffects(draft, player)]) {
-    if (!stats.includes(effect.stat)) continue;
+    const stat =
+      night && effect.stat === "nightLight"
+        ? "light"
+        : night && effect.stat === "nightLuck"
+          ? "luck"
+          : effect.stat;
+    if (!stats.includes(stat) && !stats.includes(effect.stat)) continue;
     if (effect.op === "add") add += effect.value;
     else mul *= effect.value;
   }

@@ -13,6 +13,7 @@ import { emberBlocks } from "./emberCrag";
 import { silentBlocks } from "./silentFoundry";
 import { reachBlocks } from "./wisteriaReach";
 import { arkBlocks } from "./overgrownArk";
+import { starwatchBlocks } from "./starwatch";
 import { roostBlocks } from "./galeRoost";
 import { frostBlocks } from "./frostSpire";
 import { duneBlocks } from "./duneAtoll";
@@ -495,6 +496,7 @@ export const blocks = [
   ...silentBlocks,
   ...reachBlocks,
   ...arkBlocks,
+  ...starwatchBlocks,
   ...heartcraftBlocks,
   ...stargazingBlocks,
   ...starlightBlocks,

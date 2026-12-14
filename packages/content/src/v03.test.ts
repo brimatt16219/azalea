@@ -294,6 +294,8 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       r.id === "recipe.bloomsteel_blade";
     const armorItem = (id: string) =>
       content.items.find((one) => one.id === id)?.tags.includes("armor") === true;
+    const starwatchWeapon = (id: string) =>
+      content.items.find((one) => one.id === id)?.tags.includes("starwatch") === true;
     // The Spark weapons wait for a charger placed (D-227).
     for (const r of forge) {
       // Thaumium's parts wait for its tools' entry of the Field Journal (v0.7, D-261).
@@ -303,6 +305,11 @@ describe("v0.3 stage A content, the Forge (5.1 to 5.5, 5.9, 5.13)", () => {
       }
       if (r.id.startsWith("recipe.forge_thaumium_")) {
         expect(r.requires, r.id).toEqual({ research: "research.thaumium_tools" });
+        continue;
+      }
+      // Starwatch's weapons wait for the third (v0.9, 5.9).
+      if (r.outputs.some((out) => out.item.startsWith("item.") && starwatchWeapon(out.item))) {
+        expect(r.requires, r.id).toEqual({ flag: "bloom.3" });
         continue;
       }
       // The calling weapons wait for a calling's rank, which needs the third (v0.7, D-245).
@@ -741,8 +748,8 @@ describe("v0.3 stage D content, Waters and Pels (5.3, 5.7, 5.11, 6.9)", () => {
     // Fifteen of v0.3, three off Mushroom Hollow (v0.5, D-182), three of Dune Atoll (D-183), and three of Frost Spire (D-187),
     // one of each outer region (D-190), three of Ember Crag (D-193) and three of the Silent Foundry (v0.6, 5.8).
     // And three of Wisteria Reach (v0.7, 5.9), and eight of the void (v0.8, 5.12).
-    // And the Overgrown Ark's two (v0.8, 5.15).
-    expect(allFish).toHaveLength(46);
+    // And the Overgrown Ark's two (v0.8, 5.15), and Starwatch's two (v0.9, 5.8).
+    expect(allFish).toHaveLength(48);
     for (const one of allFish) {
       const fishItem = item(one.item);
       expect(fishItem?.food?.group, one.id).toBe("fish");

@@ -7,6 +7,7 @@ import { cinderDeep, emberCreatures, emberMural, emberRooms } from "./emberCrag"
 import { silentCreatures, silentMural, silentRooms, silentWorks } from "./silentFoundry";
 import { reachCreatures, reachMural, reachRooms, reachStudy } from "./wisteriaReach";
 import { arkCreatures, arkHold, arkMural, arkRooms } from "./overgrownArk";
+import { starwatchCreatures, starwatchDeep, starwatchMural, starwatchRooms } from "./starwatch";
 import { galeRoost, roostCreatures, roostMural, roostRooms } from "./galeRoost";
 import { frostCreatures, frostMural, frostRooms, glacierHalls } from "./frostSpire";
 import { buriedObservatory, duneCreatures, duneMural, duneRooms } from "./duneAtoll";
@@ -156,6 +157,7 @@ export const creatures = [
   ...silentCreatures,
   ...reachCreatures,
   ...arkCreatures,
+  ...starwatchCreatures,
 ] as const;
 /** Rooms of the dungeon maps (5.12). */
 export const rooms = [
@@ -170,6 +172,7 @@ export const rooms = [
   ...silentRooms,
   ...reachRooms,
   ...arkRooms,
+  ...starwatchRooms,
 ] as const;
 /** The capstone dungeons (D-106). */
 export const dungeons = [
@@ -184,6 +187,7 @@ export const dungeons = [
   silentWorks,
   reachStudy,
   arkHold,
+  starwatchDeep,
 ] as const;
 /** The murals of the dungeons (D-106, D-107). */
 export const murals = [
@@ -198,4 +202,5 @@ export const murals = [
   silentMural,
   reachMural,
   arkMural,
+  starwatchMural,
 ] as const;

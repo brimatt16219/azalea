@@ -90,6 +90,8 @@ describe("v0.4 stage A content, the neighbors (docs/25-milestone-v0.4-spec.md, 5
       "villager.astra",
       // v0.9 Spellweaving (5.7).
       "villager.sable",
+      // Rescued from Starwatch's clock tower (v0.9, 5.7).
+      "villager.otis",
     ]);
     // Each new one comes when the island already uses what they know (D-094).
     expect(byId("villager.odette").arrival).toContainEqual({
@@ -294,7 +296,9 @@ describe("v0.4 stage B content, weapons (docs/25-milestone-v0.4-spec.md, 5.11)",
       // And the calling weapons of v0.7, from a calling's rank (D-245).
       .filter((item) => !items.find((one) => one.id === item)?.tags.includes("calling_weapon"))
       // And the weapons made with magic (v0.7, D-261).
-      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("magic"));
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("magic"))
+      // And Starwatch's, from the third Blooming (v0.9, 5.9).
+      .filter((item) => !items.find((one) => one.id === item)?.tags.includes("starwatch"));
     expect(made.sort()).toEqual([
       "item.bloom_staff",
       "item.reed_bow",

@@ -817,6 +817,10 @@ export type SlingHit =
   // The Bellows (v0.8, 5.15): pollen on a seed lock, smoke on a comb ward.
   | "pollen"
   | "smoke"
+  // The Starbeam Lens (v0.9, 5.8): a star socket charged, a mirror turned, a lightwell's crystal grown.
+  | "star"
+  | "mirror"
+  | "lightwell"
   | null;
 
 export interface DungeonState {
@@ -2578,7 +2582,7 @@ export type GameEvent =
   | {
       readonly type: "slung";
       /** What flew: a seed from the sling, the lantern's flame, a phial of an aspect, a puff of the Bellows. */
-      readonly tool: "sling" | "lantern" | "phial" | "bellows";
+      readonly tool: "sling" | "lantern" | "phial" | "bellows" | "lens";
       /** The aspect a phial shot carried (v0.7, 5.10). */
       readonly aspect?: string;
       /** What a puff of the Bellows carried: a species' pollen, or smoke (v0.8, 5.15). */

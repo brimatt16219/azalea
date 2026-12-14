@@ -345,6 +345,27 @@ const FISH = {
     sprite: "item.fish@honeyminnow",
     flavors: { sweet: 2, fresh: 1 },
   },
+  // Starwatch's (v0.9, 5.8): two of the Sap Spring's pool, by night.
+  star_minnow: {
+    where: "pond",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "uncommon",
+    difficulty: 3,
+    island: "island.starwatch",
+    sprite: "item.fish@starminnow",
+    flavors: { fresh: 2, sweet: 1 },
+  },
+  moon_eel: {
+    where: "pond",
+    seasons: ALL,
+    hours: NIGHT,
+    rarity: "rare",
+    difficulty: 4,
+    island: "island.starwatch",
+    sprite: "item.fish_long@mooneel",
+    flavors: { savory: 2, fresh: 1 },
+  },
   lilac_koi: {
     where: "pond",
     seasons: ALL,
