@@ -22,6 +22,8 @@ export interface Pace {
   readonly glideDrop?: number;
   /** Half layers more a body steps up (cloud boots, D-197). */
   readonly stepUp?: number;
+  /** The frost hare familiar: ice does not slide us (v0.9, 5.5). */
+  readonly iceGrip?: boolean;
 }
 
 /** One stat as a factor of plain, the way the host's `factorOf` works it out. */
@@ -52,12 +54,14 @@ export function paceOf(effects: readonly Effect[]): Pace {
   const glide = cloak > 0 ? cloak + added("glideReach") : 0;
   const glideDrop = added("glideDrop");
   const stepUp = added("stepUp");
+  const iceGrip = added("iceGrip") > 0;
   return {
     speed: factor(effects, "moveSpeed"),
     cooldown: factor(effects, "dodgeCooldown"),
     ...(glide > 0 ? { glide } : {}),
     ...(glideDrop > 0 ? { glideDrop } : {}),
     ...(stepUp > 0 ? { stepUp } : {}),
+    ...(iceGrip ? { iceGrip } : {}),
   };
 }
 
@@ -154,8 +158,15 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
   // An attack let go is sent once more, so the host stops swinging too.
   let wasAttacking = false;
 
-  const at = ({ speed, cooldown, glide = 0, glideDrop = 0, stepUp = 0 }: Pace): MoveConfig =>
-    speed === 1 && cooldown === 1 && glide === 0 && glideDrop === 0 && stepUp === 0
+  const at = ({
+    speed,
+    cooldown,
+    glide = 0,
+    glideDrop = 0,
+    stepUp = 0,
+    iceGrip = false,
+  }: Pace): MoveConfig =>
+    speed === 1 && cooldown === 1 && glide === 0 && glideDrop === 0 && stepUp === 0 && !iceGrip
       ? config
       : {
           ...config,
@@ -164,6 +175,7 @@ export function createPrediction(start: HostPosition, config: MoveConfig): Predi
           glideTiles: config.glideTiles + glide,
           glideDrop: config.glideDrop + glideDrop,
           maxStepUpHalf: config.maxStepUpHalf + stepUp,
+          ...(iceGrip ? { iceGrip } : {}),
         };
 
   const samePlace = (a: Pick<Body, "x" | "y" | "h">, b: HostPosition) =>

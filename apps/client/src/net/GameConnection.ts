@@ -35,6 +35,8 @@ export interface SyncedPlayer {
   petX?: number;
   petY?: number;
   petH?: number;
+  /** The familiar beside them, or "" for none (v0.9, 5.5). */
+  familiar?: string;
   /** The last movement input the host applied for this player. */
   lastSeq: number;
   /** Up past 4:00 with a bed at home (D-053). */

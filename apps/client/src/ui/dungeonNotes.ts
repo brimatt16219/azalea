@@ -120,9 +120,11 @@ export interface MapRoom {
 export function hasDungeonMap(
   view: DungeonView | null,
   inventory: readonly ({ item: string } | null)[],
+  sight = false,
 ): boolean {
   if (!view) return false;
-  if (view.mapFound) return true;
+  // The owl familiar shows the map from the start (v0.9, 5.5).
+  if (view.mapFound || sight) return true;
   const maps = dungeonMapItems(view.dungeon);
   return inventory.some((stack) => stack !== null && maps.includes(stack.item));
 }

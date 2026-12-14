@@ -1,4 +1,6 @@
 import { balance, content } from "@azalea/content";
+import { buriedSpots } from "../game/treasure";
+import { familiarSees } from "./golems";
 import { CREATURE_ACTIONS } from "@azalea/protocol";
 import { useEffect, useRef, useState } from "react";
 import { calmSpots } from "../game/fightLooks";
@@ -49,8 +51,10 @@ const RIM: readonly [number, number, number] = [0x2a, 0x22, 0x38];
 export function Minimap() {
   const link = useWorldView((state) => state.link);
   const dungeon = usePlay((state) => state.dungeon);
+  const mapSight = usePlay((state) => familiarSees(state.familiar, "mapSight"));
   const inventory = usePlay((state) => state.inventory);
   const pins = usePlay((state) => state.pins);
+  const treasureSight = usePlay((state) => familiarSees(state.familiar, "treasureSight"));
   const open = usePlay((state) => state.open);
   const page = useAtlas();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -59,7 +63,7 @@ export function Minimap() {
   const [size, setSize] = useState(minimapSize);
   const px = minimapPx(size);
   const side = (2 * R + 1) * px;
-  const hidden = px === 0 || (dungeon !== null && !hasDungeonMap(dungeon, inventory));
+  const hidden = px === 0 || (dungeon !== null && !hasDungeonMap(dungeon, inventory, mapSight));
 
   useEffect(() => onMinimapSize(setSize), []);
 
@@ -199,6 +203,8 @@ export function Minimap() {
           return dx * dx + dy * dy <= R * R;
         })
       : [];
+  // The scarab familiar shows buried treasure on the minimap (v0.9, 5.5).
+  const buried = centre && treasureSight ? buriedSpots(link.mirror.skyChart, zone, null) : [];
   return (
     <button
       type="button"
@@ -225,6 +231,19 @@ export function Minimap() {
             }}
           >
             <Sprite id={`ui.pin#${pin.icon}`} scale={1} />
+          </span>
+        ))}
+      {centre &&
+        buried.map(([x, y]) => (
+          <span
+            key={`treasure:${x},${y}`}
+            className="pointer-events-none absolute"
+            style={{
+              left: (x - centre.x + R) * px + px / 2 - 4,
+              top: (y - centre.y + R) * px + px / 2 - 8,
+            }}
+          >
+            <Sprite id="ui.pin#2" scale={1} />
           </span>
         ))}
     </button>

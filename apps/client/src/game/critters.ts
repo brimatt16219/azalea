@@ -1,4 +1,5 @@
-import { BUGS, balance } from "@azalea/content";
+import { BUGS, balance, familiarDef, golemBody } from "@azalea/content";
+import type { Golems } from "@azalea/protocol";
 import type Phaser from "phaser";
 import type { SyncedAnimal, SyncedBug, SyncedPlayer } from "../net/GameConnection";
 import { lookups } from "../net/WorldMirror";
@@ -39,6 +40,64 @@ const WALKING = 0.002;
 const MARK_BOB_MS = 900;
 /** A young animal is drawn at this size until it grows up. */
 const YOUNG_SCALE = 0.75;
+/** A familiar is drawn small, at its character's shoulder and a little up. */
+const FAMILIAR_SCALE = 0.75;
+const FAMILIAR_SIDE = 0.6;
+const FAMILIAR_LIFT = 2;
+/** Milliseconds a tick lasts, to walk a golem over the ticks the host said. */
+const TICK_MS = 50;
+
+/**
+ * Where each golem of a zone stands now (v0.9, 5.5): the host says where one
+ * walks to and in how many ticks, and it walks there at an even pace from
+ * where it was drawn when that was told.
+ */
+export class GolemWalks {
+  private readonly from = new Map<string, { x: number; y: number; h: number }>();
+  private readonly drawn = new Map<string, { x: number; y: number; h: number }>();
+  private toldAt = -1;
+
+  critters(list: Golems["list"], zoneId: string, toldAt: number, now: number): Critter[] {
+    if (toldAt !== this.toldAt) {
+      this.toldAt = toldAt;
+      this.from.clear();
+      for (const [id, at] of this.drawn) this.from.set(id, at);
+    }
+    const out: Critter[] = [];
+    const seen = new Set<string>();
+    for (const golem of list) {
+      if (golem.zoneId !== zoneId) continue;
+      const body = golemBody(golem.body);
+      if (!body) continue;
+      seen.add(golem.id);
+      const to = { x: golem.x, y: golem.y, h: golem.h };
+      const from = this.from.get(golem.id) ?? to;
+      const span = (golem.arrive ?? 0) * TICK_MS;
+      const t = span > 0 ? Math.min(1, Math.max(0, (now - toldAt) / span)) : 1;
+      const at = {
+        x: from.x + (to.x - from.x) * t,
+        y: from.y + (to.y - from.y) * t,
+        h: t < 1 ? from.h : to.h,
+      };
+      this.drawn.set(golem.id, at);
+      out.push({
+        id: `golem:${golem.id}`,
+        sprite: `item.golem_body@${body.look}`,
+        // A golem at rest with a reason, or worn out, sleeps where it stands.
+        sleep: null,
+        x: at.x,
+        y: at.y,
+        h: at.h,
+        // What it carries floats over it, so a crew's harvest can be seen going home.
+        mark: golem.carry.find((stack) => stack)?.item
+          ? (lookups.item(golem.carry.find((stack) => stack)?.item ?? "")?.sprite ?? null)
+          : null,
+      });
+    }
+    for (const id of [...this.drawn.keys()]) if (!seen.has(id)) this.drawn.delete(id);
+    return out;
+  }
+}
 
 /** The critters a patch shows: the zone's barn animals and every player's pet that is out. */
 export function crittersOf(
@@ -77,6 +136,21 @@ export function crittersOf(
       y: animal.y,
       h: animal.h,
       mark: product ?? null,
+    });
+  }
+  // A familiar floats at its character's shoulder (v0.9, 5.5).
+  for (const player of players) {
+    const familiar = player.familiar ? familiarDef(player.familiar) : undefined;
+    if (!familiar || player.down) continue;
+    out.push({
+      id: `familiar:${player.profileId}`,
+      sprite: familiar.sprite,
+      sleep: null,
+      scale: FAMILIAR_SCALE,
+      x: player.x - FAMILIAR_SIDE,
+      y: player.y - FAMILIAR_SIDE / 2,
+      h: player.h + FAMILIAR_LIFT,
+      mark: null,
     });
   }
   for (const player of players) {

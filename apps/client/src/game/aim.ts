@@ -321,6 +321,7 @@ export type UseAction =
   | { kind: "stargaze"; cell: Cell }
   | { kind: "starAltar"; cell: Cell }
   | { kind: "grindstone"; cell: Cell }
+  | { kind: "golemBench"; cell: Cell }
   /** Works the line that is out: reels in an empty one, hooks a bite, taps the reel. */
   | { kind: "reel"; input: "cancel" | "hook" | "tap"; cell: Cell }
   /** A spool's first connector (`from` null), or the second, which strings or cuts the wire (6.2). */
@@ -860,6 +861,15 @@ function useTarget(
           ...at,
           reject: reach(cell),
           prompt: { key: "ui.prompt.starAltar" },
+        };
+      }
+      // A golem bench (v0.9, 11.1) opens its screen: build, set and recall golems.
+      if (def.id === "te.golem_bench") {
+        return {
+          action: { kind: "golemBench" as const, cell },
+          ...at,
+          reject: reach(cell),
+          prompt: { key: "ui.prompt.golemBench" },
         };
       }
       if (def.id === "te.grindstone") {

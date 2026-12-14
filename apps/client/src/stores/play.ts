@@ -57,6 +57,7 @@ import type {
   PublicTileEntity,
 } from "@azalea/protocol";
 import { PLAYER_ACTIONS } from "@azalea/protocol";
+import type { ProgramStep } from "@azalea/content";
 import { SIM_TICK_RATE, cellKey, componentOf, plotKey, ticks, trendOn } from "@azalea/sim";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { gameBus, type BossView, type Head, type RideView } from "../bus";
@@ -90,7 +91,17 @@ import {
 import { haptic } from "../haptics";
 import { landmarkName, placeName } from "../ui/chart";
 import { callingMoments } from "../ui/callings";
-import { newlyKnown, newlyScanned, pressHex, scanGives, thingName } from "../ui/research";
+import {
+  aspectName,
+  newlyKnown,
+  newlyScanned,
+  pressHex,
+  scanGives,
+  thingName,
+} from "../ui/research";
+import { wayTo } from "../ui/golems";
+import { itemName as itemNameOf } from "../ui/ItemSlot";
+import { t } from "../i18n";
 import { dungeonNote, islandName } from "../ui/dungeonNotes";
 import { attackCooldownMs } from "../ui/weapons";
 import { enchantLabel } from "../ui/gear";
@@ -220,6 +231,8 @@ export type PlayPanel =
   | { kind: "rite"; cell: Cell; standing: string | null; near: string; missing: number }
   /** A Calling Stone (v0.7, 11.1): the eight callings, and Choose. */
   | { kind: "callingStone"; cell: Cell }
+  /** A golem bench (v0.9, 11.1): build a golem, set its flags, chests, recipe and card. */
+  | { kind: "golemBench"; cell: Cell }
   /**
    * Tracing tonight's sky (v0.9, 11.1): through the Looking Glass (no cell)
    * or the observatory's telescope at its cell.
@@ -509,6 +522,10 @@ export interface PlayState {
   endJob(villager: string): void;
   /** A service whose cell is being picked in the world (5.17). */
   servicePick: ServicePick | null;
+  /** A golem's flag or chest being picked in the world (v0.9, 11.1), or null. */
+  golemPick: { golem: string; list: "flags" | "take" | "put" } | null;
+  /** The familiar beside us, or null (v0.9, 5.5). */
+  familiar: string | null;
   /** Linden's service while a project's site is being moved (5.17), else null. */
   moving: string | null;
   /** A villager's services, from their dialogue (5.17). */
@@ -794,6 +811,28 @@ export interface PlayState {
   callings: Callings;
   /** Takes up a calling at the Calling Stone we have open (6.1). */
   chooseCalling(calling: string): void;
+  /** Builds a golem on the open bench from a body and a core in the bag (5.5). */
+  golemBuild(body: number, core: number): void;
+  /** Changes a golem's flags, chests, recipe or card (5.5, D-363). */
+  golemSet(
+    golem: string,
+    change: {
+      flags?: readonly Cell[];
+      take?: readonly Cell[];
+      put?: readonly Cell[];
+      recipe?: string | null;
+      card?: number | null;
+    },
+  ): void;
+  /** Starts picking a flag or a chest for a golem in the world, or stops with null. */
+  pickForGolem(pick: { golem: string; list: "flags" | "take" | "put" } | null): void;
+  golemRecall(golem: string): void;
+  /** Writes a program card at a Scribe's Table (call 37). */
+  programWrite(table: Cell, slot: number, steps: readonly ProgramStep[]): void;
+  /** Sets a familiar beside us at the open Calling Stone, or puts it away (5.5). */
+  setFamiliar(familiar: string | null): void;
+  /** The familiar's trick, at the ground we face (5.5). */
+  familiarTrick(): void;
   /** Sends a trace of tonight's sky: through the glass, or the telescope of the open panel (5.3). */
   trace(constellation: string, pairs: readonly (readonly [number, number])[]): void;
   /** At the open attunement altar: attunes to a bright constellation (5.3). */
@@ -863,6 +902,24 @@ export interface MachineSlot {
 
 const TOAST_MS = 3000;
 /** How long the new day stays on screen. */
+/** The cell our character faces, on the layer of their feet: where a trick acts (v0.9, 5.5). */
+function facedCell(link: WorldLink): Cell | null {
+  const me = link.snapshot()?.players.find((one) => one.sessionId === link.sessionId);
+  if (!me) return null;
+  // Facings as the protocol counts them: down, up, left, right.
+  const step = [
+    [0, 1],
+    [0, -1],
+    [-1, 0],
+    [1, 0],
+  ][me.facing] ?? [0, 1];
+  return {
+    x: Math.floor(me.x) + (step[0] ?? 0),
+    y: Math.floor(me.y) + (step[1] ?? 0),
+    z: Math.floor(me.h / 2),
+  };
+}
+
 export const MORNING_MS = 4000;
 const MAX_TOASTS = 4;
 /** Refusals that say nothing: they are about pace, not about what the player tried (7.4). */
@@ -955,6 +1012,8 @@ const rest = {
   placing: null,
   assigning: null,
   servicePick: null,
+  golemPick: null,
+  familiar: null,
   moving: null,
   merit: { merit: 0, earned: 0, today: [], lifetime: [], licenses: [] },
   projects: {},
@@ -2248,6 +2307,31 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
               case "probed":
                 set({ panel: { kind: "probe", pieces: change.pieces } });
                 return;
+              case "familiars": {
+                set({ familiar: link?.mirror.familiars.active ?? null });
+                // What a trick found, said where it lies from us (v0.9, 5.5).
+                const found = change.found;
+                if (!found) return;
+                const me = link
+                  ?.snapshot()
+                  ?.players.find((one) => one.sessionId === link?.sessionId);
+                if (found.at && me) {
+                  const { way, tiles } = wayTo(me, found.at);
+                  get().toast(`ui.familiar.found.${found.trick}` as StringKey, {
+                    way: t(`ui.way.${way}` as StringKey),
+                    tiles,
+                  });
+                } else if (found.aspect) {
+                  get().toast("ui.familiar.found.aspect", {
+                    aspect: aspectName(found.aspect),
+                  });
+                } else {
+                  get().toast(`ui.familiar.found.${found.trick}` as StringKey, {
+                    item: found.item ? itemNameOf(found.item) : "",
+                  });
+                }
+                return;
+              }
               case "helm": {
                 const panel = get().panel;
                 if (
@@ -2686,6 +2770,18 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
         });
       },
       pickJobCell(cell) {
+        const golemPick = get().golemPick;
+        if (golemPick) {
+          get().pickForGolem(null);
+          const golem = link?.mirror.golems.find((one) => one.id === golemPick.golem);
+          if (!golem) return;
+          const list = golem[golemPick.list];
+          const same = (one: Cell) => one.x === cell.x && one.y === cell.y && one.z === cell.z;
+          // Picking a cell already listed takes it off again.
+          const next = list.some(same) ? list.filter((one) => !same(one)) : [...list, cell];
+          get().golemSet(golemPick.golem, { [golemPick.list]: next.slice(0, 4) });
+          return;
+        }
         const pick = get().servicePick;
         if (pick) {
           get().pickForService(null);
@@ -3369,6 +3465,67 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
             ...(constellation ? { constellation } : {}),
           },
         });
+      },
+      golemBuild(body, core) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "golemBench") return;
+        link.send({
+          type: "golemBuild",
+          payload: { seq: link.nextSeq(), ...panel.cell, body, core },
+        });
+      },
+      golemSet(golem, change) {
+        const now = link?.mirror.golems.find((one) => one.id === golem);
+        if (!link || !now) return;
+        link.send({
+          type: "golemSet",
+          payload: {
+            seq: link.nextSeq(),
+            golem,
+            flags: [...(change.flags ?? now.flags)],
+            take: [...(change.take ?? now.take)],
+            put: [...(change.put ?? now.put)],
+            ...(change.recipe !== undefined ? { recipe: change.recipe } : {}),
+            ...(change.card !== undefined ? { card: change.card } : {}),
+          },
+        });
+      },
+      pickForGolem(pick) {
+        set(pick ? { golemPick: pick, panel: null } : { golemPick: null });
+        gameBus.emit("ui:assigning", {
+          assigning: pick
+            ? {
+                kind: "golem",
+                step: pick.list === "flags" ? "site" : "chest",
+                prompt: pick.list === "flags" ? "ui.prompt.golemFlag" : "ui.prompt.golemChest",
+              }
+            : null,
+        });
+      },
+      golemRecall(golem) {
+        if (!link) return;
+        link.send({ type: "golemRecall", payload: { seq: link.nextSeq(), golem } });
+      },
+      programWrite(table, slot, steps) {
+        if (!link) return;
+        link.send({
+          type: "programWrite",
+          payload: { seq: link.nextSeq(), ...table, slot, steps: [...steps] },
+        });
+      },
+      setFamiliar(familiar) {
+        const { panel } = get();
+        if (!link || panel?.kind !== "callingStone") return;
+        link.send({
+          type: "familiar",
+          payload: { seq: link.nextSeq(), ...panel.cell, op: "set", familiar },
+        });
+      },
+      familiarTrick() {
+        if (!link) return;
+        const cell = facedCell(link);
+        if (!cell) return;
+        link.send({ type: "familiar", payload: { seq: link.nextSeq(), ...cell, op: "trick" } });
       },
       chooseCalling(calling) {
         const { panel } = get();

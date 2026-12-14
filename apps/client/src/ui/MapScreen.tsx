@@ -1,4 +1,5 @@
 import type { StringKey } from "@azalea/content";
+import { familiarSees } from "./golems";
 import { t } from "../i18n";
 import { lookups } from "../net/WorldMirror";
 import { usePlay, useWorldView } from "../services";
@@ -17,10 +18,11 @@ const TILE_PX = 4;
 export function MapScreen() {
   const close = usePlay((state) => state.close);
   const dungeon = usePlay((state) => state.dungeon);
+  const mapSight = usePlay((state) => familiarSees(state.familiar, "mapSight"));
   const inventory = usePlay((state) => state.inventory);
   const link = useWorldView((state) => state.link);
   const me = link?.snapshot()?.players.find((one) => one.sessionId === link.sessionId);
-  const hasMap = hasDungeonMap(dungeon, inventory);
+  const hasMap = hasDungeonMap(dungeon, inventory, mapSight);
   const map = floorMap(dungeon, me ? { x: me.x, y: me.y } : null, hasMap);
   const def = dungeon ? lookups.dungeon(dungeon.dungeon) : undefined;
   const floorName = map ? (def?.floors[map.floor]?.name as StringKey | undefined) : undefined;
