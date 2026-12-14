@@ -44,8 +44,8 @@ describe("effects cover every group of 5.1 (test 368)", () => {
     for (const name of SET_PIECES) {
       expect(effectFor(`set:${name}`)?.sprite, name).toBe(`fx.${name}`);
     }
-    // The 31 owed since v0.7, and Heartcraft's three of v0.9 (10.4).
-    expect(SET_PIECES.length).toBe(34);
+    // The 31 owed since v0.7, Heartcraft's three of v0.9 and the eleven of row 16 (10.4).
+    expect(SET_PIECES.length).toBe(45);
   });
 
   test("no two effects share a hook", () => {
