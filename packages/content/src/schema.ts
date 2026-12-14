@@ -2167,6 +2167,12 @@ export const COUNTER_KINDS = [
   /** Stargazing (v0.9, 5.3): constellations traced and attuned, perks taken, crystals worked, night rituals. */
   "traced",
   "glyphs",
+  /** The most points any worn living piece holds of one trait (v0.9, 5.11). */
+  "living_trait",
+  /** A program card written (v0.9, 5.5). */
+  "programs",
+  /** A spell of the longest kind inscribed, by holder (v0.9, 5.11). */
+  "long_spells",
   /** A familiar bound, by familiar (v0.9, 5.5). */
   "familiars",
   /** What a Nectar Dynamo made, by `nectar` or `spark` (v0.9, 5.6). */

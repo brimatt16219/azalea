@@ -1,4 +1,5 @@
 import type { Draft } from "./draft";
+import { growHome } from "./plots";
 
 /**
  * Canopy's buds (docs/28-milestone-v0.7-spec.md, 6.10, D-241, D-270). A
@@ -25,4 +26,7 @@ export function budsMorning(draft: Draft): void {
   draft.buds += 1;
   draft.count("buds", String(draft.buds));
   draft.out.push({ type: "bud", count: draft.buds });
+  // The second bud grows home a ring of plots by D-143's rule (call 41).
+  const home = draft.balance.buds.home[draft.buds];
+  if (home) growHome(draft, home);
 }

@@ -1040,7 +1040,17 @@ export const balance = {
    * this many of the tab's chapter capstones are done, for the first, second
    * and third bud, and each raises the plot cap by `plotCap`.
    */
-  buds: { chapters: [4, 8, 12], plotCap: 4 },
+  buds: {
+    chapters: [4, 8, 12],
+    plotCap: 4,
+    /** Home grows at the second bud by D-143's rule, to 120 by 120 (call 41). */
+    home: { 2: { minX: -58, minY: -58, maxX: 61, maxY: 61 } } as Record<
+      number,
+      { minX: number; minY: number; maxX: number; maxY: number }
+    >,
+    /** Temper levels every weapon slot attacks higher, by buds open (call 41). */
+    temper: [0, 0, 1, 1],
+  },
   /** Fishing (docs/24-milestone-v0.3-spec.md, 5.7 and 6.8). */
   fishing: {
     /** How far a line can be cast, in tiles. */

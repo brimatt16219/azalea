@@ -3053,4 +3053,304 @@ export const quests = [
       icon: "item.fish@starless",
     }),
   ),
+  // v0.9 Canopy chapters (docs/30-milestone-v0.9-spec.md 5.11, D-366): Heartcraft, ending on
+  // the Font at tier 5, and Stargazing and Spellweaving, ending on an attunement and a long spell.
+  defineQuest(
+    canopy("heartcraft", "a_heart_given", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "vitality_given:heart", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.thorn_charm",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "a_sap_tap", {
+      needs: ["a_heart_given"],
+      objectives: [{ count: "placed:item.sap_tap", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.sap_tap",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "the_font", {
+      needs: ["a_heart_given"],
+      objectives: [{ count: "font_tier", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.vitality_font.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "an_orb_bound", {
+      needs: ["the_font"],
+      objectives: [{ count: "crafted:item.orb_weak", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.orb",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "font_tier_two", {
+      needs: ["the_font"],
+      objectives: [{ count: "font_tier", atLeast: 2 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.vitality_font.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "a_charm", {
+      needs: ["an_orb_bound"],
+      objectives: [{ have: { tag: "charm" }, count: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.charm",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "a_hearth_totem", {
+      needs: ["a_sap_tap"],
+      objectives: [{ count: "placed:item.hearth_totem", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.hearth_totem",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "font_tier_three", {
+      needs: ["font_tier_two"],
+      objectives: [{ count: "font_tier", atLeast: 3 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.vitality_font.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "a_lasting_rite", {
+      needs: ["font_tier_three"],
+      objectives: [{ count: "rites", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.master_stone.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "rowan_met", {
+      needs: ["the_font"],
+      objectives: [{ count: "met:villager.rowan", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.charm_pouch",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "a_living_trait", {
+      needs: ["font_tier_three"],
+      objectives: [{ count: "living_trait", atLeast: 3 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.armor_top@sapsteel",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "font_tier_four", {
+      needs: ["font_tier_three"],
+      objectives: [{ count: "font_tier", atLeast: 4 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "te.vitality_font.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("heartcraft", "the_radiant_font", {
+      capstone: true,
+      needs: ["font_tier_four", "a_lasting_rite"],
+      objectives: [{ count: "font_tier", atLeast: 5 }],
+      items: { "item.satchel_rare": 2 },
+      icon: "te.vitality_font.idle",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_constellation", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "traced", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.looking_glass",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_collector", {
+      needs: ["a_constellation"],
+      objectives: [{ count: "placed:item.collector_crystal", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.collector_crystal",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_beam", {
+      needs: ["a_collector"],
+      objectives: [{ count: "beams", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.star_lens",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_crystal_grown", {
+      needs: ["a_beam"],
+      objectives: [{ count: "crystal:size", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.rock_crystal",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_night_ritual", {
+      needs: ["a_beam"],
+      objectives: [{ count: "night_rituals", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.ritual_pedestal",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "starmetal", {
+      needs: ["a_beam"],
+      objectives: [{ count: "starmetal:ore", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.ingot@starmetal",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_mantle", {
+      needs: ["starmetal"],
+      objectives: [{ have: { tag: "mantle" }, count: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.mantle",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "the_scribes_table", {
+      needs: ["the_first_bud"],
+      objectives: [{ count: "placed:item.scribes_table", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.scribes_table",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "five_glyphs", {
+      needs: ["the_scribes_table"],
+      objectives: [{ count: "glyphs", atLeast: 5 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.glyph_scroll",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_spell_cast", {
+      needs: ["five_glyphs"],
+      objectives: [{ count: "spells_cast:book", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.spellbook@apprentice",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_focus_fighting", {
+      needs: ["five_glyphs"],
+      objectives: [{ count: "spells_cast:focus", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.focus@apprentice",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_turret", {
+      needs: ["a_spell_cast"],
+      objectives: [{ count: "spells_cast:turret", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.spell_turret",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "a_familiar", {
+      needs: ["a_constellation"],
+      objectives: [{ count: "familiars", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.charm@familiar",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "an_attunement", {
+      needs: ["a_constellation"],
+      objectives: [{ count: "attuned", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.attunement_altar",
+    }),
+  ),
+  defineQuest(
+    canopy("stargazing", "the_woven_sky", {
+      capstone: true,
+      needs: ["an_attunement", "a_focus_fighting", "a_mantle"],
+      objectives: [
+        { count: "perks", atLeast: 6 },
+        { count: "long_spells:item.focus_archmage", atLeast: 1 },
+      ],
+      items: { "item.satchel_rare": 2 },
+      icon: "item.focus@archmage",
+    }),
+  ),
+  // The golem quests join the Aspectry chapter after the Thaum Core (call 43, D-333).
+  defineQuest(
+    canopy("aspectry", "a_golem", {
+      needs: ["the_thaum_core"],
+      objectives: [{ count: "golems", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "te.golem_bench",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_field_tended", {
+      needs: ["a_golem"],
+      objectives: [{ count: "golem_jobs:harvest", atLeast: 40 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "te.field_flag",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_carry_line", {
+      needs: ["a_golem"],
+      objectives: [{ count: "golem_jobs:carry", atLeast: 20 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.golem_core@nectar",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_craft_job", {
+      needs: ["a_golem"],
+      objectives: [{ count: "golem_jobs:craft", atLeast: 1 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.golem_core@starlight",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_ghost_by_golems", {
+      needs: ["a_craft_job"],
+      objectives: [{ count: "golem_jobs:build", atLeast: 16 }],
+      items: { "item.satchel_fine": 1 },
+      icon: "item.golem_body@livingstone",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_program_card", {
+      needs: ["a_golem"],
+      objectives: [{ count: "programs", atLeast: 1 }],
+      items: { "item.satchel_common": 1 },
+      icon: "item.program_card",
+    }),
+  ),
+  defineQuest(
+    canopy("aspectry", "a_golem_crew", {
+      needs: ["a_field_tended", "a_carry_line"],
+      objectives: [{ count: "golems", atLeast: 6 }],
+      items: { "item.satchel_rare": 1 },
+      icon: "item.golem_body@thaumium",
+    }),
+  ),
+  // Canopy's second bud (call 41, D-366): at 8 capstones, a radiant satchel each; its flag opens Starfall.
+  defineQuest(
+    withFlags(
+      canopy("bud", "the_second_bud", {
+        needs: ["the_first_bud"],
+        objectives: [{ count: "buds", atLeast: 2 }],
+        items: { "item.satchel_radiant": 1 },
+        icon: "te.azalea.petal3_bud",
+      }),
+      ["bud.2"],
+    ),
+  ),
 ] as const;

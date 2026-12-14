@@ -58,6 +58,32 @@ const CALLING_COUNTERS = new Set([
   "calling_rank",
   "capstones",
 ]);
+/** v0.9's counters, by kind or kind and key, and the piece that stands or item held for them (5.11). */
+const V09_KEYED: Readonly<Record<string, string>> = {
+  "vitality_given:heart": "te.vitality_font",
+  font_tier: "te.vitality_font",
+  rites: "te.master_stone",
+  "crystal:size": "te.lightwell",
+  "starmetal:ore": "te.collector_crystal",
+  beams: "te.collector_crystal",
+  night_rituals: "te.ritual_pedestal",
+  traced: "item.looking_glass",
+  attuned: "te.attunement_altar",
+  perks: "te.attunement_altar",
+  glyphs: "te.scribes_table",
+  "spells_cast:book": "item.spellbook_apprentice",
+  "spells_cast:focus": "item.focus_apprentice",
+  "spells_cast:turret": "te.spell_turret",
+  golems: "te.golem_bench",
+  "golem_jobs:harvest": "te.golem_bench",
+  "golem_jobs:carry": "te.golem_bench",
+  "golem_jobs:craft": "te.golem_bench",
+  "golem_jobs:build": "te.golem_bench",
+  "programs:written": "te.scribes_table",
+  familiars: "item.familiar_charm",
+  living_trait: "item.sapsteel_hat",
+  "long_spells:item.focus_archmage": "item.focus_archmage",
+};
 /** What heats a Foundry (6.2). */
 const MAGMA = "fluid.magma";
 
@@ -418,6 +444,12 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
         return [...worldTileEntities].some((id) =>
           tileEntitiesById.get(id)?.tags.includes("district_banner"),
         );
+      }
+      // v0.9's counters keyed by what did it (5.11): the piece or holder it needs.
+      const needs =
+        V09_KEYED[`${kind}:${of}`] ?? (of !== undefined ? undefined : V09_KEYED[kind ?? ""]);
+      if (needs !== undefined) {
+        return needs.startsWith("te.") ? worldTileEntities.has(needs) : haveItems.has(needs);
       }
       if (of === undefined) return true;
       // Meeting, talking to or befriending a villager needs them on the island.

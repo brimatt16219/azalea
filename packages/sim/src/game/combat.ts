@@ -117,7 +117,8 @@ export function attackNumbers(
     power:
       attack.power *
       base.power *
-      (1 + (inst?.temper ?? 0) * draft.balance.temper.perLevel) *
+      // A bud may temper every slot a level higher (the second bud, call 41).
+      (1 + ((inst?.temper ?? 0) + budTemper(draft)) * draft.balance.temper.perLevel) *
       (1 + (inst?.stars ?? 0) * rules.starPower) *
       (1 + power.add) *
       power.mul,
@@ -2694,4 +2695,10 @@ function mantleCharge(draft: Draft, player: Player): Player["charges"] {
   const now = Math.min(most, was.n + back);
   if (now <= 0) return undefined;
   return { n: now - 1, at: now === most ? draft.tick : was.at + back * every };
+}
+
+/** Temper levels every weapon attacks higher with the buds open (call 41). */
+export function budTemper(draft: Draft): number {
+  const list = draft.balance.buds.temper;
+  return list[Math.min(draft.buds, list.length - 1)] ?? 0;
 }
