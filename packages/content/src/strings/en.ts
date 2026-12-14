@@ -10721,6 +10721,38 @@ export const en = {
   "quest.canopy.the_second_bud.name": "The second bud",
   "quest.canopy.the_second_bud.text":
     "Close eight chapters of the Canopy tab and a second bud opens on the Azalea.",
+  // v0.9 festivals: Starfall and Hollow Eve (5.10, D-367).
+  "block.hay_bale.name": "Hay bale",
+  "festival.starfall.name": "Starfall",
+  "festival.starfall.text":
+    "A night of falling stars. Trace what you can at 21:00, let a lantern go at midnight, and take home a scroll of the year.",
+  "festival.hollow_eve.name": "Hollow Eve",
+  "festival.hollow_eve.text":
+    "Carve a gourd for the lantern trail, wear something fun for a treat, and find your way through the hay maze at 20:00.",
+  "item.carved_gourd.name": "Carved gourd",
+  "item.carved_gourd.desc": "A pumpkin with a friendly face and a light inside.",
+  "item.carving_stand.name": "Carving stand",
+  "item.carving_stand.desc": "Carve pumpkins into gourd lanterns here.",
+  "item.hollow_treat.name": "Hollow Eve treat",
+  "item.hollow_treat.desc": "A wrapped sweet, handed out to anyone in a costume.",
+  "item.year_scroll.name": "Scroll of the year",
+  "item.year_scroll.desc": "What the island did this year, written out under the falling stars.",
+  "te.carved_gourd.name": "Carved gourd",
+  "te.carving_stand.name": "Carving stand",
+  "te.maze_chest.name": "Maze prize chest",
+  "ui.festival.trace": "Traced: {found} points, {sec}s left",
+  "ui.festival.maze": "Maze: {found} points, {sec}s left",
+  "ui.festival.traceNow": "Trace the stars",
+  "ui.festival.game.trace": "trace contest",
+  "ui.festival.game.maze": "hay maze",
+  "ui.prompt.mazeChest": "Open the prize chest",
+  "ui.year.day": "Written on day {day}",
+  "ui.year.harvested": "Harvests: {count}",
+  "ui.year.fished": "Fish caught: {count}",
+  "ui.year.met": "Villagers met: {count}",
+  "ui.year.festivals": "Festivals: {count}",
+  "ui.year.blooms": "Bloomings: {count}",
+  "ui.year.dish": "Most cooked: {name}",
 } as const;
 
 export type StringKey = keyof typeof en;

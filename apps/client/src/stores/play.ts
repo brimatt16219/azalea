@@ -237,7 +237,7 @@ export type PlayPanel =
    * Tracing tonight's sky (v0.9, 11.1): through the Looking Glass (no cell)
    * or the observatory's telescope at its cell.
    */
-  | { kind: "stargaze"; cell: Cell | null }
+  | { kind: "stargaze"; cell: Cell | null; contest?: boolean }
   /** The attunement altar (v0.9, 11.1): attuning, a crystal's ritual and the web. */
   | { kind: "starAltar"; cell: Cell }
   /** Crystals cut at a grindstone or merged at the starlight altar (v0.9, 5.3). */
@@ -835,6 +835,8 @@ export interface PlayState {
   familiarTrick(): void;
   /** Sends a trace of tonight's sky: through the glass, or the telescope of the open panel (5.3). */
   trace(constellation: string, pairs: readonly (readonly [number, number])[]): void;
+  /** Opens Starfall's trace contest: its list, with no glass (v0.9, 5.10). */
+  openContest(): void;
   /** At the open attunement altar: attunes to a bright constellation (5.3). */
   attuneStars(constellation: string): void;
   /** Takes a perk of the web attuned to (5.3). */
@@ -3397,6 +3399,9 @@ export function createPlayStore(firstDevice: Device = "keyboard"): StoreApi<Play
       boatOp(op) {
         if (!link) return;
         link.send({ type: "boat", payload: { seq: link.nextSeq(), ...op } as BoatMessage });
+      },
+      openContest() {
+        set({ panel: { kind: "stargaze", cell: null, contest: true } });
       },
       trace(constellation, pairs) {
         const { panel } = get();

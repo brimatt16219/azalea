@@ -19,6 +19,7 @@ import {
   glyphsOf,
   perkOf,
 } from "@azalea/content";
+import { isCostume } from "@azalea/content";
 import {
   CREATURE_ACTIONS,
   FACINGS,
@@ -1267,7 +1268,12 @@ export class WorldHost {
       };
       this.metas.set(profileId, meta);
       this.parked.delete(profileId);
-      this.apply({ type: "join", player: this.playerFrom(profileId, saved) });
+      // A costume for Hollow Eve's treats is read from the look the host keeps (v0.9, 5.10).
+      const joining = this.playerFrom(profileId, saved);
+      this.apply({
+        type: "join",
+        player: { ...joining, costume: isCostume(meta.appearance) },
+      });
     }
     const meta = this.metas.get(profileId);
     const player = this.game.players.get(profileId);

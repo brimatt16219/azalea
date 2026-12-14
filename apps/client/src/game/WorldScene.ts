@@ -8,6 +8,7 @@ import {
   balance,
   skyTonight,
   content,
+  type FestivalDef,
   en,
   type IslandDef,
   type EventEffect,
@@ -4501,6 +4502,7 @@ export class WorldScene extends Phaser.Scene {
     this.ambientSlot = slot;
     const view = this.tileView();
     if (slot % MACHINE_EVERY_SLOTS === 0) this.machinesAtWork(view);
+    this.skyLanterns(view, slot);
     const area = (view.x1 - view.x0 + 1) * (view.y1 - view.y0 + 1);
     const low = lightingLevel() === "low";
     const count = Math.max(1, Math.round((area / AMBIENT_AREA) * (low ? 0.5 : 1)));
@@ -4528,6 +4530,29 @@ export class WorldScene extends Phaser.Scene {
         undefined,
         effectDepth(pick.y + 0.5, 2 * (top.z + 1)) + 0.0005,
       );
+    }
+  }
+
+  /**
+   * Starfall's lantern release (v0.9, 5.10): through the festival's lantern
+   * hour, a glint drifts up from a column of the view each slot. Drawing only.
+   */
+  private skyLanterns(view: TileView, slot: number): void {
+    const snapshot = this.link.snapshot();
+    const id = this.link.mirror.festival?.id;
+    const def: FestivalDef | undefined = id
+      ? content.festivals.find((one) => one.id === id)
+      : undefined;
+    if (!def?.lanterns || !snapshot?.sky || !swayAllowed()) return;
+    const hour = Math.floor(balance.time.dayStartHour + snapshot.sky.minute / 60);
+    if (hour !== def.lanterns) return;
+    for (const pick of ambientPicks(view, slot + 7919, 2)) {
+      const top = this.topOf(pick.x, pick.y);
+      if (!top) continue;
+      const px = (pick.x + 0.5) * TILE;
+      const py = topPy(pick.y + 0.5, top.z);
+      const image = this.playEffect("fx.glint", px, py);
+      if (image) this.tweens.add({ targets: image, y: py - 8 * TILE, duration: 2400 });
     }
   }
 

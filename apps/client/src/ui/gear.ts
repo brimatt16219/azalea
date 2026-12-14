@@ -118,6 +118,19 @@ export function gearLines(stack: ItemStack | null | undefined): string[] {
   }
   // A focus, a spellbook or a parchment: the spell inscribed on it (v0.9, 5.4).
   if (stack.inst && "spell" in stack.inst) return spellLines(stack.inst.spell);
+  // Starfall's scroll of the year (v0.9, 5.10): what the world counted.
+  if (stack.inst && "year" in stack.inst) {
+    const year = stack.inst.year;
+    return [
+      t("ui.year.day", { day: year.day }),
+      t("ui.year.harvested", { count: year.harvested }),
+      t("ui.year.fished", { count: year.fished }),
+      t("ui.year.met", { count: year.met }),
+      t("ui.year.festivals", { count: year.festivals }),
+      t("ui.year.blooms", { count: year.blooms }),
+      ...(year.dish ? [t("ui.year.dish", { name: named(`${year.dish}.name`, year.dish) })] : []),
+    ];
+  }
   // A star chart: the constellation copied onto it (v0.9, 5.7).
   if (stack.inst && "chart" in stack.inst) {
     return [t("ui.starChart.of", { name: named(`${stack.inst.chart}.name`, stack.inst.chart) })];

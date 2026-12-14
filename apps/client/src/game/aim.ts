@@ -995,6 +995,8 @@ function useTarget(
           prompt: { key: "ui.prompt.setDown", vars: { name: nameOf(actor.held.item) } },
         };
       }
+      // Hollow Eve's maze chest (v0.9, 5.10): whoever gets there opens it once.
+      if (def.id === "te.maze_chest") return interact("activate", { key: "ui.prompt.mazeChest" });
       if (componentOf(def, "track")?.shape === "junction") {
         return interact("activate", {
           key: state.branch ? "ui.prompt.switchStraight" : "ui.prompt.switchBranch",

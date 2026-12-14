@@ -21,6 +21,17 @@ export interface ItemStack {
 }
 
 /** What a stack carries of its own: wear, charges, a modular tool, quality stars or a dish's numbers. */
+/** A scroll of the year (v0.9, 5.10): the world's counters as Starfall closed. */
+export interface YearScroll {
+  readonly day: number;
+  readonly harvested: number;
+  readonly fished: number;
+  readonly met: number;
+  readonly festivals: number;
+  readonly blooms: number;
+  readonly dish?: string;
+}
+
 export type ItemInstance = (
   | { readonly durability: number }
   | { readonly charges: number }
@@ -58,6 +69,8 @@ export type ItemInstance = (
   | { readonly chart: string }
   /** v0.9 (5.4): the spell inscribed on a focus, a spellbook or a parchment. */
   | { readonly spell: Spell }
+  /** Starfall's scroll of the year (v0.9, 5.10): what the world counted, as it closed. */
+  | { readonly year: YearScroll }
   /** v0.9 (call 37): a program card's steps, which a golem runs in a loop (D-363). */
   | { readonly program: readonly ProgramStep[] }
 ) & {

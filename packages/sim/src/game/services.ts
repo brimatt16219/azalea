@@ -453,6 +453,9 @@ function dyeForPels(draft: Draft, player: Player, zone: ZoneDraft, use: ServiceU
   if (!look) return "wrong_target";
   if (!use.cell) {
     draft.out.push({ type: "outfitDye", profileId: player.profileId, dye: look });
+    // A dyed outfit is a costume for Hollow Eve (v0.9, 5.10).
+    const dyed = draft.player(player.profileId);
+    if (dyed) draft.setPlayer({ ...dyed, costume: true });
     draft.tally("dyed");
     return undefined;
   }

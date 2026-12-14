@@ -1,4 +1,5 @@
 import type { TileEntityDef } from "@azalea/content";
+import { isCostume } from "@azalea/content";
 import { FILTER_WORDS } from "@azalea/content";
 import { componentOf, type Draft, type ZoneDraft } from "./draft";
 import { takeFromSlot } from "./inventory";
@@ -241,6 +242,8 @@ export function changeWardrobe(
     return "not_allowed";
   }
   draft.out.push({ type: "wardrobe", profileId: player.profileId, look });
+  // A costume for Hollow Eve's treats (v0.9, 5.10).
+  draft.setPlayer({ ...player, costume: isCostume(look) });
   draft.tally("wardrobe");
   return undefined;
 }

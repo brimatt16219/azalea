@@ -746,6 +746,9 @@ export function checkReachability(input: ReachabilityInput): ReachabilityResult 
     // A festival's prizes and the seed hunt's pods, once the festival can open (5.14).
     for (const festival of input.festivals ?? []) {
       if (!possible({ flag: festival.opensWith })) continue;
+      // What everyone who came takes home, and a treat for a costume (v0.9, 5.10).
+      if (festival.keepsake) add(haveItems, festival.keepsake);
+      if (festival.treat) add(haveItems, festival.treat);
       for (const game of festival.games) {
         if (game.pod) add(haveItems, game.pod);
         for (const prize of game.prizes) for (const one of prize.items) add(haveItems, one.item);

@@ -209,6 +209,8 @@ const HUNT_LINE: Partial<Record<string, StringKey>> = {
   seed_hunt: "ui.festival.hunt",
   derby: "ui.festival.derby",
   kite: "ui.festival.kite",
+  trace: "ui.festival.trace",
+  maze: "ui.festival.maze",
 };
 
 /**
@@ -220,6 +222,7 @@ function FestivalBar() {
   const festival = usePlay((state) => state.festival);
   const tick = usePlay((state) => state.tick);
   const mine = usePlay((state) => state.huntMine);
+  const openContest = usePlay((state) => state.openContest);
   const def = content.festivals.find((one) => one.id === festival?.id);
   if (!festival || !def) return null;
   const name = t(def.name as StringKey);
@@ -245,6 +248,11 @@ function FestivalBar() {
           </span>
         )
       )}
+      {hunt && def.games[hunt.game]?.kind === "trace" ? (
+        <Button quiet onClick={openContest}>
+          {t("ui.festival.traceNow")}
+        </Button>
+      ) : null}
     </div>
   );
 }
